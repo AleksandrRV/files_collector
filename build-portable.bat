@@ -86,7 +86,7 @@ set "FC_RUNTIMES=%FC_RUNTIMES:~1%"
 
 echo === Files Collector: portable build ===
 echo Runtimes: %FC_RUNTIMES%
-call "src\scripts\require-dotnet.cmd" 8
+call "src\scripts\require-dotnet.cmd"
 if errorlevel 1 goto :fail
 
 if defined FC_SKIP_TESTS goto :package

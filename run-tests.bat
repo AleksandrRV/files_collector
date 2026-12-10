@@ -8,9 +8,12 @@ rem   run-tests.bat                      run all tests
 rem   run-tests.bat [dotnet test args]   extra arguments go to "dotnet test", e.g.
 rem       run-tests.bat --filter "FullyQualifiedName~GitIgnore"
 rem
-rem Test reports are written to artifacts\test-results\
-rem   test-results.html  - readable report (attach it when asking for help)
-rem   test-results.trx   - detailed report for Visual Studio
+rem Test projects and their reports (in artifacts\test-results\):
+rem   FilesCollector.Core.Tests  core-tests.html / core-tests.trx
+rem                              Core, Infrastructure, Extractors (no Windows UI)
+rem   FilesCollector.App.Tests   app-tests.html / app-tests.trx
+rem                              view models of the WPF application
+rem Attach the .html report of a failed project when asking for help.
 rem
 rem Set FC_NO_PAUSE=1 to skip the final "Press any key" prompt.
 rem ---------------------------------------------------------------------------
@@ -23,30 +26,54 @@ if defined FC_NO_PAUSE set "FC_PAUSE="
 
 set "FC_SOLUTION=src\FilesCollector.sln"
 set "FC_RESULTS=artifacts\test-results"
+set "FC_TEST_ARGS=%*"
+set "FC_FAILED_PROJECTS="
+set "FC_EXIT=0"
 
 echo === Files Collector: tests ===
-call "src\scripts\require-dotnet.cmd" 8
+call "src\scripts\require-dotnet.cmd"
 if errorlevel 1 goto :fail
 
 if exist "%FC_RESULTS%" rd /s /q "%FC_RESULTS%"
 
 echo.
-echo Building and running tests (Debug)...
-echo.
-dotnet test "%FC_SOLUTION%" --configuration Debug --nologo --results-directory "%FC_RESULTS%" --logger "trx;LogFileName=test-results.trx" --logger "html;LogFileName=test-results.html" %*
-set "FC_EXIT=%ERRORLEVEL%"
-if not "%FC_EXIT%"=="0" goto :tests_failed
+echo Building the solution (Debug)...
+dotnet build "%FC_SOLUTION%" --configuration Debug --nologo -verbosity:minimal
+if errorlevel 1 goto :build_failed
+
+call :run_project "src\FilesCollector.Core.Tests\FilesCollector.Core.Tests.csproj" core-tests "Core, Infrastructure, Extractors"
+call :run_project "src\FilesCollector.App.Tests\FilesCollector.App.Tests.csproj" app-tests "application view models"
 
 echo.
+echo === Summary ===
+if defined FC_FAILED_PROJECTS goto :tests_failed
+
 echo [OK] All tests passed.
-echo      Report: %FC_RESULTS%\test-results.html
+echo      Reports: %FC_RESULTS%\core-tests.html, %FC_RESULTS%\app-tests.html
 goto :end
 
 :tests_failed
-echo.
-echo [FAILED] The build or some tests failed. Exit code: %FC_EXIT%
-if exist "%FC_RESULTS%\test-results.html" echo          Report: %FC_RESULTS%\test-results.html
+set "FC_EXIT=1"
+echo [FAILED] Failed:%FC_FAILED_PROJECTS%
+echo          See the errors above and the reports in %FC_RESULTS%\
 goto :end
+
+:build_failed
+echo.
+echo [FAILED] The build failed. See the errors above.
+echo          If Files Collector is running from this folder, close it and try again.
+set "FC_EXIT=1"
+goto :end
+
+rem ---------------------------------------------------------------------------
+rem :run_project <project file> <report name> <description>
+rem ---------------------------------------------------------------------------
+:run_project
+echo.
+echo --- %~2: %~3 ---
+dotnet test "%~1" --configuration Debug --no-build --nologo --results-directory "%FC_RESULTS%" --logger "trx;LogFileName=%~2.trx" --logger "html;LogFileName=%~2.html" %FC_TEST_ARGS%
+if errorlevel 1 set "FC_FAILED_PROJECTS=%FC_FAILED_PROJECTS% %~2"
+exit /b 0
 
 :fail
 set "FC_EXIT=1"

@@ -4,6 +4,8 @@ namespace FilesCollector.Extractors;
 
 public sealed class StructuredDataSignatureExtractor : ISignatureExtractor
 {
+    private static readonly char[] LineSeparators = ['\r', '\n'];
+
     public bool CanHandle(string extension)
     {
         return extension.Equals(".json", StringComparison.OrdinalIgnoreCase) ||
@@ -39,7 +41,7 @@ public sealed class StructuredDataSignatureExtractor : ISignatureExtractor
         try
         {
             var lines = new List<string>();
-            foreach (var rawLine in source.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            foreach (var rawLine in source.Split(LineSeparators, StringSplitOptions.RemoveEmptyEntries))
             {
                 var line = rawLine.Split('#')[0].TrimEnd();
                 if (string.IsNullOrWhiteSpace(line) || line.TrimStart().StartsWith('-'))

@@ -34,7 +34,7 @@ public sealed class PythonSignatureExtractor : ISignatureExtractor
         }
     }
 
-    private static void AddMatches(ICollection<string> lines, Regex pattern, string source, int indent)
+    private static void AddMatches(List<string> lines, Regex pattern, string source, int indent)
     {
         foreach (Match match in pattern.Matches(source))
         {

@@ -1,7 +1,7 @@
 # Files Collector — итоговая документация
 
 **Версия документации:** 1.0  
-**Целевая платформа:** Windows 10/11 x64  
+**Целевая платформа:** Windows 10 (версия 1607 и новее) и Windows 11; x64, x86 и ARM64  
 **Назначение:** локальное создание структурированных снимков файлов проекта для чтения человеком, LLM и агентами автоматизации.
 
 ---
@@ -32,11 +32,14 @@ files-collector/
 │   └── FILES_COLLECTOR_DOCUMENTATION.md
 ├── src/
 │   ├── FilesCollector.sln
+│   ├── Directory.Build.props
+│   ├── Directory.Packages.props
 │   ├── FilesCollector.App/
 │   ├── FilesCollector.Core/
 │   ├── FilesCollector.Infrastructure/
 │   ├── FilesCollector.Extractors/
-│   ├── FilesCollector.Tests/
+│   ├── FilesCollector.Core.Tests/
+│   ├── FilesCollector.App.Tests/
 │   └── scripts/
 └── outputs/
 ```
@@ -46,6 +49,23 @@ files-collector/
 ---
 
 ## 3. Запуск и Scan Root
+
+### Системные требования
+
+| Система | Архив |
+|---|---|
+| Windows 11, x64 | `win-x64` |
+| Windows 11 на ARM | `win-arm64` (или `win-x64` через эмуляцию) |
+| Windows 10 версии 1607 и новее, 64-разрядная, все редакции, включая LTSB 2016, LTSC 2019/2021 и IoT | `win-x64` |
+| Windows 10 версии 1607 и новее, 32-разрядная | `win-x86` |
+| Windows 10 на ARM | `win-arm64` или `win-x86` |
+
+Устанавливать .NET, Python или Node.js не нужно: среда выполнения .NET 10 встроена в EXE. Права администратора не требуются.
+
+Не поддерживаются:
+
+- **Windows 10 1507 и 1511** (выпуски 2015 года): .NET 10 на них не работает.
+- **Режим S** (Windows 10 S, Windows 11 в режиме S): система запускает только приложения из Microsoft Store. Режим S можно бесплатно отключить в параметрах Windows.
 
 ### Быстрый старт
 
@@ -519,11 +539,12 @@ outputs/app-data/
 | `FilesCollector.Core` | Модели, правила, планирование, reporting contracts, session contracts. |
 | `FilesCollector.Infrastructure` | Файловая система, JSON repositories, Markdown/manifest writer, логирование, paths. |
 | `FilesCollector.Extractors` | C#, JS/TS, Python, JSON/YAML signatures extractors. |
-| `FilesCollector.Tests` | Unit и integration-style tests. |
+| `FilesCollector.Core.Tests` | Тесты Core, Infrastructure и Extractors. Не зависят от Windows. |
+| `FilesCollector.App.Tests` | Тесты ViewModel WPF-приложения. Только Windows. |
 
 ### Технологии
 
-- C# / .NET 8;
+- C# 14 / .NET 10 (LTS, поддержка Microsoft до ноября 2028 года);
 - WPF;
 - CommunityToolkit.Mvvm;
 - Microsoft.Extensions.DependencyInjection и Logging;
@@ -543,11 +564,14 @@ outputs/app-data/
 
 ## 18. Сборка, тесты и release
 
-Для разработки требуются Windows 10 или 11 и .NET 8 SDK (или новее). Все скрипты лежат в корне проекта; их можно запускать двойным щелчком или из командной строки.
+Для разработки требуются Windows 10 или 11 и .NET SDK версии из `global.json` (сейчас 10) или новее; установить его поможет `check-prerequisites.bat`. Все скрипты лежат в корне проекта; их можно запускать двойным щелчком или из командной строки.
+
+IDE не обязательна. Если она нужна, подойдут Visual Studio 2026 (18.0 и новее), JetBrains Rider 2025.3 и новее или Visual Studio Code с расширением C# Dev Kit. Visual Studio 2022 не поддерживает проекты для .NET 10: открыть решение в ней можно, но собрать нельзя.
 
 | Скрипт | Что делает |
 |---|---|
-| `run-tests.bat` | Собирает решение (Debug) и запускает все тесты. Отчёты: `artifacts\test-results\test-results.html` и `test-results.trx`. |
+| `check-prerequisites.bat` | Проверяет всё, что нужно для разработки: версию Windows, Visual Studio (только сообщает, если установленная версия не умеет собирать проекты .NET 10), .NET SDK (при отсутствии предлагает установить через winget), NuGet-пакеты (загрузка, версии, известные уязвимости). С параметром `--yes` устанавливает без вопросов. Запускайте первым на новом компьютере. |
+| `run-tests.bat` | Собирает решение (Debug) и запускает все тесты по проектам. Отчёты в `artifacts\test-results\`: `core-tests.html` и `app-tests.html` (плюс `.trx`). |
 | `run-app.bat` | Собирает приложение (Debug) и запускает его без упаковки. |
 | `build-portable.bat` | Запускает тесты и собирает portable-архивы. |
 
@@ -559,6 +583,18 @@ run-tests.bat --filter "FullyQualifiedName~GitIgnore"
 
 После запуска двойным щелчком окно ждёт нажатия клавиши. Чтобы отключить ожидание, задайте переменную окружения `FC_NO_PAUSE=1`.
 
+### Общие настройки сборки
+
+| Файл | Назначение |
+|---|---|
+| `global.json` | Минимальная версия .NET SDK; используется самая новая установленная версия не ниже указанной. Скрипты берут требуемую версию отсюда. |
+| `src\nuget.config` | Единственный источник пакетов — nuget.org. Корпоративный источник добавляется сюда вместе с `packageSourceMapping`. |
+| `.editorconfig` | Стиль кода для редакторов; на сборку не влияет. |
+| `src\Directory.Build.props` | Общие свойства проектов: версия продукта (единственное место, где она задаётся), nullable, предупреждения как ошибки, уровень анализаторов. |
+| `src\Directory.Packages.props` | Версии всех NuGet-пакетов (central package management); в файлах проектов версии не указываются. |
+
+Уровень анализаторов зафиксирован (`AnalysisLevel`), чтобы новая версия SDK не добавляла предупреждений сама по себе. Проекты Core, Infrastructure, Extractors и Core.Tests проверяются в режиме `Recommended`; осознанно отключённые правила перечислены с обоснованием в `src\Directory.Build.props` и файлах тестовых проектов. Предупреждения NuGet об уязвимостях (NU1901–NU1904) не превращаются в ошибки, их показывает `check-prerequisites.bat`.
+
 ### Portable release
 
 | Команда | Результат |
@@ -569,7 +605,7 @@ run-tests.bat --filter "FullyQualifiedName~GitIgnore"
 | `build-portable.bat --skip-tests` | без прогона тестов |
 | `build-portable.bat --portable-mode` | с файлом `portable.mode` внутри пакета |
 
-Без `--version` берётся версия проекта `FilesCollector.App`. Упаковку выполняет `src\scripts\portable.proj`: self-contained single-file publish со сжатием, копирование `docs` и `src` (без `bin`, `obj`, `.vs` и других служебных папок), ZIP и SHA-256. Для упаковки нужен доступ к NuGet: пакеты среды выполнения для каждой архитектуры скачиваются при первой сборке.
+Без `--version` берётся версия продукта из `src\Directory.Build.props`. Упаковку выполняет `src\scripts\portable.proj`: self-contained single-file publish со сжатием, копирование `docs` и `src` (без `bin`, `obj`, `.vs` и других служебных папок), ZIP и SHA-256. Для упаковки нужен доступ к NuGet: пакеты среды выполнения для каждой архитектуры скачиваются при первой сборке.
 
 Результаты:
 
@@ -614,15 +650,18 @@ dotnet list .\src\FilesCollector.sln package --include-transitive
 | Компонент | Версия |
 |---|---:|
 | CommunityToolkit.Mvvm | 8.3.2 |
-| Microsoft.Extensions.DependencyInjection | 8.0.1 |
-| Microsoft.Extensions.Logging | 8.0.1 |
-| Microsoft.Extensions.DependencyInjection.Abstractions | 8.0.2 |
-| Microsoft.Extensions.Logging.Abstractions | 8.0.2 |
+| Microsoft.Extensions.DependencyInjection | 10.0.16 |
+| Microsoft.Extensions.Logging | 10.0.16 |
+| Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.16 |
+| Microsoft.Extensions.Logging.Abstractions | 10.0.16 |
 | Microsoft.CodeAnalysis.CSharp | 4.11.0 |
-| System.Text.Encoding.CodePages | 8.0.0 |
 | xUnit | 2.9.2 |
 | FluentAssertions | 6.12.1 |
 | Microsoft.NET.Test.Sdk | 17.11.1 |
+
+Кодировки Windows (1251, 1252 и другие) входят в состав .NET 10, отдельный пакет для них не нужен. Пакеты `Microsoft.Extensions.*` выпускаются вместе со средой .NET и обновляются вместе с ней: их общая версия задаётся одним свойством `MicrosoftExtensionsVersion` и должна оставаться в ветке 10.0.x.
+
+Версии задаются в `src\Directory.Packages.props`; список фактически используемых пакетов и проверку на известные уязвимости выводит `check-prerequisites.bat`. FluentAssertions остаётся на версии 6: начиная с версии 8 библиотека требует коммерческой лицензии.
 
 Перед публикацией лицензии необходимо проверить по фактическому транзитивному dependency graph.
 
@@ -655,7 +694,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
       - name: Restore
         run: dotnet restore FilesCollector.sln
       - name: Build
@@ -671,7 +710,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
       - name: Create release packages
         working-directory: .
         run: dotnet msbuild src/scripts/portable.proj -nologo -p:ReleaseVersion=${{ github.ref_name }}

@@ -31,6 +31,10 @@ public sealed class CollectionPlanner
     /// whose content is known to be binary becomes <c>Listed</c> with reason
     /// <c>binary_file</c>, exactly as the report writer will render it.
     /// </param>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Performance",
+        "CA1822:Mark members as static",
+        Justification = "Part of the planner service API; callers use an injected instance.")]
     public CollectionPlan CreatePlan(
         FileInventorySnapshot inventory,
         RuleSet ruleSet,

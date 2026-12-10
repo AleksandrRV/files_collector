@@ -1,0 +1,45 @@
+<Project>
+  <!--
+    Common build settings for every project in src\.
+    Project files keep only what is specific to them.
+  -->
+
+  <PropertyGroup Label="Product">
+    <!-- Single source of the product version: the About dialog and portable packages use it. -->
+    <Version>1.0.0</Version>
+    <Product>Files Collector</Product>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Language">
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Code quality">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!--
+      The analysis level is fixed so that a newer .NET SDK does not add new
+      warnings (which are errors here) on its own. Raise it deliberately.
+    -->
+    <AnalysisLevel>10.0</AnalysisLevel>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <!--
+      Analyzer rules turned off on purpose:
+      CA1716 - names like Get() conflict with Visual Basic keywords; the code is not used from VB.
+      CA1848 - LoggerMessage delegates; logging happens only on rare error paths.
+    -->
+    <NoWarn>$(NoWarn);CA1716;CA1848</NoWarn>
+    <!--
+      Known vulnerabilities in NuGet packages (NU1901-NU1904) stay warnings: a new advisory
+      must not break the build on its own. check-prerequisites.bat lists them.
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Build output">
+    <Deterministic>true</Deterministic>
+    <IsPackable>false</IsPackable>
+    <!-- Keep only English and Russian satellite resources of dependencies (smaller EXE). -->
+    <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

@@ -6,16 +6,28 @@
 
 ### Added
 
+- **Шаг 2.** Раздел «Системные требования» в документации: поддерживаемые версии Windows 10/11 и архитектуры, исключения (Windows 10 1507/1511, режим S).
+- **Шаг 2.** `check-prerequisites.bat` сообщает, если установлена только Visual Studio 2022 или старше: она не собирает проекты .NET 10.
+- **Шаг 1.** `check-prerequisites.bat`: проверка версии Windows и .NET SDK (установка через winget при отсутствии), загрузка NuGet-пакетов, список версий и проверка на известные уязвимости.
+- **Шаг 1.** Общие настройки сборки: `src\Directory.Build.props` (единая версия продукта, nullable, предупреждения как ошибки, зафиксированный уровень анализаторов), `src\Directory.Packages.props` (центральное управление версиями пакетов), `src\nuget.config` (единственный источник nuget.org), `global.json` (минимальная версия SDK), `.editorconfig`.
 - **Шаг 0.** Скрипты в корне проекта: `run-tests.bat` (все тесты, отчёты в `artifacts\test-results`), `run-app.bat` (запуск из исходников без упаковки), `build-portable.bat` (portable-архивы для `win-x64`, `win-x86`, `win-arm64`). Общая проверка .NET SDK — `src\scripts\require-dotnet.cmd`.
 - **Шаг 0.** Упаковка через `src\scripts\portable.proj`: в архив больше не попадают `bin`/`obj` и другие служебные папки, EXE сжимается, версия с префиксом `v` (тег `v1.2.3`) принимается.
 - План доработок `ROADMAP.md`.
 
 ### Changed
 
+- **Шаг 2.** Переход на .NET 10 LTS (C# 14): все проекты на `net10.0` / `net10.0-windows`, `global.json` требует .NET SDK 10. Portable-сборка содержит среду выполнения .NET 10 (поддержка Microsoft до ноября 2028 года; поддержка .NET 8 закончилась 10 ноября 2026 года).
+- **Шаг 2.** `Microsoft.Extensions.*` обновлены до 10.0.16 (ветка 8.0 больше не получает исправлений безопасности). Удалён пакет `System.Text.Encoding.CodePages`: кодировки Windows входят в состав .NET 10.
+- **Шаг 2.** Уровень анализаторов поднят до 10.0 для Core, Infrastructure, Extractors и Core.Tests.
+- **Шаг 2.** Для разработки в IDE нужна Visual Studio 2026 (18.0+), JetBrains Rider 2025.3+ или VS Code с C# Dev Kit; Visual Studio 2022 не поддерживает .NET 10.
+- **Шаг 1.** Тесты разделены на `FilesCollector.Core.Tests` (Core, Infrastructure, Extractors; не зависит от Windows) и `FilesCollector.App.Tests` (ViewModel, только Windows). `run-tests.bat` собирает решение один раз и создаёт отдельные отчёты `core-tests.html` и `app-tests.html`.
+- **Шаг 1.** Core, Infrastructure, Extractors и Core.Tests проверяются анализаторами в режиме `Recommended`; замечания исправлены: кэшированные `JsonSerializerOptions` и `SearchValues`, точные типы в закрытых методах.
+- **Шаг 1.** Удалён дублирующий скрипт `src\scripts\publish-win-x64.ps1`; portable-сборка выполняется `build-portable.bat`.
 - `src\scripts\publish-release-win-x64.ps1` стал обёрткой над `portable.proj`; архивы теперь создаются в `artifacts\portable\` вместо `src\.artifacts\release\`.
 
 ### Fixed
 
+- **Шаг 1.** Отметка времени в имени отчёта форматируется независимо от региональных настроек Windows: например, в тайской локали год больше не записывается по буддийскому календарю.
 - **B9.** Счётчики, оценка размера и токенов и дерево совпадают с отчётом: содержимое `Full`/`Signatures`-файлов проверяется в фоне (`IFileContentProbe`), бинарные файлы учитываются как `Listed / binary_file`. Дерево показывает режим из плана и помечает решения фильтров источником `Filter` с причиной; фильтр `Excluded only` находит и файлы, исключённые фильтрами.
 - **B10.** Экспорт пресета содержит всё текущее состояние, включая несохранённые правила дерева.
 - **B11.** `defaultMode` пресета применяется к файлам без правил и настраивается на вкладке `Formats` (`Default mode`).

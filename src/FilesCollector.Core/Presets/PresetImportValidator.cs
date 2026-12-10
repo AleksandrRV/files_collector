@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -21,6 +22,10 @@ public sealed record PresetImportError(string Path, string Message)
 /// <see cref="InvalidDataException"/> (that type is sealed); the individual problems are
 /// attached to <see cref="Exception.Data"/> and read back with <see cref="GetErrors"/>.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage(
+    "Naming",
+    "CA1711:Identifiers should not have incorrect suffix",
+    Justification = "Factory and accessor for the InvalidDataException thrown on import; the name describes the exception it creates.")]
 public static class PresetImportException
 {
     private const string ErrorsKey = "FilesCollector.PresetImportErrors";
@@ -86,11 +91,11 @@ public static class PresetImportValidator
     public const int MaxReportedErrors = 20;
 
     /// <summary>Characters Windows forbids in file names; preset names become file names of reports.</summary>
-    private static readonly char[] InvalidNameCharacters = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
+    private static readonly SearchValues<char> InvalidNameCharacters = SearchValues.Create(['<', '>', ':', '"', '/', '\\', '|', '?', '*']);
 
-    private static readonly char[] InvalidPathCharacters = ['<', '>', ':', '"', '|', '?', '*'];
+    private static readonly SearchValues<char> InvalidPathCharacters = SearchValues.Create(['<', '>', ':', '"', '|', '?', '*']);
 
-    private static readonly char[] InvalidExtensionCharacters = ['<', '>', ':', '"', '/', '\\', '|', '?', '*', '.'];
+    private static readonly SearchValues<char> InvalidExtensionCharacters = SearchValues.Create(['<', '>', ':', '"', '/', '\\', '|', '?', '*', '.']);
 
     /// <summary>JSON property names per section, derived from the export data classes.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> PropertyNamesBySection { get; } =
@@ -274,7 +279,7 @@ public static class PresetImportValidator
             return false;
         }
 
-        if (body.IndexOfAny(InvalidExtensionCharacters) >= 0 || body.Any(char.IsControl))
+        if (body.AsSpan().IndexOfAny(InvalidExtensionCharacters) >= 0 || body.Any(char.IsControl))
         {
             errors.Add(new PresetImportError(path, $"\"{value}\" contains characters that cannot appear in a file extension."));
             return false;
@@ -348,7 +353,7 @@ public static class PresetImportValidator
             return true;
         }
 
-        if (value.TrimStart().StartsWith("\\\\", StringComparison.Ordinal) || normalized.IndexOfAny(InvalidPathCharacters) >= 0 || normalized.Any(char.IsControl))
+        if (value.TrimStart().StartsWith("\\\\", StringComparison.Ordinal) || normalized.AsSpan().IndexOfAny(InvalidPathCharacters) >= 0 || normalized.Any(char.IsControl))
         {
             errors.Add(new PresetImportError(path, $"\"{value}\" is not a relative path; use \"/\"-separated paths relative to the scan root, for example \"src/App.cs\"."));
             return false;
@@ -376,7 +381,7 @@ public static class PresetImportValidator
             errors.Add(new PresetImportError(path, $"the name is longer than {MaxNameLength} characters."));
         }
 
-        if (value.IndexOfAny(InvalidNameCharacters) >= 0 || value.Any(char.IsControl))
+        if (value.AsSpan().IndexOfAny(InvalidNameCharacters) >= 0 || value.Any(char.IsControl))
         {
             errors.Add(new PresetImportError(path, "the name contains characters that are not allowed in file names (< > : \" / \\ | ? *)."));
         }
@@ -538,7 +543,7 @@ public static class PresetImportValidator
         };
     }
 
-    private static IReadOnlyList<string> GetJsonPropertyNames(Type type)
+    private static string[] GetJsonPropertyNames(Type type)
     {
         return type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(property => property.CanWrite && property.GetCustomAttribute<JsonIgnoreAttribute>() is null)

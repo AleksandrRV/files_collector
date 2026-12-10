@@ -38,7 +38,7 @@ public sealed class JavaScriptTypeScriptSignatureExtractor : ISignatureExtractor
         }
     }
 
-    private static void AddMatches(ICollection<string> lines, Regex pattern, string source)
+    private static void AddMatches(List<string> lines, Regex pattern, string source)
     {
         foreach (Match match in pattern.Matches(source))
         {

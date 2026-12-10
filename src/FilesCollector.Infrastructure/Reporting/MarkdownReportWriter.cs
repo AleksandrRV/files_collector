@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -11,6 +12,12 @@ namespace FilesCollector.Infrastructure.Reporting;
 
 public sealed class MarkdownReportWriter : IReportWriter
 {
+    private static readonly JsonSerializerOptions ManifestSerializerOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     private readonly IAppPaths _appPaths;
     private readonly IClock _clock;
     private readonly IReadOnlyList<ISignatureExtractor> _signatureExtractors;
@@ -268,13 +275,8 @@ public sealed class MarkdownReportWriter : IReportWriter
             }
         }
 
-        var options = new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            Converters = { new JsonStringEnumConverter() }
-        };
         // System.Text.Json indents with Environment.NewLine; the manifest uses LF like the report.
-        File.WriteAllText(temporaryManifestPath, NormalizeLineEndings(JsonSerializer.Serialize(manifest, options)) + "\n", new UTF8Encoding(false));
+        File.WriteAllText(temporaryManifestPath, NormalizeLineEndings(JsonSerializer.Serialize(manifest, ManifestSerializerOptions)) + "\n", new UTF8Encoding(false));
         File.Move(temporaryManifestPath, manifestPath, true);
     }
 
@@ -336,7 +338,7 @@ public sealed class MarkdownReportWriter : IReportWriter
     private string CreateOutputPath(string presetName)
     {
         var safeName = SanitizeFileName(presetName);
-        var timestamp = _clock.Now.ToString("yyyy.MM.dd_HH.mm.ss");
+        var timestamp = _clock.Now.ToString("yyyy.MM.dd_HH.mm.ss", CultureInfo.InvariantCulture);
         var baseName = $"{timestamp}_{safeName}";
         var path = Path.Combine(_appPaths.OutputsDirectory, baseName + ".md");
         var suffix = 1;

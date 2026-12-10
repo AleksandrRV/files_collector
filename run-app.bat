@@ -21,7 +21,7 @@ set "FC_PROJECT=src\FilesCollector.App\FilesCollector.App.csproj"
 set "FC_APP_EXE_NAME=FilesCollector.App.exe"
 
 echo === Files Collector: run from source ===
-call "src\scripts\require-dotnet.cmd" 8
+call "src\scripts\require-dotnet.cmd"
 if errorlevel 1 goto :fail
 
 echo.

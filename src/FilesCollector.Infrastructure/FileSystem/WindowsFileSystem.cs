@@ -85,7 +85,7 @@ public sealed class WindowsFileSystem : IFileSystem
             exception.Message);
     }
 
-    private static IReadOnlyList<FileSystemEntry> SortEntries(IEnumerable<FileSystemEntry> entries)
+    private static FileSystemEntry[] SortEntries(IEnumerable<FileSystemEntry> entries)
     {
         return entries
             .OrderBy(entry => entry.Kind == EntryKind.Directory ? 0 : 1)

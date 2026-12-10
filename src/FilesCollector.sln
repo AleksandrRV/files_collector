@@ -8,9 +8,20 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FilesCollector.Core", "File
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FilesCollector.Infrastructure", "FilesCollector.Infrastructure\FilesCollector.Infrastructure.csproj", "{38CBBAA0-6F1B-4A65-8C45-70B2B6BB0D76}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FilesCollector.Tests", "FilesCollector.Tests\FilesCollector.Tests.csproj", "{4F14C138-34B5-4BB4-8D68-F44926670233}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FilesCollector.Extractors", "FilesCollector.Extractors\FilesCollector.Extractors.csproj", "{C2AB5B4A-878D-45F3-B7E1-15FE7C244B01}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FilesCollector.Core.Tests", "FilesCollector.Core.Tests\FilesCollector.Core.Tests.csproj", "{6B0C2E31-7F5A-4E0B-9C61-2D8A4F1E7B52}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FilesCollector.App.Tests", "FilesCollector.App.Tests\FilesCollector.App.Tests.csproj", "{8E4D1A72-3C9B-4F06-A5D3-7B2E6C0F9A14}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{5F3A9C1E-2B7D-4E8A-9F60-1C4D7B2A8E35}"
+	ProjectSection(SolutionItems) = preProject
+		..\global.json = ..\global.json
+		Directory.Build.props = Directory.Build.props
+		Directory.Packages.props = Directory.Packages.props
+		..\.editorconfig = ..\.editorconfig
+		nuget.config = nuget.config
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -30,13 +41,20 @@ Global
 		{38CBBAA0-6F1B-4A65-8C45-70B2B6BB0D76}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{38CBBAA0-6F1B-4A65-8C45-70B2B6BB0D76}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{38CBBAA0-6F1B-4A65-8C45-70B2B6BB0D76}.Release|Any CPU.Build.0 = Release|Any CPU
-		{4F14C138-34B5-4BB4-8D68-F44926670233}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{4F14C138-34B5-4BB4-8D68-F44926670233}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{4F14C138-34B5-4BB4-8D68-F44926670233}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{4F14C138-34B5-4BB4-8D68-F44926670233}.Release|Any CPU.Build.0 = Release|Any CPU
 		{C2AB5B4A-878D-45F3-B7E1-15FE7C244B01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{C2AB5B4A-878D-45F3-B7E1-15FE7C244B01}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C2AB5B4A-878D-45F3-B7E1-15FE7C244B01}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C2AB5B4A-878D-45F3-B7E1-15FE7C244B01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6B0C2E31-7F5A-4E0B-9C61-2D8A4F1E7B52}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6B0C2E31-7F5A-4E0B-9C61-2D8A4F1E7B52}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6B0C2E31-7F5A-4E0B-9C61-2D8A4F1E7B52}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6B0C2E31-7F5A-4E0B-9C61-2D8A4F1E7B52}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8E4D1A72-3C9B-4F06-A5D3-7B2E6C0F9A14}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8E4D1A72-3C9B-4F06-A5D3-7B2E6C0F9A14}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8E4D1A72-3C9B-4F06-A5D3-7B2E6C0F9A14}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8E4D1A72-3C9B-4F06-A5D3-7B2E6C0F9A14}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
 	EndGlobalSection
 EndGlobal

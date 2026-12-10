@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Tests of Core, Infrastructure and Extractors.
+    The project does not depend on Windows: it is also built and run on Linux.
+    A test that relies on Windows-only behaviour must check OperatingSystem.IsWindows().
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <!-- Stricter analysis: this project is built and tested on every change. -->
+    <AnalysisMode>Recommended</AnalysisMode>
+    <IsTestProject>true</IsTestProject>
+    <!-- CA1707: test names use underscores (Method_Scenario_Result). -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Update="Golden\report.golden.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\docs\schemas\files-collector-preset-v1.schema.json" Link="Schemas\files-collector-preset-v1.schema.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FilesCollector.Core/FilesCollector.Core.csproj" />
+    <ProjectReference Include="../FilesCollector.Infrastructure/FilesCollector.Infrastructure.csproj" />
+    <ProjectReference Include="../FilesCollector.Extractors/FilesCollector.Extractors.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="FluentAssertions" />
+  </ItemGroup>
+</Project>
