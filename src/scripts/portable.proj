@@ -1,0 +1,135 @@
+<Project DefaultTargets="Package">
+  <!--
+    Builds portable packages of Files Collector: a self-contained single-file
+    FilesCollector.exe (no .NET installation needed on the target computer),
+    the documentation, the source code and an empty "outputs" folder.
+
+    Usually started by build-portable.bat in the project root. Direct use:
+      dotnet msbuild src\scripts\portable.proj -p:Runtimes=win-x64 -p:ReleaseVersion=1.2.3
+
+    Properties:
+      Runtimes        Runtime identifiers separated by "+" or ";".
+                      Supported: win-x64, win-x86, win-arm64 (default: all three).
+      ReleaseVersion  Package version: 1.2.3, 1.2.3-beta.1 or with a "v" prefix (v1.2.3).
+                      Default: the Version of FilesCollector.App.
+      Configuration   Build configuration (default: Release).
+      PortableMode    true: add the portable.mode file next to FilesCollector.exe.
+
+    Result for each runtime (in artifacts\portable\):
+      FilesCollector-<version>-<runtime>.zip         contains the files-collector\ folder
+      FilesCollector-<version>-<runtime>.zip.sha256  SHA-256 checksum
+  -->
+
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <Runtimes Condition="'$(Runtimes)' == ''">win-x64;win-x86;win-arm64</Runtimes>
+    <PortableMode Condition="'$(PortableMode)' == ''">false</PortableMode>
+
+    <RepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..'))</RepoRoot>
+    <SourceRoot>$([MSBuild]::NormalizeDirectory('$(RepoRoot)', 'src'))</SourceRoot>
+    <DocsRoot>$([MSBuild]::NormalizeDirectory('$(RepoRoot)', 'docs'))</DocsRoot>
+    <AppProject>$([MSBuild]::NormalizePath('$(SourceRoot)', 'FilesCollector.App', 'FilesCollector.App.csproj'))</AppProject>
+    <AppExecutableName>FilesCollector.App.exe</AppExecutableName>
+    <PackageExecutableName>FilesCollector.exe</PackageExecutableName>
+    <PackageFolderName>files-collector</PackageFolderName>
+
+    <ArtifactsRoot>$([MSBuild]::NormalizeDirectory('$(RepoRoot)', 'artifacts'))</ArtifactsRoot>
+    <PublishRoot>$([MSBuild]::NormalizeDirectory('$(ArtifactsRoot)', 'publish'))</PublishRoot>
+    <PackagesRoot>$([MSBuild]::NormalizeDirectory('$(ArtifactsRoot)', 'portable'))</PackagesRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <_RequestedRuntime Include="$([MSBuild]::Unescape($(Runtimes.Replace('+', ';'))))" />
+    <PortableRuntime Include="@(_RequestedRuntime->Distinct())" />
+
+    <!-- Files copied into every package. Build output and IDE files are never included. -->
+    <_PackageDocFile Include="$(DocsRoot)**/*" />
+    <_PackageSourceFile Include="$(SourceRoot)**/*"
+                        Exclude="$(SourceRoot)**/bin/**;$(SourceRoot)**/obj/**;$(SourceRoot)**/.vs/**;$(SourceRoot)**/.idea/**;$(SourceRoot)**/TestResults/**;$(SourceRoot)**/publish/**;$(SourceRoot).artifacts/**;$(SourceRoot)**/*.user;$(SourceRoot)**/*.suo" />
+  </ItemGroup>
+
+  <Target Name="Package" DependsOnTargets="_ValidateInputs;_ResolveVersion;_PackageRuntime">
+    <Message Importance="high" Text="Portable packages: $(PackagesRoot)" />
+  </Target>
+
+  <Target Name="_ValidateInputs">
+    <Error Condition="'@(PortableRuntime)' == ''" Text="No runtime identifiers were specified." />
+    <Error Condition="'%(PortableRuntime.Identity)' != 'win-x64' and '%(PortableRuntime.Identity)' != 'win-x86' and '%(PortableRuntime.Identity)' != 'win-arm64'"
+           Text="Unsupported runtime '%(PortableRuntime.Identity)'. Use win-x64, win-x86 or win-arm64." />
+    <Error Condition="'$(PortableMode)' != 'true' and '$(PortableMode)' != 'false'" Text="PortableMode must be true or false." />
+    <Error Condition="!Exists('$(AppProject)')" Text="Project not found: $(AppProject)" />
+  </Target>
+
+  <Target Name="_ResolveVersion">
+    <!-- Without ReleaseVersion, the version is taken from FilesCollector.App. -->
+    <Exec Condition="'$(ReleaseVersion)' == ''"
+          Command="dotnet msbuild &quot;$(AppProject)&quot; -nologo -getProperty:Version"
+          ConsoleToMSBuild="true"
+          StandardOutputImportance="low"
+          EnvironmentVariables="DOTNET_NOLOGO=1;DOTNET_CLI_TELEMETRY_OPTOUT=1">
+      <Output TaskParameter="ConsoleOutput" ItemName="_ProjectVersionLine" />
+    </Exec>
+
+    <!-- The last line of the output is the value. -->
+    <PropertyGroup Condition="'$(ReleaseVersion)' == ''">
+      <_ProjectVersion>%(_ProjectVersionLine.Identity)</_ProjectVersion>
+    </PropertyGroup>
+
+    <PropertyGroup>
+      <PackageVersionValue Condition="'$(ReleaseVersion)' != ''">$(ReleaseVersion)</PackageVersionValue>
+      <PackageVersionValue Condition="'$(ReleaseVersion)' == ''">$(_ProjectVersion)</PackageVersionValue>
+      <PackageVersionValue>$(PackageVersionValue.Trim())</PackageVersionValue>
+      <PackageVersionValue Condition="$(PackageVersionValue.StartsWith('v')) or $(PackageVersionValue.StartsWith('V'))">$(PackageVersionValue.Substring(1))</PackageVersionValue>
+    </PropertyGroup>
+
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(PackageVersionValue)', '^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?(-[0-9A-Za-z][0-9A-Za-z.-]*)?$'))"
+           Text="Invalid version '$(PackageVersionValue)'. Expected a value like 1.2.3, 1.2.3-beta.1 or v1.2.3." />
+
+    <Message Importance="high" Text="Version: $(PackageVersionValue)" />
+  </Target>
+
+  <!-- Runs once for every runtime identifier. -->
+  <Target Name="_PackageRuntime" Outputs="%(PortableRuntime.Identity)">
+    <PropertyGroup>
+      <_Rid>%(PortableRuntime.Identity)</_Rid>
+      <_PackageName>FilesCollector-$(PackageVersionValue)-$(_Rid)</_PackageName>
+      <_PublishDir>$([MSBuild]::NormalizeDirectory('$(PublishRoot)', '$(_Rid)'))</_PublishDir>
+      <_PublishDirArgument>$(_PublishDir.TrimEnd('\').TrimEnd('/'))</_PublishDirArgument>
+      <_PackageDir>$([MSBuild]::NormalizeDirectory('$(PackagesRoot)', '$(_PackageName)'))</_PackageDir>
+      <_StageDir>$([MSBuild]::NormalizeDirectory('$(_PackageDir)', '$(PackageFolderName)'))</_StageDir>
+      <_ZipPath>$(PackagesRoot)$(_PackageName).zip</_ZipPath>
+    </PropertyGroup>
+
+    <Message Importance="high" Text="" />
+    <Message Importance="high" Text="==&gt; $(_Rid): publishing ($(Configuration))..." />
+
+    <RemoveDir Directories="$(_PublishDir);$(_PackageDir)" />
+    <Delete Files="$(_ZipPath);$(_ZipPath).sha256" />
+
+    <Exec Command="dotnet publish &quot;$(AppProject)&quot; -nologo --configuration $(Configuration) --runtime $(_Rid) --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:PublishTrimmed=false -p:Version=$(PackageVersionValue) --output &quot;$(_PublishDirArgument)&quot;"
+          StandardOutputImportance="high"
+          EnvironmentVariables="DOTNET_NOLOGO=1;DOTNET_CLI_TELEMETRY_OPTOUT=1" />
+
+    <Error Condition="!Exists('$(_PublishDir)$(AppExecutableName)')" Text="dotnet publish did not produce $(_PublishDir)$(AppExecutableName)." />
+
+    <Message Importance="high" Text="==&gt; $(_Rid): packaging..." />
+    <Copy SourceFiles="$(_PublishDir)$(AppExecutableName)" DestinationFiles="$(_StageDir)$(PackageExecutableName)" />
+    <Copy SourceFiles="@(_PackageDocFile)" DestinationFiles="@(_PackageDocFile->'$(_StageDir)docs/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_PackageSourceFile)" DestinationFiles="@(_PackageSourceFile->'$(_StageDir)src/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <MakeDir Directories="$(_StageDir)outputs" />
+    <Touch Condition="'$(PortableMode)' == 'true'" Files="$(_StageDir)portable.mode" AlwaysCreate="true" />
+
+    <ZipDirectory SourceDirectory="$(_PackageDir)" DestinationFile="$(_ZipPath)" Overwrite="true" />
+
+    <GetFileHash Files="$(_ZipPath)" Algorithm="SHA256">
+      <Output TaskParameter="Hash" PropertyName="_ZipHash" />
+    </GetFileHash>
+    <PropertyGroup>
+      <_ZipHash>$(_ZipHash.ToLowerInvariant())</_ZipHash>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_ZipPath).sha256" Lines="$(_ZipHash)  $(_PackageName).zip" Overwrite="true" />
+
+    <Message Importance="high" Text="    Archive: $(_ZipPath)" />
+    <Message Importance="high" Text="    SHA-256: $(_ZipHash)" />
+  </Target>
+</Project>

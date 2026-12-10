@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Шаг 0.** Скрипты в корне проекта: `run-tests.bat` (все тесты, отчёты в `artifacts\test-results`), `run-app.bat` (запуск из исходников без упаковки), `build-portable.bat` (portable-архивы для `win-x64`, `win-x86`, `win-arm64`). Общая проверка .NET SDK — `src\scripts\require-dotnet.cmd`.
+- **Шаг 0.** Упаковка через `src\scripts\portable.proj`: в архив больше не попадают `bin`/`obj` и другие служебные папки, EXE сжимается, версия с префиксом `v` (тег `v1.2.3`) принимается.
+- План доработок `ROADMAP.md`.
+
+### Changed
+
+- `src\scripts\publish-release-win-x64.ps1` стал обёрткой над `portable.proj`; архивы теперь создаются в `artifacts\portable\` вместо `src\.artifacts\release\`.
+
 ### Fixed
 
 - **B9.** Счётчики, оценка размера и токенов и дерево совпадают с отчётом: содержимое `Full`/`Signatures`-файлов проверяется в фоне (`IFileContentProbe`), бинарные файлы учитываются как `Listed / binary_file`. Дерево показывает режим из плана и помечает решения фильтров источником `Filter` с причиной; фильтр `Excluded only` находит и файлы, исключённые фильтрами.

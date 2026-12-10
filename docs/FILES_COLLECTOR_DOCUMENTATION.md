@@ -543,30 +543,53 @@ outputs/app-data/
 
 ## 18. Сборка, тесты и release
 
-Для разработки требуется .NET 8 SDK.
+Для разработки требуются Windows 10 или 11 и .NET 8 SDK (или новее). Все скрипты лежат в корне проекта; их можно запускать двойным щелчком или из командной строки.
 
-```powershell
-cd files-collector
-dotnet restore .\src\FilesCollector.sln
-dotnet build .\src\FilesCollector.sln --configuration Debug --no-restore
-dotnet test .\src\FilesCollector.sln --no-build
-dotnet run --no-build --project .\src\FilesCollector.App\FilesCollector.App.csproj
+| Скрипт | Что делает |
+|---|---|
+| `run-tests.bat` | Собирает решение (Debug) и запускает все тесты. Отчёты: `artifacts\test-results\test-results.html` и `test-results.trx`. |
+| `run-app.bat` | Собирает приложение (Debug) и запускает его без упаковки. |
+| `build-portable.bat` | Запускает тесты и собирает portable-архивы. |
+
+Дополнительные аргументы `run-tests.bat` передаются в `dotnet test`, например:
+
+```bat
+run-tests.bat --filter "FullyQualifiedName~GitIgnore"
 ```
+
+После запуска двойным щелчком окно ждёт нажатия клавиши. Чтобы отключить ожидание, задайте переменную окружения `FC_NO_PAUSE=1`.
 
 ### Portable release
 
-```powershell
-.\src\scripts\publish-release-win-x64.ps1 -Version 1.0.0
-```
+| Команда | Результат |
+|---|---|
+| `build-portable.bat` | архивы x64, x86 и arm64, перед этим прогон тестов |
+| `build-portable.bat x64` | только архив x64 (можно перечислить несколько: `x64 x86`) |
+| `build-portable.bat x64 --version 1.2.3` | версия пакета; префикс `v` допускается |
+| `build-portable.bat --skip-tests` | без прогона тестов |
+| `build-portable.bat --portable-mode` | с файлом `portable.mode` внутри пакета |
 
-Скрипт выполняет clean, self-contained single-file publish для `win-x64`, staging, ZIP-упаковку и создаёт SHA-256.
+Без `--version` берётся версия проекта `FilesCollector.App`. Упаковку выполняет `src\scripts\portable.proj`: self-contained single-file publish со сжатием, копирование `docs` и `src` (без `bin`, `obj`, `.vs` и других служебных папок), ZIP и SHA-256. Для упаковки нужен доступ к NuGet: пакеты среды выполнения для каждой архитектуры скачиваются при первой сборке.
 
 Результаты:
 
 ```text
-src/.artifacts/release/FilesCollector-1.0.0-win-x64.zip
-src/.artifacts/release/FilesCollector-1.0.0-win-x64.zip.sha256
+artifacts/portable/FilesCollector-1.2.3-win-x64.zip
+artifacts/portable/FilesCollector-1.2.3-win-x64.zip.sha256
+artifacts/portable/FilesCollector-1.2.3-win-x86.zip
+artifacts/portable/FilesCollector-1.2.3-win-arm64.zip
+...
 ```
+
+Каждый архив содержит папку `files-collector` со структурой из раздела 2.
+
+| Архив | Для каких систем |
+|---|---|
+| `win-x64` | 64-разрядные Windows 10 и 11; Windows 11 на ARM (через эмуляцию x64) |
+| `win-x86` | 32-разрядная Windows 10; также работает на 64-разрядных Windows и на Windows 10 на ARM |
+| `win-arm64` | Windows 10 и 11 на процессорах ARM (без эмуляции) |
+
+Скрипт `src\scripts\publish-release-win-x64.ps1` оставлен для совместимости: он собирает только архив `win-x64` тем же способом.
 
 ### Приёмка release
 
@@ -574,7 +597,7 @@ src/.artifacts/release/FilesCollector-1.0.0-win-x64.zip.sha256
 
 1. Убедитесь, что restore, Release build и tests проходят без предупреждений.
 2. Проверьте ZIP: в корне только EXE, `docs`, `src`, `outputs`.
-3. Проведите smoke test на чистых Windows 10 и Windows 11 x64 без Python, Node.js и .NET Runtime.
+3. Проведите smoke test на чистых Windows 10 и Windows 11 без Python, Node.js и .NET Runtime: архив `win-x64` на 64-разрядных системах, `win-x86` на 32-разрядной Windows 10, `win-arm64` на устройстве с ARM (если есть).
 4. Проверьте создание `.md`/`.manifest.json`, `Full`, `Signatures`, `Listed`, `Excluded`, portable mode и восстановление последнего пресета.
 5. Сверьте прямые и транзитивные зависимости командой:
 
@@ -649,21 +672,21 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Create release package
-        shell: pwsh
-        working-directory: src
-        run: ./scripts/publish-release-win-x64.ps1 -Version ${{ github.ref_name }}
-      - name: Upload release package
+      - name: Create release packages
+        working-directory: .
+        run: dotnet msbuild src/scripts/portable.proj -nologo -p:ReleaseVersion=${{ github.ref_name }}
+      - name: Upload release packages
         uses: actions/upload-artifact@v4
         with:
-          name: FilesCollector-win-x64
-          path: src/.artifacts/release/*.zip*
+          name: FilesCollector-portable
+          path: artifacts/portable/*.zip*
 ```
 
 Примечания:
 
-- `working-directory: src` обязателен: решение лежит в `src/`, а GitHub по умолчанию выполняет команды от корня воркспейса.
-- Для шага `upload-artifact` путь указывается от корня воркспейса (`src/.artifacts/...`), т.к. `defaults.run.working-directory` на шаги `uses` не действует.
+- `working-directory: src` обязателен: решение лежит в `src/`, а GitHub по умолчанию выполняет команды от корня воркспейса. Шаг упаковки явно выполняется от корня.
+- Префикс `v` в имени тега отбрасывается: тег `v1.2.3` даёт пакеты версии `1.2.3`.
+- Пакеты складываются в `artifacts/portable/` в корне воркспейса.
 - Job `release` запускается только на тегах вида `v*`.
 
 ---
