@@ -36,9 +36,13 @@ if errorlevel 1 goto :fail
 
 if exist "%FC_RESULTS%" rd /s /q "%FC_RESULTS%"
 
+rem A full rebuild every time (--no-incremental). Files unpacked from an update
+rem archive can carry timestamps older than the previous build output: a zip file
+rem stores local time without a time zone. An incremental build compares only
+rem timestamps, so it could skip such files and use an outdated assembly.
 echo.
-echo Building the solution (Debug)...
-dotnet build "%FC_SOLUTION%" --configuration Debug --nologo -verbosity:minimal
+echo Building the solution (Debug, full rebuild)...
+dotnet build "%FC_SOLUTION%" --configuration Debug --no-incremental --nologo -verbosity:minimal
 if errorlevel 1 goto :build_failed
 
 call :run_project "src\FilesCollector.Core.Tests\FilesCollector.Core.Tests.csproj" core-tests "Core, Infrastructure, Extractors"

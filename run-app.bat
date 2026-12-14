@@ -24,9 +24,13 @@ echo === Files Collector: run from source ===
 call "src\scripts\require-dotnet.cmd"
 if errorlevel 1 goto :fail
 
+rem A full rebuild every time (--no-incremental). Files unpacked from an update
+rem archive can carry timestamps older than the previous build output: a zip file
+rem stores local time without a time zone. An incremental build compares only
+rem timestamps, so it could skip such files and use an outdated assembly.
 echo.
-echo Building (Debug)...
-dotnet build "%FC_PROJECT%" --configuration Debug --nologo -verbosity:minimal
+echo Building (Debug, full rebuild)...
+dotnet build "%FC_PROJECT%" --configuration Debug --no-incremental --nologo -verbosity:minimal
 if errorlevel 1 goto :build_failed
 
 set "FC_TARGET_DIR="

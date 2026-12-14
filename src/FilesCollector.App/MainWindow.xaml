@@ -159,8 +159,10 @@
           <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Scan root:" />
           <TextBox Grid.Column="1" Margin="12,0" IsReadOnly="True" Text="{Binding ScanRoot}" />
           <Button Grid.Column="2" Margin="0,0,8,0" Padding="12,5" Command="{Binding RequestRootChangeCommand}" Content="Change..." />
-          <Button Grid.Column="3" Margin="0,0,8,0" Padding="12,5" Command="{Binding ReloadCommand}" Content="Refresh tree" />
-          <Button Grid.Column="4" Padding="12,5" Command="{Binding RefreshInventoryCommand}" Content="Refresh inventory" />
+          <Button Grid.Column="3" Margin="0,0,8,0" Padding="12,5" Command="{Binding ReloadCommand}" Content="Refresh tree"
+                  ToolTip="Reads the folder tree again (F5). File changes are picked up by the inventory automatically." />
+          <Button Grid.Column="4" Padding="12,5" Command="{Binding RefreshInventoryCommand}" Content="Refresh inventory"
+                  ToolTip="Walks the whole scan root again now." />
         </Grid>
       </Border>
 
@@ -253,8 +255,9 @@
                   <Button Padding="10,4" Command="{Binding ClearGitIgnoreCommand}" Content="Reset" />
                 </WrapPanel>
                 <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding GitIgnoreStatus}" TextWrapping="Wrap" />
-                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Inventory refresh interval, minutes (0 disables):" />
-                <TextBox Text="{Binding InventoryRefreshMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Periodic inventory refresh, minutes (0 = off, minimum 5):" />
+                <TextBox Text="{Binding InventoryRefreshMinutes, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="File changes are detected automatically, so a periodic full walk is rarely needed. Values from 1 to 4 act as 5." />
                 <TextBlock Margin="0,4,0,2" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding InventoryStatus}" TextWrapping="Wrap" />
                 <Button Margin="0,4,0,0" Command="{Binding RefreshInventoryCommand}" Content="Refresh inventory now" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Maximum file size, KiB:" />

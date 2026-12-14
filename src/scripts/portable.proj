@@ -106,7 +106,12 @@
     <RemoveDir Directories="$(_PublishDir);$(_PackageDir)" />
     <Delete Files="$(_ZipPath);$(_ZipPath).sha256" />
 
-    <Exec Command="dotnet publish &quot;$(AppProject)&quot; -nologo --configuration $(Configuration) --runtime $(_Rid) --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:PublishTrimmed=false -p:Version=$(PackageVersionValue) --output &quot;$(_PublishDirArgument)&quot;"
+    <!--
+      Full rebuild (no incremental build): files unpacked from an update archive can carry
+      timestamps older than the previous build output (a zip file stores local time without
+      a time zone), and an incremental build would then package outdated assemblies.
+    -->
+    <Exec Command="dotnet publish &quot;$(AppProject)&quot; -nologo --no-incremental --configuration $(Configuration) --runtime $(_Rid) --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:PublishTrimmed=false -p:Version=$(PackageVersionValue) --output &quot;$(_PublishDirArgument)&quot;"
           StandardOutputImportance="high"
           EnvironmentVariables="DOTNET_NOLOGO=1;DOTNET_CLI_TELEMETRY_OPTOUT=1" />
 

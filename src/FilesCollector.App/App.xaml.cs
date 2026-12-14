@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Threading;
 using FilesCollector.Core;
 using FilesCollector.Infrastructure;
+using FilesCollector.Infrastructure.SingleInstance;
 using FilesCollector.Extractors;
 using FilesCollector.Core.Signatures;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,10 @@ namespace FilesCollector.App;
 public partial class App : Application
 {
     private readonly UnhandledExceptionPolicy _exceptionPolicy = new();
+    private SingleInstanceLock? _instanceLock;
+    private FileLoggerProvider? _fileLoggerProvider;
     private ServiceProvider? _serviceProvider;
+    private InstanceActivationServer? _activationServer;
     private bool _isShowingError;
 
     /// <summary>
@@ -27,9 +31,30 @@ public partial class App : Application
 
         try
         {
-            _serviceProvider = ConfigureServices();
-            var appPaths = _serviceProvider.GetRequiredService<IAppPaths>();
-            ConfigureExceptionHandling(_serviceProvider.GetRequiredService<ILogger<App>>(), appPaths.LogsDirectory);
+            var executablePath = Environment.ProcessPath ?? throw new InvalidOperationException("The process path could not be determined.");
+            var appPaths = new AppPaths(executablePath);
+
+            // Before anything opens files in the data directory: a second instance only shows
+            // the window of the first one and exits.
+            var identity = SingleInstanceIdentity.ForDataDirectory(appPaths.LocalDataDirectory);
+            var instance = SingleInstanceStartup.Run(identity, SingleInstanceStartup.DefaultActivationTimeout, AllowForegroundActivation);
+            if (instance.Role != SingleInstanceRole.Primary)
+            {
+                ShowOtherInstanceProblem(instance.Role);
+                Shutdown(instance.Role == SingleInstanceRole.ActivatedExisting ? 0 : 1);
+                return;
+            }
+
+            _instanceLock = instance.Lock;
+            _fileLoggerProvider = new FileLoggerProvider(appPaths.LogsDirectory, DateTimeOffset.Now);
+            _serviceProvider = ConfigureServices(executablePath, _fileLoggerProvider);
+            var logger = _serviceProvider.GetRequiredService<ILogger<App>>();
+            ConfigureExceptionHandling(logger, _fileLoggerProvider.LogFilePath);
+            LogSingleInstanceState(logger, instance);
+            _activationServer = InstanceActivationServer.Start(
+                identity.PipeName,
+                ActivateFromAnotherInstanceAsync,
+                _serviceProvider.GetRequiredService<ILogger<InstanceActivationServer>>());
             SessionEnding += OnSessionEnding;
             ThemeManager.Initialize(appPaths.LocalDataDirectory);
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
@@ -40,23 +65,25 @@ public partial class App : Application
         {
             WriteStartupFailure(exception);
             IsFatalShutdown = true;
-            ShowFatalError(exception, null);
+            ShowFatalError(exception, _fileLoggerProvider?.LogFilePath);
             Shutdown(-1);
         }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // Stop answering other instances first and release the lock last: an instance started
+        // during shutdown waits, sees the lock released and starts normally.
+        _activationServer?.Dispose();
         _serviceProvider?.Dispose();
+        _fileLoggerProvider?.Dispose();
+        _instanceLock?.Dispose();
         base.OnExit(e);
     }
 
-    private static ServiceProvider ConfigureServices()
+    private static ServiceProvider ConfigureServices(string executablePath, FileLoggerProvider fileLoggerProvider)
     {
         var services = new ServiceCollection();
-        var executablePath = Environment.ProcessPath ?? throw new InvalidOperationException("The process path could not be determined.");
-        var appPaths = new AppPaths(executablePath);
-        var fileLoggerProvider = new FileLoggerProvider(appPaths.LogsDirectory, DateTimeOffset.Now);
 
         services.AddFilesCollectorInfrastructure(executablePath);
         services.AddSingleton<ISignatureExtractor, CSharpSignatureExtractor>();
@@ -71,7 +98,71 @@ public partial class App : Application
         return services.BuildServiceProvider(validateScopes: true);
     }
 
-    private void ConfigureExceptionHandling(ILogger<App> logger, string logsDirectory)
+    private static void AllowForegroundActivation(int processId)
+    {
+        // This process was just started by the user and may take the foreground; the running
+        // instance may not, unless the right is passed on to it.
+        _ = NativeMethods.AllowSetForegroundWindow(processId);
+    }
+
+    private static void ShowOtherInstanceProblem(SingleInstanceRole role)
+    {
+        if (role == SingleInstanceRole.ActivatedExisting)
+        {
+            return;
+        }
+
+        var message = role == SingleInstanceRole.ExistingNotResponding
+            ? $"Files Collector is already running but is not responding.{Environment.NewLine}{Environment.NewLine}Wait until it finishes the current operation and try again, or close it in Task Manager."
+            : $"Files Collector is already running, but its window could not be shown.{Environment.NewLine}{Environment.NewLine}Switch to it using the taskbar.";
+        MessageBox.Show(message, "Files Collector", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private static void LogSingleInstanceState(ILogger<App> logger, SingleInstanceStartupResult instance)
+    {
+        if (instance.LockError is not null)
+        {
+            logger.LogWarning(instance.LockError, "The single-instance check is unavailable; the program started without it.");
+        }
+        else if (instance.Lock?.PreviousOwnerTerminated == true)
+        {
+            logger.LogWarning("The previous instance ended unexpectedly.");
+        }
+    }
+
+    private async Task ActivateFromAnotherInstanceAsync(CancellationToken cancellationToken)
+    {
+        // Called on a thread-pool thread by the activation server. If the UI thread is busy for
+        // too long, the token cancels the queued operation and the other instance reports that
+        // this one is not responding.
+        var activated = await Dispatcher.InvokeAsync(ActivateMainWindow, DispatcherPriority.Normal, cancellationToken).Task.ConfigureAwait(false);
+        if (!activated)
+        {
+            throw new InvalidOperationException("The main window is not available.");
+        }
+    }
+
+    private bool ActivateMainWindow()
+    {
+        if (MainWindow is not FilesCollector.App.MainWindow mainWindow)
+        {
+            return false;
+        }
+
+        try
+        {
+            MainWindowActivator.Activate(mainWindow);
+            return true;
+        }
+        catch (InvalidOperationException exception)
+        {
+            // For example, the window is closing.
+            _serviceProvider?.GetService<ILogger<App>>()?.LogWarning(exception, "The main window could not be shown.");
+            return false;
+        }
+    }
+
+    private void ConfigureExceptionHandling(ILogger<App> logger, string? logFilePath)
     {
         DispatcherUnhandledException += (_, args) =>
         {
@@ -82,7 +173,7 @@ public partial class App : Application
             if (action == UnhandledExceptionAction.Shutdown)
             {
                 IsFatalShutdown = true;
-                ShowFatalError(args.Exception, logsDirectory);
+                ShowFatalError(args.Exception, logFilePath);
                 Shutdown(-1);
                 return;
             }
@@ -97,7 +188,7 @@ public partial class App : Application
             _isShowingError = true;
             try
             {
-                ShowRecoverableError(args.Exception, logsDirectory);
+                ShowRecoverableError(args.Exception, logFilePath);
             }
             finally
             {
@@ -130,10 +221,13 @@ public partial class App : Application
         }
     }
 
-    private static void ShowRecoverableError(Exception exception, string logsDirectory)
+    private static void ShowRecoverableError(Exception exception, string? logFilePath)
     {
+        var logHint = logFilePath is null
+            ? "The log file could not be opened, so the details were not saved."
+            : $"Details were written to the log:{Environment.NewLine}{logFilePath}";
         MessageBox.Show(
-            $"An unexpected error occurred. The last operation may not have completed, but the application keeps running.{Environment.NewLine}{Environment.NewLine}{exception.Message}{Environment.NewLine}{Environment.NewLine}Details were written to the log:{Environment.NewLine}{logsDirectory}",
+            $"An unexpected error occurred. The last operation may not have completed, but the application keeps running.{Environment.NewLine}{Environment.NewLine}{exception.Message}{Environment.NewLine}{Environment.NewLine}{logHint}",
             "Files Collector",
             MessageBoxButton.OK,
             MessageBoxImage.Warning);
@@ -157,11 +251,11 @@ public partial class App : Application
         }
     }
 
-    private static void ShowFatalError(Exception exception, string? logsDirectory)
+    private static void ShowFatalError(Exception exception, string? logFilePath)
     {
-        var logHint = logsDirectory is null
+        var logHint = logFilePath is null
             ? "Details were written to the log when possible."
-            : $"Details were written to the log:{Environment.NewLine}{logsDirectory}";
+            : $"Details were written to the log:{Environment.NewLine}{logFilePath}";
         MessageBox.Show(
             $"The application could not continue and will close.{Environment.NewLine}{Environment.NewLine}{exception.Message}{Environment.NewLine}{Environment.NewLine}{logHint}",
             "Files Collector",

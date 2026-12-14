@@ -221,7 +221,7 @@ public sealed class PresetExportData
 
         public bool IncludeFileMetadataBlocks { get; set; } = true;
 
-        public int InventoryRefreshMinutes { get; set; } = 1;
+        public int InventoryRefreshMinutes { get; set; }
 
         /// <summary>
         /// Optional path of a .gitignore file whose rules hide matching files and

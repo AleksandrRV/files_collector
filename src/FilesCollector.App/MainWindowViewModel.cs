@@ -10,6 +10,7 @@ using FilesCollector.Core.Planning;
 using FilesCollector.Core.Reporting;
 using FilesCollector.Core.Rules;
 using FilesCollector.Core.Settings;
+using FilesCollector.Infrastructure.Inventory;
 using Microsoft.Extensions.Logging;
 
 namespace FilesCollector.App;
@@ -40,11 +41,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private CancellationTokenSource? _contentProbeCancellation;
     private Dictionary<string, CollectionPlanItem> _planItemsByPath = new(StringComparer.OrdinalIgnoreCase);
     private readonly IFileContentProbe _contentProbe;
-    private Timer? _inventoryRefreshTimer;
+    private readonly InventoryMonitor _inventoryMonitor;
+    private int _rootGeneration;
+    private bool _hasInventoryRefreshStartedForRoot;
+    private bool _isShutDown;
     private Timer? _searchDebounceTimer;
     private Timer? _filterDebounceTimer;
-    private FileSystemWatcher? _inventoryWatcher;
-    private Timer? _watcherDebounceTimer;
     private readonly SynchronizationContext _uiContext;
 
     public MainWindowViewModel(
@@ -73,6 +75,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _appSessionStore = appSessionStore;
         PrefixPresets = prefixPresets;
         PrefixPresets.StateChanged += OnPrefixPresetStateChanged;
+        _inventoryMonitor = new InventoryMonitor(logger);
+        _inventoryMonitor.RefreshRequested += OnAutomaticInventoryRefreshRequested;
         ScanRoot = string.Empty;
         StatusText = "Ready.";
         LoadPresetList();
@@ -187,8 +191,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private string inventoryStatus = "Inventory is not loaded.";
 
+    /// <summary>True while the inventory cache of the scan root is being read in the background.</summary>
     [ObservableProperty]
-    private int inventoryRefreshMinutes = 1;
+    private bool isLoadingInventoryCache;
+
+    [ObservableProperty]
+    private int inventoryRefreshMinutes;
 
     [ObservableProperty]
     private string previewText = "Refresh the plan to preview the report structure.";
@@ -261,6 +269,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         RootChangeRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// F5 / "Refresh tree": reads the tree again. The inventory is not walked again: the
+    /// watcher keeps it up to date, and "Refresh inventory" walks the disk on request.
+    /// </summary>
     [RelayCommand]
     private void Reload()
     {
@@ -318,12 +330,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// Starts an inventory refresh that replaces any refresh still running. Used by the
-    /// scan root change, the periodic timer and the file system watcher; the command above
-    /// is the manual entry point.
+    /// scan root change and the inventory monitor (file system changes, periodic refresh);
+    /// the command above is the manual entry point.
     /// </summary>
     private void StartInventoryRefresh()
     {
         _ = RefreshInventoryCoreAsync(CancellationToken.None);
+    }
+
+    private void OnAutomaticInventoryRefreshRequested(object? sender, InventoryRefreshRequestedEventArgs e)
+    {
+        // Raised on a timer thread.
+        _uiContext.Post(_ =>
+        {
+            if (!_isShutDown && !IsRefreshingInventory && !IsLoadingInventoryCache)
+            {
+                StartInventoryRefresh();
+            }
+        }, null);
     }
 
     /// <remarks>
@@ -351,6 +375,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _inventoryRefreshCancellation = cancellation;
         var generation = ++_inventoryRefreshGeneration;
         var token = cancellation.Token;
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        _hasInventoryRefreshStartedForRoot = true;
+        _inventoryMonitor.NotifyRefreshStarted();
         IsRefreshingInventory = true;
         InventoryStatus = "Refreshing inventory...";
         var rootPath = ScanRoot;
@@ -407,6 +434,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 IsRefreshingInventory = false;
                 _inventoryRefreshCancellation = null;
+                _inventoryMonitor.NotifyRefreshCompleted(stopwatch.Elapsed);
             }
 
             cancellation.Dispose();
@@ -976,19 +1004,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public void Shutdown()
     {
+        _isShutDown = true;
+        _rootGeneration++;
         _inventoryRefreshGeneration++;
         _inventoryRefreshCancellation?.Cancel();
         _inventoryRefreshCancellation = null;
         _contentProbeCancellation?.Cancel();
         _contentProbeCancellation = null;
-        _inventoryRefreshTimer?.Dispose();
+        _inventoryMonitor.Dispose();
         _searchDebounceTimer?.Dispose();
         _filterDebounceTimer?.Dispose();
-        _inventoryWatcher?.Dispose();
-        _watcherDebounceTimer?.Dispose();
         _toastTimer?.Dispose();
     }
 
+    /// <summary>
+    /// Shows <paramref name="rootPath"/>. A new root loads its inventory cache in the
+    /// background and then refreshes the inventory; the current root (F5, a preset with the
+    /// same root) only reads the tree again, without walking the disk.
+    /// </summary>
     public void SetRoot(string rootPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
@@ -1000,6 +1033,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        if (IsCurrentRoot(normalizedRootPath) && !IsApplicationDirectory(normalizedRootPath))
+        {
+            ReloadCurrentRoot();
+            return;
+        }
+
+        _rootGeneration++;
+        _hasInventoryRefreshStartedForRoot = false;
+        IsLoadingInventoryCache = false;
         ScanRoot = normalizedRootPath;
         if (_activePreset is not null)
         {
@@ -1031,19 +1073,125 @@ public sealed partial class MainWindowViewModel : ObservableObject
             ? _appPaths.ApplicationDirectory
             : null;
 
-        _inventorySnapshot = _inventoryStore.Load(normalizedRootPath);
-        InventoryStatus = _inventorySnapshot is null
-            ? "Inventory cache is unavailable. Refresh has been scheduled."
-            : $"Inventory cache loaded: {_inventorySnapshot.Files.Count} files";
+        // The inventory of the previous root must not survive; the cache of the new root
+        // arrives in the background (the window does not wait for it).
+        StopInventoryMonitoring();
+        _inventorySnapshot = null;
         var rootNode = FileTreeNode.CreateRoot(normalizedRootPath);
         ApplyRuleResolution(rootNode);
         RootNodes.Add(rootNode);
         LoadChildren(rootNode);
         UpdatePlan();
-        ConfigureInventoryRefreshTimer();
-        ConfigureInventoryWatcher();
-        StartInventoryRefresh();
+        StartInventoryMonitoring();
+        _ = LoadInventoryCacheAsync(normalizedRootPath, _rootGeneration);
         StatusText = $"Scan root loaded: {normalizedRootPath}";
+    }
+
+    /// <summary>
+    /// Reads the cache of <paramref name="rootPath"/> on a worker thread, publishes it unless
+    /// the root changed or a refresh got there first, and then refreshes the inventory once:
+    /// files may have changed while the program was closed.
+    /// </summary>
+    private async Task LoadInventoryCacheAsync(string rootPath, int rootGeneration)
+    {
+        IsLoadingInventoryCache = true;
+        InventoryStatus = "Loading inventory cache...";
+        FileInventorySnapshot? cachedSnapshot = null;
+        try
+        {
+            cachedSnapshot = await Task.Run(() => _inventoryStore.Load(rootPath));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        {
+            _logger.LogWarning(exception, "The inventory cache of {RootPath} could not be loaded.", rootPath);
+        }
+
+        if (rootGeneration != _rootGeneration)
+        {
+            // The scan root changed meanwhile; the newer root manages the state.
+            return;
+        }
+
+        IsLoadingInventoryCache = false;
+        if (_inventorySnapshot is null && cachedSnapshot is not null)
+        {
+            _inventorySnapshot = cachedSnapshot;
+            InventoryStatus = $"Inventory cache loaded: {cachedSnapshot.Files.Count} files";
+            UpdatePlan();
+        }
+        else if (_inventorySnapshot is null)
+        {
+            InventoryStatus = "Inventory cache is unavailable. Refreshing the inventory...";
+        }
+
+        if (!_hasInventoryRefreshStartedForRoot)
+        {
+            StartInventoryRefresh();
+        }
+    }
+
+    /// <summary>
+    /// The scan root stays: the tree is read again and the plan is recalculated, but the
+    /// disk is not walked. Only a preset that follows reparse points differently from the
+    /// inventory, or a root without any inventory yet, needs a refresh.
+    /// </summary>
+    private void ReloadCurrentRoot()
+    {
+        if (_activePreset is not null)
+        {
+            UpdateDirtyState();
+        }
+
+        ReloadGitIgnoreFilter();
+        if (RootNodes.Count == 0)
+        {
+            var rootNode = FileTreeNode.CreateRoot(ScanRoot);
+            ApplyRuleResolution(rootNode);
+            RootNodes.Add(rootNode);
+            LoadChildren(rootNode);
+        }
+        else
+        {
+            RebuildTree();
+        }
+
+        UpdatePlan();
+        _inventoryMonitor.SetPeriodicInterval(ScanOptions.ToInventoryRefreshInterval(InventoryRefreshMinutes));
+        var needsRefresh = _inventorySnapshot is { } snapshot
+            ? snapshot.FollowsReparsePoints != FollowReparsePoints
+            : !IsLoadingInventoryCache && !IsRefreshingInventory;
+        if (needsRefresh)
+        {
+            StartInventoryRefresh();
+        }
+
+        StatusText = $"Tree reloaded: {ScanRoot}";
+    }
+
+    private bool IsCurrentRoot(string normalizedRootPath)
+    {
+        return !string.IsNullOrWhiteSpace(ScanRoot) &&
+            string.Equals(
+                Path.TrimEndingDirectorySeparator(normalizedRootPath),
+                Path.TrimEndingDirectorySeparator(ScanRoot),
+                StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Watches the scan root. The program and data directories are ignored: the cache and
+    /// the logs are written there, and with a root such as the user profile every write
+    /// would otherwise start a new walk, which writes the cache again, without end.
+    /// </summary>
+    private void StartInventoryMonitoring()
+    {
+        var isWatching = _inventoryMonitor.Start(
+            ScanRoot,
+            [_appPaths.ApplicationDirectory, _appPaths.LocalDataDirectory],
+            ScanOptions.ToInventoryRefreshInterval(InventoryRefreshMinutes));
+        if (!isWatching)
+        {
+            InventoryStatus = "Changes in this folder cannot be detected automatically. Use \"Refresh inventory\" after changing files.";
+        }
     }
 
     public void LoadChildren(FileTreeNode? node)
@@ -1795,7 +1943,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     partial void OnInventoryRefreshMinutesChanged(int value)
     {
         ApplyFilterChanges();
-        ConfigureInventoryRefreshTimer();
+        if (!string.IsNullOrWhiteSpace(ScanRoot) && !IsApplicationDirectory(ScanRoot))
+        {
+            _inventoryMonitor.SetPeriodicInterval(ScanOptions.ToInventoryRefreshInterval(value));
+        }
     }
 
     partial void OnGitIgnorePathChanged(string value)
@@ -1862,101 +2013,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
             < 1024 * 1024 => $"{sizeBytes / 1024d:F1} KiB",
             _ => $"{sizeBytes / 1024d / 1024d:F1} MiB"
         };
-    }
-
-    private void ConfigureInventoryRefreshTimer()
-    {
-        _inventoryRefreshTimer?.Dispose();
-        var intervalMinutes = Math.Max(0, InventoryRefreshMinutes);
-        if (intervalMinutes == 0)
-        {
-            _inventoryRefreshTimer = null;
-            return;
-        }
-
-        var interval = TimeSpan.FromMinutes(intervalMinutes);
-        _inventoryRefreshTimer = new Timer(_ =>
-        {
-            _uiContext.Post(_ =>
-            {
-                if (!IsRefreshingInventory)
-                {
-                    StartInventoryRefresh();
-                }
-            }, null);
-        }, null, interval, interval);
-    }
-
-    private void ConfigureInventoryWatcher()
-    {
-        _inventoryWatcher?.Dispose();
-        _inventoryWatcher = null;
-        if (string.IsNullOrWhiteSpace(ScanRoot) || !Directory.Exists(ScanRoot))
-        {
-            return;
-        }
-
-        try
-        {
-            var watcher = new FileSystemWatcher(ScanRoot)
-            {
-                IncludeSubdirectories = true,
-                NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.Size | NotifyFilters.LastWrite,
-                InternalBufferSize = 32768,
-                EnableRaisingEvents = true
-            };
-            watcher.Changed += OnInventoryWatcherChanged;
-            watcher.Created += OnInventoryWatcherChanged;
-            watcher.Deleted += OnInventoryWatcherChanged;
-            watcher.Renamed += OnInventoryWatcherRenamed;
-            watcher.Error += OnInventoryWatcherError;
-            _inventoryWatcher = watcher;
-        }
-        catch (IOException)
-        {
-            InventoryStatus = "Inventory watcher is unavailable. Periodic refresh remains active.";
-        }
-        catch (ArgumentException)
-        {
-            InventoryStatus = "Inventory watcher is unavailable. Periodic refresh remains active.";
-        }
-    }
-
-    private void OnInventoryWatcherChanged(object sender, FileSystemEventArgs e)
-    {
-        if (!IsApplicationPath(e.FullPath))
-        {
-            ScheduleWatcherRefresh();
-        }
-    }
-
-    private void OnInventoryWatcherRenamed(object sender, RenamedEventArgs e)
-    {
-        if (!IsApplicationPath(e.FullPath) && !IsApplicationPath(e.OldFullPath))
-        {
-            ScheduleWatcherRefresh();
-        }
-    }
-
-    private void OnInventoryWatcherError(object sender, ErrorEventArgs e)
-    {
-        _logger.LogWarning(e.GetException(), "The inventory file system watcher raised an error. A refresh will be scheduled.");
-        ScheduleWatcherRefresh();
-    }
-
-    private void ScheduleWatcherRefresh()
-    {
-        _watcherDebounceTimer?.Dispose();
-        _watcherDebounceTimer = new Timer(_ =>
-        {
-            _uiContext.Post(_ =>
-            {
-                if (!IsRefreshingInventory)
-                {
-                    StartInventoryRefresh();
-                }
-            }, null);
-        }, null, TimeSpan.FromSeconds(2), Timeout.InfiniteTimeSpan);
     }
 
     /// <summary>
@@ -2156,8 +2212,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Cancels a running inventory refresh and stops the periodic timer and the file
-    /// system watcher, so nothing refreshes a root that is no longer scanned.
+    /// Cancels a running inventory refresh and stops the inventory monitor (file system
+    /// watcher and periodic refresh), so nothing refreshes a root that is no longer scanned.
     /// </summary>
     private void StopInventoryMonitoring()
     {
@@ -2168,20 +2224,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IsRefreshingInventory = false;
         _contentProbeCancellation?.Cancel();
         _contentProbeCancellation = null;
-        _inventoryRefreshTimer?.Dispose();
-        _inventoryRefreshTimer = null;
-        _watcherDebounceTimer?.Dispose();
-        _watcherDebounceTimer = null;
-        _inventoryWatcher?.Dispose();
-        _inventoryWatcher = null;
-    }
-
-    private bool IsApplicationPath(string path)
-    {
-        var normalizedApplicationDirectory = Path.TrimEndingDirectorySeparator(_appPaths.ApplicationDirectory) + Path.DirectorySeparatorChar;
-        var normalizedPath = Path.GetFullPath(path);
-        return normalizedPath.StartsWith(normalizedApplicationDirectory, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(Path.TrimEndingDirectorySeparator(normalizedPath), Path.TrimEndingDirectorySeparator(_appPaths.ApplicationDirectory), StringComparison.OrdinalIgnoreCase);
+        _inventoryMonitor.Stop();
     }
 
     private bool IsApplicationDirectory(string rootPath)

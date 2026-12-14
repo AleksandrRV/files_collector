@@ -1,0 +1,164 @@
+using FilesCollector.Core.Inventory;
+using FilesCollector.Core.Presets;
+using FluentAssertions;
+using Xunit;
+
+namespace FilesCollector.App.Tests;
+
+/// <summary>
+/// Step 4: the inventory is walked only when needed, and the window does not wait for the cache.
+/// </summary>
+public sealed class InventoryRefreshTests : IDisposable
+{
+    private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
+
+    private readonly string _testDirectory = Path.Combine(Path.GetTempPath(), "FilesCollectorTests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public void Startup_does_not_wait_for_the_inventory_cache()
+    {
+        using var gate = new ManualResetEventSlim();
+        GatedInventoryStore? store = null;
+        using var host = new ViewModelTestHost(
+            _testDirectory,
+            projectRoot => store = new GatedInventoryStore(ViewModelTestHost.CreateProjectSnapshot(projectRoot), gate),
+            waitForInventoryCache: false);
+        var viewModel = host.ViewModel;
+
+        // The constructor returned although reading the cache is still blocked.
+        viewModel.IsLoadingInventoryCache.Should().BeTrue();
+        viewModel.RootNodes.Should().ContainSingle("the tree is shown at once");
+        viewModel.GenerateReportCommand.CanExecute(null).Should().BeFalse("there is no inventory yet");
+        store!.RefreshedRoots.Should().BeEmpty("the refresh follows the cache");
+
+        gate.Set();
+        host.RunPostedCallbacksUntil(() => !viewModel.IsLoadingInventoryCache);
+
+        viewModel.PlanFullCount.Should().Be(1);
+        viewModel.GenerateReportCommand.CanExecute(null).Should().BeTrue();
+        SpinWait.SpinUntil(() => !store.RefreshedRoots.IsEmpty, WaitLimit).Should().BeTrue("files may have changed while the program was closed");
+        store.RefreshedRoots.Should().Equal(host.ProjectRoot);
+    }
+
+    [Fact]
+    public void Refresh_tree_reads_the_tree_again_without_walking_the_disk()
+    {
+        using var host = CreateHostAfterStartupRefresh();
+        var viewModel = host.ViewModel;
+        File.WriteAllText(Path.Combine(host.ProjectRoot, "added.txt"), "new file");
+
+        viewModel.ReloadCommand.Execute(null);
+
+        viewModel.RootNodes.Single().Children.Should().Contain(node => node.DisplayName == "added.txt");
+        viewModel.StatusText.Should().StartWith("Tree reloaded");
+        AssertNoFurtherDiskAccess(host);
+    }
+
+    [Fact]
+    public void Switching_to_a_preset_with_the_same_root_does_not_walk_the_disk()
+    {
+        using var host = CreateHostAfterStartupRefresh();
+        var other = new Preset { Id = Guid.NewGuid(), Name = "Other", ScanRootPath = host.ProjectRoot };
+        host.PresetRepository.Save(other);
+
+        host.ViewModel.SelectedPresetId = other.Id;
+
+        host.ViewModel.ActivePresetName.Should().Be("Other");
+        host.ViewModel.PlanFullCount.Should().Be(1, "the inventory is kept");
+        AssertNoFurtherDiskAccess(host);
+    }
+
+    [Fact]
+    public void Preset_that_follows_links_on_the_same_root_refreshes_the_inventory()
+    {
+        using var host = CreateHostAfterStartupRefresh();
+        var other = new Preset
+        {
+            Id = Guid.NewGuid(),
+            Name = "With links",
+            ScanRootPath = host.ProjectRoot,
+            ScanOptions = new ScanOptions { FollowReparsePoints = true }
+        };
+        host.PresetRepository.Save(other);
+
+        host.ViewModel.SelectedPresetId = other.Id;
+
+        SpinWait.SpinUntil(() => host.Inventory.RefreshFollowArguments.Contains(true), WaitLimit).Should().BeTrue();
+        host.Inventory.LoadedRoots.Should().ContainSingle("the root did not change, so its cache is not read again");
+    }
+
+    [Fact]
+    public void Cache_of_the_previous_root_that_arrives_late_is_not_used()
+    {
+        using var gate = new ManualResetEventSlim();
+        using var host = new ViewModelTestHost(
+            _testDirectory,
+            projectRoot => new GatedInventoryStore(ViewModelTestHost.CreateProjectSnapshot(projectRoot), gate),
+            waitForInventoryCache: false);
+        var viewModel = host.ViewModel;
+        var otherRoot = Path.Combine(_testDirectory, "other");
+        Directory.CreateDirectory(otherRoot);
+
+        viewModel.SetRoot(otherRoot);
+        gate.Set();
+        SpinWait.SpinUntil(() => host.Inventory.LoadedRoots.Count == 2, WaitLimit).Should().BeTrue();
+        host.RunPostedCallbacksUntil(() => !viewModel.IsLoadingInventoryCache);
+        // Let the continuation of the first load (for the previous root) run as well.
+        Thread.Sleep(100);
+        host.RunPendingCallbacks();
+
+        viewModel.ScanRoot.Should().Be(otherRoot);
+        viewModel.PlanFullCount.Should().Be(0, "the project inventory belongs to the previous root");
+        viewModel.InventoryStatus.Should().NotBe("Inventory cache loaded: 1 files");
+    }
+
+    [Fact]
+    public void New_presets_have_no_periodic_refresh()
+    {
+        using var host = new ViewModelTestHost(_testDirectory);
+
+        host.ViewModel.InventoryRefreshMinutes.Should().Be(0);
+        new ScanOptions().InventoryRefreshMinutes.Should().Be(0);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_testDirectory))
+        {
+            Directory.Delete(_testDirectory, true);
+        }
+    }
+
+    private ViewModelTestHost CreateHostAfterStartupRefresh()
+    {
+        var host = new ViewModelTestHost(_testDirectory);
+        SpinWait.SpinUntil(() => host.Inventory.RefreshedRoots.Count == 1, WaitLimit).Should().BeTrue("the startup refresh runs once");
+        host.Inventory.LoadedRoots.Should().ContainSingle();
+        return host;
+    }
+
+    private static void AssertNoFurtherDiskAccess(ViewModelTestHost host)
+    {
+        // Refreshes run on worker threads: give a wrongly started one time to show up.
+        Thread.Sleep(300);
+        host.Inventory.RefreshedRoots.Should().ContainSingle("only the startup refresh walked the disk");
+        host.Inventory.LoadedRoots.Should().ContainSingle("the cache was read once, at startup");
+    }
+
+    private sealed class GatedInventoryStore : ViewModelTestHost.StubInventoryStore
+    {
+        private readonly ManualResetEventSlim _gate;
+
+        public GatedInventoryStore(FileInventorySnapshot snapshot, ManualResetEventSlim gate)
+            : base(snapshot)
+        {
+            _gate = gate;
+        }
+
+        public override FileInventorySnapshot? Load(string rootPath)
+        {
+            _gate.Wait(WaitLimit);
+            return base.Load(rootPath);
+        }
+    }
+}
