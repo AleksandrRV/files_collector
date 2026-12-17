@@ -58,7 +58,7 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
     /// <summary>Safety net for link chains that the visited-target check cannot see.</summary>
     private const int MaxDirectoryDepth = 256;
 
-    public FileInventorySnapshot Refresh(string rootPath, string? excludedDirectoryPath, bool followReparsePoints, IProgress<InventoryRefreshProgress>? progress, CancellationToken cancellationToken)
+    public FileInventorySnapshot Refresh(string rootPath, IReadOnlyCollection<string>? excludedDirectories, bool followReparsePoints, IProgress<InventoryRefreshProgress>? progress, CancellationToken cancellationToken)
     {
         var normalizedRoot = Path.GetFullPath(rootPath);
         var snapshot = new FileInventorySnapshot
@@ -68,7 +68,7 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
             FollowsReparsePoints = followReparsePoints
         };
         var directories = 0;
-        var walk = new Walk(normalizedRoot, excludedDirectoryPath, followReparsePoints, snapshot, progress, cancellationToken);
+        var walk = new Walk(normalizedRoot, excludedDirectories, followReparsePoints, snapshot, progress, cancellationToken);
         walk.VisitedTargets.Add(GetCanonicalPath(normalizedRoot));
         VisitDirectory(walk, normalizedRoot, false, false, 0, ref directories);
         Write(snapshot);
@@ -87,7 +87,7 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
     {
         walk.CancellationToken.ThrowIfCancellationRequested();
         directories++;
-        var result = _fileSystem.GetChildren(directoryPath, walk.ExcludedDirectoryPath);
+        var result = _fileSystem.GetChildren(directoryPath, walk.ExcludedDirectories);
         foreach (var entry in result.Entries)
         {
             walk.CancellationToken.ThrowIfCancellationRequested();
@@ -96,11 +96,7 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
             if (entry.Kind == EntryKind.File)
             {
                 var relativePath = Path.GetRelativePath(walk.RootPath, entry.FullPath).Replace('\\', '/');
-                var extension = Path.GetExtension(entry.Name).ToLowerInvariant();
-                if (string.IsNullOrEmpty(extension))
-                {
-                    extension = "[no extension]";
-                }
+                var extension = FileExtensions.FromFileName(entry.Name);
 
                 walk.Snapshot.Files.Add(new FileInventoryEntry(
                     entry.FullPath,
@@ -110,7 +106,8 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
                     isHidden,
                     isSystem,
                     entry.IsAccessible,
-                    entry.AccessError));
+                    entry.AccessError,
+                    entry.IsReparsePoint));
                 walk.Snapshot.ExtensionCounts[extension] = walk.Snapshot.ExtensionCounts.TryGetValue(extension, out var count) ? count + 1 : 1;
                 if (walk.Snapshot.Files.Count % 200 == 0)
                 {
@@ -149,17 +146,17 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
         try
         {
             var target = new DirectoryInfo(directoryPath).ResolveLinkTarget(returnFinalTarget: true);
-            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(target?.FullName ?? directoryPath));
+            return FilePaths.Normalize(target?.FullName ?? directoryPath);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            return Path.TrimEndingDirectorySeparator(Path.GetFullPath(directoryPath));
+            return FilePaths.Normalize(directoryPath);
         }
     }
 
     private sealed record Walk(
         string RootPath,
-        string? ExcludedDirectoryPath,
+        IReadOnlyCollection<string>? ExcludedDirectories,
         bool FollowReparsePoints,
         FileInventorySnapshot Snapshot,
         IProgress<InventoryRefreshProgress>? Progress,

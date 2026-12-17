@@ -66,7 +66,7 @@ public sealed class TextContentDecoderTests
     {
         var bytes = Encoding.GetEncoding(1251).GetBytes("Привет, мир!\r\nЁлка — «ель».\r\n");
 
-        var result = TextContentDecoder.Decode(bytes);
+        var result = TextContentDecoder.Decode(bytes, LegacyTextEncodingResolver.GetEncoding(1251));
 
         result.Kind.Should().Be(TextContentKind.Text);
         result.EncodingName.Should().Be("windows-1251");

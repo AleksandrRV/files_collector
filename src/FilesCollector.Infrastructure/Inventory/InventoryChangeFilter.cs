@@ -32,11 +32,11 @@ public sealed class InventoryChangeFilter
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
         ArgumentNullException.ThrowIfNull(ignoredDirectories);
 
-        RootPath = Normalize(rootPath);
+        RootPath = FilePaths.Normalize(rootPath);
         _ignoredDirectories = ignoredDirectories
             .Where(directory => !string.IsNullOrWhiteSpace(directory))
-            .Select(Normalize)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(FilePaths.Normalize)
+            .Distinct(FilePaths.Comparer)
             .ToArray();
     }
 
@@ -56,7 +56,7 @@ public sealed class InventoryChangeFilter
         string fullPath;
         try
         {
-            fullPath = Normalize(path);
+            fullPath = FilePaths.Normalize(path);
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
         {
@@ -64,14 +64,14 @@ public sealed class InventoryChangeFilter
             return true;
         }
 
-        if (!IsSameOrInside(fullPath, RootPath))
+        if (!FilePaths.IsSameOrInside(fullPath, RootPath))
         {
             return false;
         }
 
         foreach (var ignoredDirectory in _ignoredDirectories)
         {
-            if (IsSameOrInside(fullPath, ignoredDirectory))
+            if (FilePaths.IsSameOrInside(fullPath, ignoredDirectory))
             {
                 return false;
             }
@@ -81,24 +81,5 @@ public sealed class InventoryChangeFilter
         return !relativePath
             .Split(Separators, StringSplitOptions.RemoveEmptyEntries)
             .Any(IgnoredNames.Contains);
-    }
-
-    private static string Normalize(string path)
-    {
-        return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-    }
-
-    private static bool IsSameOrInside(string path, string directory)
-    {
-        if (!path.StartsWith(directory, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        // "C:\a" contains "C:\a" and "C:\a\b", but not "C:\ab". A root such as "C:\" already ends with a separator.
-        return path.Length == directory.Length
-            || Path.EndsInDirectorySeparator(directory)
-            || path[directory.Length] == Path.DirectorySeparatorChar
-            || path[directory.Length] == Path.AltDirectorySeparatorChar;
     }
 }

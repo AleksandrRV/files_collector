@@ -56,6 +56,12 @@
         "gitIgnorePath": {
           "description": "Absolute path of a .gitignore file, or null/omitted when the option is not used.",
           "type": ["string", "null"]
+        },
+        "legacyTextCodePage": {
+          "description": "Code page for text files that are neither UTF-8 nor UTF-16; 0 uses the ANSI code page of Windows.",
+          "type": "integer",
+          "enum": [0, 1251, 866, 20866, 1252, 1250, 1253, 1254, 1255, 1256, 1257, 1258, 874, 932, 936, 949, 950, 437],
+          "default": 0
         }
       }
     },

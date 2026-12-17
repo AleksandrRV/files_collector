@@ -315,7 +315,7 @@ public sealed class InventoryMonitorTests : IDisposable
         for (var walk = 0; walk < 3; walk++)
         {
             _monitor.NotifyRefreshStarted();
-            var snapshot = store.Refresh(_profile, paths.ApplicationDirectory, false, null, CancellationToken.None);
+            var snapshot = store.Refresh(_profile, [paths.ApplicationDirectory], false, null, CancellationToken.None);
             _monitor.NotifyRefreshCompleted(TimeSpan.FromMilliseconds(50));
             snapshot.Files.Should().Contain(file => file.RelativePath == "source/project/Program.cs");
         }

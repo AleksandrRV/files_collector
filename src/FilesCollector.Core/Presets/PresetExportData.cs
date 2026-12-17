@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FilesCollector.Core.Rules;
+using FilesCollector.Core.FileSystem;
 
 namespace FilesCollector.Core.Presets;
 
@@ -72,7 +73,8 @@ public sealed class PresetExportData
                 RedactRootPath = scanOptions.RedactRootPath,
                 IncludeFileMetadataBlocks = scanOptions.IncludeFileMetadataBlocks,
                 InventoryRefreshMinutes = Math.Clamp(scanOptions.InventoryRefreshMinutes, 0, PresetImportValidator.MaxInventoryRefreshMinutes),
-                GitIgnorePath = string.IsNullOrWhiteSpace(scanOptions.GitIgnorePath) ? null : scanOptions.GitIgnorePath
+                GitIgnorePath = string.IsNullOrWhiteSpace(scanOptions.GitIgnorePath) ? null : scanOptions.GitIgnorePath,
+                LegacyTextCodePage = LegacyTextEncodings.IsSupported(scanOptions.LegacyTextCodePage) ? scanOptions.LegacyTextCodePage : LegacyTextEncodings.SystemDefault
             },
             Extensions = preset.ExtensionRules
                 .Select(rule => new ExtensionEntry { Extension = rule.Extension, Enabled = rule.Enabled, Mode = rule.Mode })
@@ -100,7 +102,7 @@ public sealed class PresetExportData
             // Deserialize (and therefore through PresetImportValidator).
             ExtensionRules = (Extensions ?? [])
                 .Where(entry => entry is not null && !string.IsNullOrWhiteSpace(entry.Extension))
-                .Select(entry => new ExtensionRule(PresetImportValidator.NormalizeExtension(entry.Extension), entry.Enabled, entry.Mode))
+                .Select(entry => new ExtensionRule(FileExtensions.Normalize(entry.Extension), entry.Enabled, entry.Mode))
                 .ToList(),
             PathRules = (Paths ?? [])
                 .Where(entry => entry is not null && entry.Path is not null)
@@ -119,7 +121,8 @@ public sealed class PresetExportData
                 RedactRootPath = scan.RedactRootPath,
                 IncludeFileMetadataBlocks = scan.IncludeFileMetadataBlocks,
                 InventoryRefreshMinutes = Math.Clamp(scan.InventoryRefreshMinutes, 0, PresetImportValidator.MaxInventoryRefreshMinutes),
-                GitIgnorePath = string.IsNullOrWhiteSpace(scan.GitIgnorePath) ? string.Empty : scan.GitIgnorePath.Trim()
+                GitIgnorePath = string.IsNullOrWhiteSpace(scan.GitIgnorePath) ? string.Empty : scan.GitIgnorePath.Trim(),
+                LegacyTextCodePage = LegacyTextEncodings.IsSupported(scan.LegacyTextCodePage) ? scan.LegacyTextCodePage : LegacyTextEncodings.SystemDefault
             },
             ScanRootPath = scanRootPath,
             PrefixPresetId = null
@@ -228,6 +231,9 @@ public sealed class PresetExportData
         /// folders. Omitted from the export file when the option is not used.
         /// </summary>
         public string? GitIgnorePath { get; set; }
+
+        /// <summary>Code page for text that is not UTF-8 or UTF-16; 0 is the Windows ANSI code page.</summary>
+        public int LegacyTextCodePage { get; set; }
     }
 
     public sealed class ExtensionEntry

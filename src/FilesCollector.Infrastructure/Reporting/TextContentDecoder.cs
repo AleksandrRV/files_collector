@@ -1,6 +1,8 @@
+using FilesCollector.Core.Presets;
+
 namespace FilesCollector.Infrastructure.Reporting;
 
-/// <summary>Outcome of <see cref="TextContentDecoder.Decode"/>.</summary>
+/// <summary>Outcome of <see cref="TextContentDecoder.Decode(ReadOnlySpan{byte}, Encoding)"/>.</summary>
 public enum TextContentKind
 {
     /// <summary>The bytes are text; <see cref="TextDecodingResult.Content"/> is set.</summary>
@@ -32,9 +34,11 @@ public sealed record TextDecodingResult(TextContentKind Kind, string? Content, s
 /// Git pack/index files) are binary.</item>
 /// <item>Any NUL byte means binary.</item>
 /// <item>Strictly valid UTF-8 is text unless control characters dominate.</item>
-/// <item>Otherwise the only candidate is the legacy Windows-1251 code page. Windows-1251
-/// maps almost every byte to a character, so decoding success proves nothing; the bytes
-/// are accepted only when they contain practically no C0 control characters. Real
+/// <item>Otherwise the only candidate is the legacy code page of the preset (by default the
+/// ANSI code page of Windows, see <see cref="LegacyTextEncodingResolver"/>). A single-byte
+/// code page maps almost every byte to a character, so decoding success proves little;
+/// the bytes are accepted only when they contain practically no control characters: C0
+/// bytes, and bytes the code page leaves undefined (they decode to C1 controls). Real
 /// legacy text has none, while compressed or random data contains roughly one control
 /// byte in ten.</item>
 /// </list>
@@ -44,17 +48,12 @@ public static class TextContentDecoder
     /// <summary>Share of control bytes tolerated in otherwise valid UTF-8 text.</summary>
     private const double Utf8ControlRatioLimit = 0.10;
 
-    /// <summary>Share of control bytes tolerated in legacy (Windows-1251) text.</summary>
+    /// <summary>Share of control characters tolerated in legacy (code page) text.</summary>
     private const double LegacyControlRatioLimit = 0.005;
 
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private static readonly UnicodeEncoding StrictUtf16Le = new(false, false, true);
     private static readonly UnicodeEncoding StrictUtf16Be = new(true, false, true);
-    private static readonly Lazy<Encoding> StrictWindows1251 = new(() =>
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        return Encoding.GetEncoding(1251, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-    });
 
     private static readonly byte[][] BinarySignatures =
     [
@@ -98,8 +97,21 @@ public static class TextContentDecoder
         return Decode(sample).Kind == TextContentKind.Binary;
     }
 
+    /// <summary>Decodes with the ANSI code page of the system as the legacy candidate.</summary>
     public static TextDecodingResult Decode(ReadOnlySpan<byte> bytes)
     {
+        return Decode(bytes, LegacyTextEncodingResolver.GetEncoding(LegacyTextEncodings.SystemDefault));
+    }
+
+    /// <param name="bytes">The file content.</param>
+    /// <param name="legacyEncoding">
+    /// The candidate for text that is not valid UTF-8; a strict encoding from
+    /// <see cref="LegacyTextEncodingResolver.GetEncoding"/>.
+    /// </param>
+    public static TextDecodingResult Decode(ReadOnlySpan<byte> bytes, Encoding legacyEncoding)
+    {
+        ArgumentNullException.ThrowIfNull(legacyEncoding);
+
         if (bytes.IsEmpty)
         {
             return new TextDecodingResult(TextContentKind.Text, string.Empty, "utf-8");
@@ -135,14 +147,22 @@ public static class TextContentDecoder
         // Invalid UTF-8 from here on. Short signatures ("BZh", "MZ", a zlib header) are
         // only trusted now, because a text file may legitimately start with the same
         // printable characters.
-        if (HasAmbiguousBinarySignature(bytes) || IsZlibHeader(bytes) || GetControlRatio(bytes, countUndefinedWindows1251: true) > LegacyControlRatioLimit)
+        if (HasAmbiguousBinarySignature(bytes) || IsZlibHeader(bytes) || GetControlRatio(bytes) > LegacyControlRatioLimit)
         {
             return TextDecodingResult.Binary;
         }
 
-        return TryGetString(StrictWindows1251.Value, bytes, out var legacyText)
-            ? new TextDecodingResult(TextContentKind.Text, legacyText, "windows-1251")
-            : TextDecodingResult.Binary;
+        if (!TryGetString(legacyEncoding, bytes, out var legacyText))
+        {
+            return TextDecodingResult.Binary;
+        }
+
+        // Bytes the code page leaves undefined (0x98 in Windows-1251, 0x81 in Windows-1252)
+        // decode to C1 control characters, which never occur in real text.
+        var controlCharacters = CountControlBytes(bytes) + CountC1Controls(legacyText);
+        return (double)controlCharacters / bytes.Length > LegacyControlRatioLimit
+            ? TextDecodingResult.Binary
+            : new TextDecodingResult(TextContentKind.Text, legacyText, legacyEncoding.WebName);
     }
 
     private static ReadOnlySpan<byte> TrimIncompleteTail(ReadOnlySpan<byte> sample)
@@ -265,21 +285,38 @@ public static class TextContentDecoder
 
     /// <summary>
     /// Share of C0 control bytes other than the usual whitespace (TAB, LF, VT, FF, CR)
-    /// and ESC (used by ANSI colour sequences in logs). DEL is counted as well. For the
-    /// legacy code page 0x98, which Windows-1251 leaves undefined, is counted too.
+    /// and ESC (used by ANSI colour sequences in logs). DEL is counted as well.
     /// </summary>
-    private static double GetControlRatio(ReadOnlySpan<byte> bytes, bool countUndefinedWindows1251 = false)
+    private static double GetControlRatio(ReadOnlySpan<byte> bytes)
+    {
+        return (double)CountControlBytes(bytes) / bytes.Length;
+    }
+
+    private static int CountControlBytes(ReadOnlySpan<byte> bytes)
     {
         var controlBytes = 0;
         foreach (var value in bytes)
         {
-            if (value is < 0x09 or (> 0x0D and < 0x20 and not 0x1B) or 0x7F ||
-                (countUndefinedWindows1251 && value == 0x98))
+            if (value is < 0x09 or (> 0x0D and < 0x20 and not 0x1B) or 0x7F)
             {
                 controlBytes++;
             }
         }
 
-        return (double)controlBytes / bytes.Length;
+        return controlBytes;
+    }
+
+    private static int CountC1Controls(string text)
+    {
+        var count = 0;
+        foreach (var character in text)
+        {
+            if (character is >= '\u0080' and <= '\u009F')
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 }

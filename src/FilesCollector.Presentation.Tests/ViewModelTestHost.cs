@@ -1,0 +1,208 @@
+using FilesCollector.Core.Inventory;
+using FilesCollector.Core.Signatures;
+using FilesCollector.Infrastructure;
+using FilesCollector.Infrastructure.FileSystem;
+using FilesCollector.Infrastructure.Prefixes;
+using FilesCollector.Infrastructure.Presets;
+using FilesCollector.Infrastructure.Reporting;
+using FilesCollector.Infrastructure.Settings;
+using FilesCollector.Presentation.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace FilesCollector.Presentation.Tests;
+
+/// <summary>
+/// Creates a <see cref="MainWindowViewModel"/> on real infrastructure in a temporary
+/// folder, laid out like the quick start: the application folder lives inside the
+/// analysed project, so the project is the default scan root.
+/// </summary>
+/// <remarks>
+/// Create the host inside the test method and dispose it there (<c>using var</c>): it
+/// installs a synchronization context that queues every posted callback without running
+/// it, so background continuations (inventory refresh, timers, file watcher) run only when
+/// a test calls <see cref="RunPostedCallbacksUntil"/>, and the view model is changed by the
+/// test thread only. The constructor waits for the inventory cache to load, as the window
+/// does a moment after it opens. Dispose restores the previous context.
+/// Platform services are test doubles: configure the answers of <see cref="Dialogs"/>,
+/// <see cref="PrefixDialogs"/> and <see cref="FilePicker"/> before running a command.
+/// </remarks>
+public sealed class ViewModelTestHost : IDisposable
+{
+    private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
+
+    private readonly SynchronizationContext? _previousContext;
+    private readonly QueueingSynchronizationContext _context = new();
+    private readonly ServiceProvider _services;
+
+    /// <param name="testDirectory">A new temporary directory.</param>
+    /// <param name="inventoryStore">Replaces the stub that returns the inventory of the project.</param>
+    /// <param name="waitForInventoryCache">False to return while the cache is still loading.</param>
+    public ViewModelTestHost(string testDirectory, Func<string, StubInventoryStore>? inventoryStore = null, bool waitForInventoryCache = true)
+    {
+        _previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(_context);
+
+        ProjectRoot = Path.GetFullPath(Path.Combine(testDirectory, "project"));
+        ApplicationDirectory = Path.Combine(ProjectRoot, "files-collector");
+        Directory.CreateDirectory(ApplicationDirectory);
+        var sourceFile = Path.Combine(ProjectRoot, "src", "Program.cs");
+        Directory.CreateDirectory(Path.GetDirectoryName(sourceFile)!);
+        File.WriteAllText(sourceFile, "class Program { }\n");
+
+        AppPaths = new AppPaths(Path.Combine(ApplicationDirectory, "FilesCollector.exe"), Path.Combine(testDirectory, "local"));
+        var fileSystem = new WindowsFileSystem();
+        Inventory = inventoryStore?.Invoke(ProjectRoot) ?? new StubInventoryStore(CreateProjectSnapshot(ProjectRoot));
+        ContentProbe = new SampledFileContentProbe();
+        PresetRepository = new JsonPresetRepository(AppPaths, NullLogger<JsonPresetRepository>.Instance);
+        _services = TestComposition.Build(new PresentationDependencies(
+            AppPaths,
+            fileSystem,
+            Inventory,
+            new MarkdownReportWriter(AppPaths, new SystemClock(), Array.Empty<ISignatureExtractor>()),
+            PresetRepository,
+            new JsonAppSessionStore(AppPaths),
+            new JsonPrefixPresetRepository(AppPaths, NullLogger<JsonPrefixPresetRepository>.Instance),
+            ContentProbe,
+            new UiServices(Dialogs, FilePicker, Shell, Clipboard, new TestUiDispatcher(_context)),
+            PrefixDialogs));
+        ViewModel = _services.GetRequiredService<MainWindowViewModel>();
+        if (waitForInventoryCache)
+        {
+            RunPostedCallbacksUntil(() => !ViewModel.Inventory.IsLoadingCache);
+        }
+    }
+
+    public string ProjectRoot { get; }
+
+    public string ApplicationDirectory { get; }
+
+    public AppPaths AppPaths { get; }
+
+    public StubInventoryStore Inventory { get; }
+
+    public JsonPresetRepository PresetRepository { get; }
+
+    public SampledFileContentProbe ContentProbe { get; }
+
+    public MainWindowViewModel ViewModel { get; }
+
+    /// <summary>Dialogs of the main view model (presets, reports, errors).</summary>
+    public TestDialogService Dialogs { get; } = new();
+
+    /// <summary>Dialogs of the prefix presets view model.</summary>
+    public TestDialogService PrefixDialogs { get; } = new();
+
+    public TestFilePickerService FilePicker { get; } = new();
+
+    public TestShellService Shell { get; } = new();
+
+    public TestClipboardService Clipboard { get; } = new();
+
+    public void Dispose()
+    {
+        // Disposes the view model and the services, as the application does at exit.
+        _services.Dispose();
+        SynchronizationContext.SetSynchronizationContext(_previousContext);
+    }
+
+    /// <summary>
+    /// Runs queued callbacks on the test thread, as the UI thread would, until
+    /// <paramref name="condition"/> holds. Fails after <see cref="WaitLimit"/>.
+    /// </summary>
+    public void RunPostedCallbacksUntil(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow + WaitLimit;
+        while (!condition())
+        {
+            if (DateTime.UtcNow > deadline)
+            {
+                throw new TimeoutException("The expected state was not reached.");
+            }
+
+            if (!_context.TryRunNext())
+            {
+                Thread.Sleep(10);
+            }
+        }
+    }
+
+    /// <summary>Runs the callbacks queued so far on the test thread.</summary>
+    public void RunPendingCallbacks()
+    {
+        while (_context.TryRunNext())
+        {
+        }
+    }
+
+    public static FileInventorySnapshot CreateProjectSnapshot(string projectRoot)
+    {
+        return new FileInventorySnapshot
+        {
+            RootPath = projectRoot,
+            Files = [new FileInventoryEntry(Path.Combine(projectRoot, "src", "Program.cs"), "src/Program.cs", ".cs", 18, false, false, true, null)],
+            ExtensionCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [".cs"] = 1 }
+        };
+    }
+
+    public class StubInventoryStore : IFileInventoryStore
+    {
+        private readonly FileInventorySnapshot _snapshot;
+
+        public StubInventoryStore(FileInventorySnapshot snapshot)
+        {
+            _snapshot = snapshot;
+        }
+
+        /// <summary>Roots passed to Load (called on a worker thread).</summary>
+        public System.Collections.Concurrent.ConcurrentQueue<string> LoadedRoots { get; } = new();
+
+        /// <summary>Roots passed to Refresh (called on a worker thread).</summary>
+        public System.Collections.Concurrent.ConcurrentQueue<string> RefreshedRoots { get; } = new();
+
+        /// <summary>The followReparsePoints argument of every Refresh call (called on a worker thread).</summary>
+        public System.Collections.Concurrent.ConcurrentQueue<bool> RefreshFollowArguments { get; } = new();
+
+        public virtual FileInventorySnapshot? Load(string rootPath)
+        {
+            LoadedRoots.Enqueue(rootPath);
+            return string.Equals(rootPath, _snapshot.RootPath, StringComparison.OrdinalIgnoreCase) ? _snapshot : null;
+        }
+
+        public FileInventorySnapshot Refresh(string rootPath, IReadOnlyCollection<string>? excludedDirectories, bool followReparsePoints, IProgress<InventoryRefreshProgress>? progress, CancellationToken cancellationToken)
+        {
+            RefreshedRoots.Enqueue(rootPath);
+            RefreshFollowArguments.Enqueue(followReparsePoints);
+            return string.Equals(rootPath, _snapshot.RootPath, StringComparison.OrdinalIgnoreCase)
+                ? _snapshot
+                : new FileInventorySnapshot { RootPath = rootPath };
+        }
+    }
+
+    /// <summary>Queues posted callbacks; the test decides when they run.</summary>
+    private sealed class QueueingSynchronizationContext : SynchronizationContext
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<(SendOrPostCallback Callback, object? State)> _callbacks = new();
+
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            _callbacks.Enqueue((d, state));
+        }
+
+        public override SynchronizationContext CreateCopy()
+        {
+            return this;
+        }
+
+        public bool TryRunNext()
+        {
+            if (!_callbacks.TryDequeue(out var item))
+            {
+                return false;
+            }
+
+            item.Callback(item.State);
+            return true;
+        }
+    }
+}

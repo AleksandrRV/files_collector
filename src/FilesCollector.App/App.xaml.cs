@@ -1,10 +1,13 @@
 using System.Windows;
 using System.Windows.Threading;
+using FilesCollector.App.Services;
 using FilesCollector.Core;
+using FilesCollector.Core.Signatures;
+using FilesCollector.Extractors;
 using FilesCollector.Infrastructure;
 using FilesCollector.Infrastructure.SingleInstance;
-using FilesCollector.Extractors;
-using FilesCollector.Core.Signatures;
+using FilesCollector.Presentation;
+using FilesCollector.Presentation.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -47,7 +50,7 @@ public partial class App : Application
 
             _instanceLock = instance.Lock;
             _fileLoggerProvider = new FileLoggerProvider(appPaths.LogsDirectory, DateTimeOffset.Now);
-            _serviceProvider = ConfigureServices(executablePath, _fileLoggerProvider);
+            _serviceProvider = ConfigureServices(executablePath, _fileLoggerProvider, Dispatcher);
             var logger = _serviceProvider.GetRequiredService<ILogger<App>>();
             ConfigureExceptionHandling(logger, _fileLoggerProvider.LogFilePath);
             LogSingleInstanceState(logger, instance);
@@ -81,7 +84,7 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static ServiceProvider ConfigureServices(string executablePath, FileLoggerProvider fileLoggerProvider)
+    private static ServiceProvider ConfigureServices(string executablePath, FileLoggerProvider fileLoggerProvider, Dispatcher uiDispatcher)
     {
         var services = new ServiceCollection();
 
@@ -91,11 +94,19 @@ public partial class App : Application
         services.AddSingleton<ISignatureExtractor, PythonSignatureExtractor>();
         services.AddSingleton<ISignatureExtractor, StructuredDataSignatureExtractor>();
         services.AddLogging(builder => builder.AddProvider(fileLoggerProvider));
-        services.AddSingleton<PrefixPresetsViewModel>();
-        services.AddSingleton<MainWindowViewModel>();
+
+        // Platform services used by the view models (FilesCollector.Presentation knows only the interfaces).
+        services.AddSingleton<IDialogService, WpfDialogService>();
+        services.AddSingleton<IFilePickerService, WpfFilePickerService>();
+        services.AddSingleton<IShellService, WpfShellService>();
+        services.AddSingleton<IClipboardService, WpfClipboardService>();
+        services.AddSingleton<IUiDispatcher>(new WpfUiDispatcher(uiDispatcher));
+        services.AddSingleton<UiServices>();
+
+        services.AddFilesCollectorPresentation();
         services.AddSingleton<MainWindow>();
 
-        return services.BuildServiceProvider(validateScopes: true);
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
 
     private static void AllowForegroundActivation(int processId)

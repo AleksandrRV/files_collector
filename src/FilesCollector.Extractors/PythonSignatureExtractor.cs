@@ -1,4 +1,5 @@
 using FilesCollector.Core.Signatures;
+using FilesCollector.Core;
 
 namespace FilesCollector.Extractors;
 
@@ -25,12 +26,12 @@ public sealed class PythonSignatureExtractor : ISignatureExtractor
             AddMatches(lines, MethodPattern, source, 1);
             var result = lines.Distinct(StringComparer.Ordinal).ToArray();
             return result.Length == 0
-                ? new SignatureExtractionResult(false, null, "python-lexical-v1", "signature_extraction_failed")
+                ? new SignatureExtractionResult(false, null, "python-lexical-v1", ReasonCodes.SignatureExtractionFailed)
                 : new SignatureExtractionResult(true, string.Join("\n", result) + "\n", "python-lexical-v1", null);
         }
         catch (Exception)
         {
-            return new SignatureExtractionResult(false, null, "python-lexical-v1", "signature_extraction_failed");
+            return new SignatureExtractionResult(false, null, "python-lexical-v1", ReasonCodes.SignatureExtractionFailed);
         }
     }
 

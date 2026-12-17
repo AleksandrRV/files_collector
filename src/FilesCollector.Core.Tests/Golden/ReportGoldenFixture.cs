@@ -87,7 +87,11 @@ public sealed class ReportGoldenFixture : IDisposable
             "Review the project.\r\nFocus on the public API.\r\n",
             scanOptions.RedactRootPath,
             scanOptions.IncludeFileMetadataBlocks,
-            Plan);
+            Plan,
+            scanOptions.MaxFileSizeBytes,
+            scanOptions.FollowReparsePoints,
+            // Fixed, so the report is the same on every machine (the default follows the system).
+            LegacyTextCodePage: 1251);
         Result = writer.Write(request, null, CancellationToken.None);
         return File.ReadAllText(Result.ReportPath, Encoding.UTF8);
     }

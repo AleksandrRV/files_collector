@@ -20,7 +20,7 @@ public sealed class WindowsFileSystemTests : IDisposable
         File.WriteAllText(Path.Combine(_testDirectory, "Beta.txt"), "beta");
         var fileSystem = new WindowsFileSystem();
 
-        var result = fileSystem.GetChildren(_testDirectory, Path.Combine(_testDirectory, "files-collector"));
+        var result = fileSystem.GetChildren(_testDirectory, [Path.Combine(_testDirectory, "files-collector")]);
 
         result.IsSuccessful.Should().BeTrue();
         result.Entries.Select(entry => entry.Name).Should().Equal("alpha", "Zulu", "Beta.txt", "zeta.txt");

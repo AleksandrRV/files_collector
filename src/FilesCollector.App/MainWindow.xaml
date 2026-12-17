@@ -1,7 +1,7 @@
 <Window x:Class="FilesCollector.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:FilesCollector.App"
+        xmlns:presentation="clr-namespace:FilesCollector.Presentation;assembly=FilesCollector.Presentation"
         Title="Files Collector"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
@@ -10,14 +10,13 @@
         Height="700"
         MinWidth="820"
         MinHeight="540"
-        WindowStartupLocation="CenterScreen"
-        PreviewKeyDown="OnWindowPreviewKeyDown">
+        WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     <DataTemplate x:Key="PresetNameItemTemplate">
       <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
     </DataTemplate>
-    <HierarchicalDataTemplate DataType="{x:Type local:FileTreeNode}" ItemsSource="{Binding Children}">
+    <HierarchicalDataTemplate DataType="{x:Type presentation:FileTreeNode}" ItemsSource="{Binding Children}">
       <DockPanel x:Name="NodeRow" LastChildFill="True" ToolTip="{Binding ToolTipText}">
         <DockPanel.Style>
           <Style TargetType="DockPanel">
@@ -82,7 +81,8 @@
   </Window.Resources>
 
   <Window.InputBindings>
-    <KeyBinding Key="S" Modifiers="Control" Command="{Binding SavePresetCommand}" />
+    <KeyBinding Key="S" Modifiers="Control" Command="{Binding Presets.SaveCommand}" />
+    <KeyBinding Key="S" Modifiers="Control+Shift" Command="{Binding Presets.SaveAsCommand}" />
     <KeyBinding Key="F5" Command="{Binding ReloadCommand}" />
   </Window.InputBindings>
 
@@ -113,8 +113,8 @@
         <StackPanel Grid.Column="1" Margin="16,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
           <ComboBox Width="240"
                     ItemTemplate="{StaticResource PresetNameItemTemplate}"
-                    ItemsSource="{Binding PresetItems}"
-                    SelectedValue="{Binding SelectedPresetId}"
+                    ItemsSource="{Binding Presets.Items}"
+                    SelectedValue="{Binding Presets.SelectedId}"
                     SelectedValuePath="Id"
                     ToolTip="Active preset" />
           <Ellipse Width="9"
@@ -127,7 +127,7 @@
               <Style TargetType="Ellipse">
                 <Setter Property="Visibility" Value="Collapsed" />
                 <Style.Triggers>
-                  <DataTrigger Binding="{Binding IsPresetDirty}" Value="True">
+                  <DataTrigger Binding="{Binding Presets.IsDirty}" Value="True">
                     <Setter Property="Visibility" Value="Visible" />
                   </DataTrigger>
                 </Style.Triggers>
@@ -144,7 +144,7 @@
           <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
         </Button>
         <Button Grid.Column="3" Margin="0,0,8,0" MinWidth="110" Command="{Binding ShowAboutCommand}" Content="About" />
-        <Button Grid.Column="4" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding GenerateReportCommand}" Content="Create report" />
+        <Button Grid.Column="4" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report" />
       </Grid>
 
       <Border Grid.Row="1" Margin="0,14,0,12" Padding="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="8">
@@ -192,19 +192,19 @@
           <TabItem Header="Preset">
             <StackPanel Margin="10">
               <ComboBox ItemTemplate="{StaticResource PresetNameItemTemplate}"
-                        ItemsSource="{Binding PresetItems}"
-                        SelectedValue="{Binding SelectedPresetId}"
+                        ItemsSource="{Binding Presets.Items}"
+                        SelectedValue="{Binding Presets.SelectedId}"
                         SelectedValuePath="Id" />
-              <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Text="Unsaved changes" Visibility="{Binding IsPresetDirty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+              <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Text="Unsaved changes" Visibility="{Binding Presets.IsDirty, Converter={StaticResource BooleanToVisibilityConverter}}" />
               <WrapPanel Margin="0,10,0,0">
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding NewPresetCommand}" Content="New" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding SavePresetCommand}" Content="Save" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding SavePresetAsCommand}" Content="Save as..." />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding RenamePresetCommand}" Content="Rename" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding DeletePresetCommand}" Content="Delete" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding DiscardPresetChangesCommand}" Content="Discard" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding ExportPresetCommand}" Content="Export..." />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding ImportPresetCommand}" Content="Import..." />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.NewCommand}" Content="New" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.SaveCommand}" Content="Save" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.SaveAsCommand}" Content="Save as..." />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.RenameCommand}" Content="Rename" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.DeleteCommand}" Content="Delete" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.DiscardCommand}" Content="Discard" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.ExportCommand}" Content="Export..." />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.ImportCommand}" Content="Import..." />
               </WrapPanel>
             </StackPanel>
           </TabItem>
@@ -213,15 +213,15 @@
               <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                 <TextBlock DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center" Text="Default mode:" />
                 <ComboBox ItemsSource="{Binding CollectionModes}"
-                          SelectedItem="{Binding DefaultMode}"
+                          SelectedItem="{Binding Formats.DefaultMode}"
                           ToolTip="Mode of files without a file, folder or extension rule." />
               </DockPanel>
-              <CheckBox DockPanel.Dock="Top" Margin="0,0,0,8" Content="Include all extensions" IsChecked="{Binding IncludeAllExtensions}" />
+              <CheckBox DockPanel.Dock="Top" Margin="0,0,0,8" Content="Include all extensions" IsChecked="{Binding Formats.IncludeAllExtensions}" />
               <DataGrid AutoGenerateColumns="False"
                         CanUserAddRows="False"
                         CanUserDeleteRows="False"
                         ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
-                        ItemsSource="{Binding ExtensionRuleItems}">
+                        ItemsSource="{Binding Formats.Items}">
                 <DataGrid.Columns>
                   <DataGridCheckBoxColumn Binding="{Binding Enabled, Mode=TwoWay}" Header="Use" />
                   <DataGridTextColumn Binding="{Binding Extension}" Header="Extension" IsReadOnly="True" />
@@ -240,36 +240,39 @@
           <TabItem Header="Filters">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
-                <CheckBox Content="Include hidden files" IsChecked="{Binding IncludeHidden}" />
-                <CheckBox Margin="0,6,0,0" Content="Include system files" IsChecked="{Binding IncludeSystem}" />
-                <CheckBox Margin="0,6,0,0" Content="Follow reparse points" IsChecked="{Binding FollowReparsePoints}" />
-                <CheckBox Margin="0,6,0,0" Content="Redact root path in output" IsChecked="{Binding RedactRootPath}" />
-                <CheckBox Margin="0,6,0,0" Content="Include per-file YAML metadata blocks" IsChecked="{Binding IncludeFileMetadataBlocks}" />
+                <CheckBox Content="Include hidden files" IsChecked="{Binding Filters.IncludeHidden}" />
+                <CheckBox Margin="0,6,0,0" Content="Include system files" IsChecked="{Binding Filters.IncludeSystem}" />
+                <CheckBox Margin="0,6,0,0" Content="Follow reparse points" IsChecked="{Binding Filters.FollowReparsePoints}" />
+                <CheckBox Margin="0,6,0,0" Content="Redact root path in output" IsChecked="{Binding Filters.RedactRootPath}" />
+                <CheckBox Margin="0,6,0,0" Content="Include per-file YAML metadata blocks" IsChecked="{Binding Filters.IncludeFileMetadataBlocks}" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text=".gitignore file:" />
                 <TextBox IsReadOnly="True"
-                         Text="{Binding GitIgnorePath, Mode=OneWay}"
+                         Text="{Binding Filters.GitIgnorePath, Mode=OneWay}"
                          ToolTip="Files and folders matched by this .gitignore file are hidden from the tree and excluded from the report and statistics."
                          TextWrapping="Wrap" />
                 <WrapPanel Margin="0,4,0,0">
-                  <Button Margin="0,0,8,0" Padding="10,4" Command="{Binding SelectGitIgnoreCommand}" Content="Select .gitignore..." />
-                  <Button Padding="10,4" Command="{Binding ClearGitIgnoreCommand}" Content="Reset" />
+                  <Button Margin="0,0,8,0" Padding="10,4" Command="{Binding Filters.SelectGitIgnoreCommand}" Content="Select .gitignore..." />
+                  <Button Padding="10,4" Command="{Binding Filters.ClearGitIgnoreCommand}" Content="Reset" />
                 </WrapPanel>
-                <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding GitIgnoreStatus}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Filters.GitIgnoreStatus}" TextWrapping="Wrap" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Periodic inventory refresh, minutes (0 = off, minimum 5):" />
-                <TextBox Text="{Binding InventoryRefreshMinutes, UpdateSourceTrigger=PropertyChanged}"
+                <TextBox Text="{Binding Filters.InventoryRefreshMinutes, UpdateSourceTrigger=PropertyChanged}"
                          ToolTip="File changes are detected automatically, so a periodic full walk is rarely needed. Values from 1 to 4 act as 5." />
-                <TextBlock Margin="0,4,0,2" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding InventoryStatus}" TextWrapping="Wrap" />
+                <TextBlock Margin="0,4,0,2" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Inventory.Status}" TextWrapping="Wrap" />
                 <Button Margin="0,4,0,0" Command="{Binding RefreshInventoryCommand}" Content="Refresh inventory now" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Maximum file size, KiB:" />
-                <TextBox Text="{Binding MaxFileSizeKiB, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Text="{Binding Filters.MaxFileSizeKiB, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Binary file mode:" />
-                <ComboBox ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding BinaryFileMode}" />
+                <ComboBox ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding Filters.BinaryFileMode}" />
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Encoding of non-UTF-8 text:" />
+                <ComboBox ItemsSource="{Binding Filters.LegacyTextEncodingOptions}" DisplayMemberPath="DisplayName" SelectedValuePath="CodePage" SelectedValue="{Binding Filters.LegacyTextCodePage}"
+                          ToolTip="Used for text files that are neither UTF-8 nor UTF-16, such as files saved by older Windows programs. UTF-8 is always tried first." />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Include patterns, one per line:" />
-                <TextBox AcceptsReturn="True" Height="80" Text="{Binding IncludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
-                <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding NotIncludedByPatternsText}" />
+                <TextBox AcceptsReturn="True" Height="80" Text="{Binding Filters.IncludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Plan.NotIncludedByPatternsText}" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Exclude patterns, one per line:" />
-                <TextBox AcceptsReturn="True" Height="80" Text="{Binding ExcludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
-                <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding ExcludedByPatternsText}" />
+                <TextBox AcceptsReturn="True" Height="80" Text="{Binding Filters.ExcludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Plan.ExcludedByPatternsText}" />
               </StackPanel>
             </ScrollViewer>
           </TabItem>
@@ -305,17 +308,17 @@
                     BorderThickness="1"
                     CornerRadius="8">
               <StackPanel>
-                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                <TextBox Text="{Binding Tree.SearchText, UpdateSourceTrigger=PropertyChanged}"
                          ToolTip="Filter the tree by name" />
                 <WrapPanel Margin="0,8,0,0">
-                  <CheckBox Margin="0,0,14,0" Content="Files" IsChecked="{Binding ShowFiles}" />
-                  <CheckBox Margin="0,0,14,0" Content="Folders" IsChecked="{Binding ShowFolders}" />
-                  <CheckBox Margin="0,0,14,0" Content="Local rules only" IsChecked="{Binding ShowLocalRulesOnly}" />
-                  <CheckBox Content="Excluded only" IsChecked="{Binding ShowExcludedOnly}" />
+                  <CheckBox Margin="0,0,14,0" Content="Files" IsChecked="{Binding Tree.ShowFiles}" />
+                  <CheckBox Margin="0,0,14,0" Content="Folders" IsChecked="{Binding Tree.ShowFolders}" />
+                  <CheckBox Margin="0,0,14,0" Content="Local rules only" IsChecked="{Binding Tree.ShowLocalRulesOnly}" />
+                  <CheckBox Content="Excluded only" IsChecked="{Binding Tree.ShowExcludedOnly}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
-            <TreeView ItemsSource="{Binding RootNodes}"
+            <TreeView ItemsSource="{Binding Tree.RootNodes}"
                       SelectedItemChanged="OnSelectedItemChanged"
                       TreeViewItem.Expanded="OnTreeViewItemExpanded"
                       PreviewMouseRightButtonDown="OnTreeViewPreviewMouseRightButtonDown">
@@ -345,10 +348,10 @@
           </TabItem>
           <TabItem Header="Preview">
             <DockPanel Margin="8">
-              <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,8" Command="{Binding RefreshPreviewCommand}" Content="Refresh preview" />
+              <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,8" Command="{Binding Plan.RefreshPreviewCommand}" Content="Refresh preview" />
               <TextBox IsReadOnly="True"
                        AcceptsReturn="True"
-                       Text="{Binding PreviewText}"
+                       Text="{Binding Plan.PreviewText}"
                        TextWrapping="NoWrap"
                        VerticalScrollBarVisibility="Auto"
                        HorizontalScrollBarVisibility="Auto"
@@ -361,9 +364,9 @@
               <Button DockPanel.Dock="Top"
                       HorizontalAlignment="Left"
                       Margin="0,0,0,8"
-                      Command="{Binding RefreshReportHistoryCommand}"
+                      Command="{Binding History.RefreshCommand}"
                       Content="Refresh history" />
-              <DataGrid ItemsSource="{Binding ReportHistory}"
+              <DataGrid ItemsSource="{Binding History.Items}"
                         ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
                         SelectionMode="Single"
                         IsReadOnly="True">
@@ -374,8 +377,8 @@
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
                         <StackPanel Orientation="Horizontal">
-                          <Button Margin="0,0,6,0" Padding="8,2" Content="Open" Command="{Binding DataContext.OpenHistoryReportCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
-                          <Button Padding="8,2" Content="Copy path" Command="{Binding DataContext.CopyHistoryReportPathCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                          <Button Margin="0,0,6,0" Padding="8,2" Content="Open" Command="{Binding DataContext.History.OpenReportCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                          <Button Padding="8,2" Content="Copy path" Command="{Binding DataContext.History.CopyReportPathCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
                         </StackPanel>
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -400,26 +403,26 @@
                      FontFamily="{DynamicResource MonoFont}"
                      FontSize="12"
                      Foreground="{DynamicResource TextPrimaryBrush}"
-                     Text="{Binding PlanTotalText}" />
+                     Text="{Binding Plan.TotalText}" />
           <StackPanel Margin="0,0,16,0" Orientation="Horizontal" VerticalAlignment="Center">
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource ModeFullBrush}" />
             <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Full" />
-            <TextBlock Margin="5,0,18,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeFullBrush}" Text="{Binding PlanFullCount}" />
+            <TextBlock Margin="5,0,18,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeFullBrush}" Text="{Binding Plan.FullCount}" />
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource ModeSignaturesBrush}" />
             <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Signatures" />
-            <TextBlock Margin="5,0,18,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeSignaturesBrush}" Text="{Binding PlanSignaturesCount}" />
+            <TextBlock Margin="5,0,18,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeSignaturesBrush}" Text="{Binding Plan.SignaturesCount}" />
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource ModeListedBrush}" />
             <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Listed" />
-            <TextBlock Margin="5,0,18,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeListedBrush}" Text="{Binding PlanListedCount}" />
+            <TextBlock Margin="5,0,18,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeListedBrush}" Text="{Binding Plan.ListedCount}" />
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource ModeExcludedBrush}" />
             <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Excluded" />
-            <TextBlock Margin="5,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeExcludedBrush}" Text="{Binding PlanExcludedCount}" />
+            <TextBlock Margin="5,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeExcludedBrush}" Text="{Binding Plan.ExcludedCount}" />
           </StackPanel>
           <TextBlock VerticalAlignment="Center"
                      FontWeight="SemiBold"
                      Foreground="{DynamicResource WarningBrush}"
                      Text="Large report warning"
-                     Visibility="{Binding IsPlanLargeReport, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                     Visibility="{Binding Plan.IsLargeReport, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </DockPanel>
       </Border>
 
@@ -433,19 +436,19 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Collection mode:" />
-          <ComboBox Grid.Column="1" Margin="12,0" MinWidth="150" HorizontalAlignment="Left" ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding SelectedMode}" />
-          <Button Grid.Column="2" Padding="12,5" Command="{Binding ApplySelectedModeCommand}" Content="Apply" />
-          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding ResetLocalRuleCommand}" Content="Reset local rule" />
+          <ComboBox Grid.Column="1" Margin="12,0" MinWidth="150" HorizontalAlignment="Left" ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding Tree.SelectedMode}" />
+          <Button Grid.Column="2" Padding="12,5" Command="{Binding Tree.ApplySelectedModeCommand}" Content="Apply" />
+          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Tree.ResetLocalRuleCommand}" Content="Reset local rule" />
           <StackPanel Grid.Column="4" Margin="16,0,0,0" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal">
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="Folder rules apply recursively. Rules: " />
-              <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding RuleCount}" />
+              <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Tree.RuleCount}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal">
-              <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding GenerationStatus}" TextTrimming="CharacterEllipsis" />
-              <Button Margin="12,0,0,0" Padding="8,2" Command="{Binding GenerateReportCancelCommand}" Content="Cancel" />
-              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding OpenOutputCommand}" Content="Open report" />
-              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding OpenOutputsCommand}" Content="Open outputs" />
+              <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Export.GenerationStatus}" TextTrimming="CharacterEllipsis" />
+              <Button Margin="12,0,0,0" Padding="8,2" Command="{Binding Export.GenerateReportCancelCommand}" Content="Cancel" />
+              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputCommand}" Content="Open report" />
+              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputsCommand}" Content="Open outputs" />
             </StackPanel>
           </StackPanel>
         </Grid>
@@ -463,10 +466,10 @@
             BorderBrush="{DynamicResource SuccessBrush}"
             BorderThickness="1"
             CornerRadius="8"
-            Visibility="{Binding IsToastVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+            Visibility="{Binding Export.IsToastVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
       <StackPanel Orientation="Horizontal">
         <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource SuccessBrush}" />
-        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding ToastText}" />
+        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding Export.ToastText}" />
       </StackPanel>
     </Border>
   </Grid>

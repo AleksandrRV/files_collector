@@ -4,10 +4,11 @@ public sealed class FileInventorySnapshot
 {
     /// <summary>
     /// Version 2: hidden and system attributes of a directory are inherited by its
-    /// descendants, and version-control metadata directories are not traversed. Caches
-    /// written by version 1 are discarded and rebuilt.
+    /// descendants, and version-control metadata directories are not traversed.
+    /// Version 3: files record whether they are reparse points (file links), and the
+    /// program data directory is not walked. Caches of older versions are discarded and rebuilt.
     /// </summary>
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 

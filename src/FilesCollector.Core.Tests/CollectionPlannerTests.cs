@@ -183,7 +183,7 @@ public sealed class CollectionPlannerTests
             _entries = entries;
         }
 
-        public DirectoryReadResult GetChildren(string directoryPath, string? excludedDirectoryPath)
+        public DirectoryReadResult GetChildren(string directoryPath, IReadOnlyCollection<string>? excludedDirectories)
         {
             return _entries.TryGetValue(directoryPath, out var entries)
                 ? new DirectoryReadResult(entries, null, null)

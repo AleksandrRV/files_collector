@@ -1,3 +1,4 @@
+using FilesCollector.Core.FileSystem;
 namespace FilesCollector.Core.Presets;
 
 public static class PresetNameValidator
@@ -10,7 +11,7 @@ public static class PresetNameValidator
         }
 
         var trimmedName = name.Trim();
-        if (trimmedName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        if (FileNames.ContainsInvalidCharacters(trimmedName))
         {
             return "The preset name contains invalid file-name characters.";
         }

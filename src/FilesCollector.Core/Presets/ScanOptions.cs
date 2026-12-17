@@ -43,6 +43,22 @@ public sealed class ScanOptions
     public string GitIgnorePath { get; set; } = string.Empty;
 
     /// <summary>
+    /// Code page for text files that are not UTF-8 or UTF-16 (see <see cref="LegacyTextEncodings"/>);
+    /// <see cref="LegacyTextEncodings.SystemDefault"/> (the default) uses the ANSI code page of Windows.
+    /// </summary>
+    public int LegacyTextCodePage { get; set; } = LegacyTextEncodings.SystemDefault;
+
+    /// <summary>A copy that shares nothing with this instance (the pattern lists are copied too).</summary>
+    public ScanOptions Clone()
+    {
+        var copy = (ScanOptions)MemberwiseClone();
+        copy.IncludePatterns = IncludePatterns.ToList();
+        copy.ExcludePatterns = ExcludePatterns.ToList();
+        copy.GitIgnorePath = GitIgnorePath ?? string.Empty;
+        return copy;
+    }
+
+    /// <summary>
     /// The period that <paramref name="minutes"/> stands for: <see langword="null"/> when the
     /// periodic refresh is off, otherwise at least <see cref="MinimumInventoryRefreshMinutes"/>.
     /// </summary>

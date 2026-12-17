@@ -70,6 +70,7 @@ public sealed class CollectionPlanner
                 file.IsAccessible,
                 file.IsHidden,
                 file.IsSystem,
+                file.IsReparsePoint,
                 ruleSet,
                 extensionRules,
                 scanOptions,
@@ -90,7 +91,7 @@ public sealed class CollectionPlanner
     /// </summary>
     public CollectionPlan CreatePlan(
         string rootPath,
-        string? excludedDirectoryPath,
+        IReadOnlyCollection<string>? excludedDirectories,
         RuleSet ruleSet,
         IReadOnlyList<ExtensionRule> extensionRules,
         ScanOptions scanOptions,
@@ -108,14 +109,14 @@ public sealed class CollectionPlanner
         var normalizedRootPath = Path.GetFullPath(rootPath);
         var visitedDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var context = new PlanContext(ruleSet, extensionRules, scanOptions, gitIgnore, defaultMode, contentProbe);
-        VisitDirectory(normalizedRootPath, normalizedRootPath, excludedDirectoryPath, false, false, context, items, extensionCounts, visitedDirectories);
+        VisitDirectory(normalizedRootPath, normalizedRootPath, excludedDirectories, false, false, context, items, extensionCounts, visitedDirectories);
         return new CollectionPlan(items.OrderBy(item => item.RelativePath, StringComparer.OrdinalIgnoreCase).ToArray(), extensionCounts);
     }
 
     private void VisitDirectory(
         string rootPath,
         string directoryPath,
-        string? excludedDirectoryPath,
+        IReadOnlyCollection<string>? excludedDirectories,
         bool isInsideHidden,
         bool isInsideSystem,
         PlanContext context,
@@ -128,7 +129,7 @@ public sealed class CollectionPlanner
             return;
         }
 
-        var result = _fileSystem.GetChildren(directoryPath, excludedDirectoryPath);
+        var result = _fileSystem.GetChildren(directoryPath, excludedDirectories);
         foreach (var entry in result.Entries)
         {
             var relativePath = RuleSet.NormalizeRelativePath(Path.GetRelativePath(rootPath, entry.FullPath));
@@ -147,7 +148,7 @@ public sealed class CollectionPlanner
                 (context.ScanOptions.FollowReparsePoints || !entry.IsReparsePoint) &&
                 !SystemExclusions.IsVcsMetadataName(entry.Name))
             {
-                VisitDirectory(rootPath, entry.FullPath, excludedDirectoryPath, isHidden, isSystem, context, items, extensionCounts, visitedDirectories);
+                VisitDirectory(rootPath, entry.FullPath, excludedDirectories, isHidden, isSystem, context, items, extensionCounts, visitedDirectories);
             }
         }
     }
@@ -166,7 +167,7 @@ public sealed class CollectionPlanner
             return;
         }
 
-        var extension = GetExtension(entry.Name);
+        var extension = FileExtensions.FromFileName(entry.Name);
         items.Add(BuildItem(
             entry.FullPath,
             relativePath,
@@ -175,6 +176,7 @@ public sealed class CollectionPlanner
             entry.IsAccessible,
             isHidden,
             isSystem,
+            entry.IsReparsePoint,
             context.RuleSet,
             context.ExtensionRules,
             context.ScanOptions,
@@ -191,6 +193,7 @@ public sealed class CollectionPlanner
         bool isAccessible,
         bool isHidden,
         bool isSystem,
+        bool isReparsePoint,
         RuleSet ruleSet,
         IReadOnlyList<ExtensionRule> extensionRules,
         ScanOptions scanOptions,
@@ -206,60 +209,72 @@ public sealed class CollectionPlanner
         // Version-control metadata is a system exclusion: it wins over every user rule and
         // is never re-included by size or binary handling below.
         var resolution = ruleSet.Resolve(relativePath, PathRuleKind.File, SystemExclusions.IsVcsMetadataPath(relativePath), defaultMode);
-        var extensionRule = extensionRules.LastOrDefault(rule => string.Equals(NormalizeExtension(rule.Extension), extension, StringComparison.OrdinalIgnoreCase));
+        var extensionRule = extensionRules.LastOrDefault(rule => string.Equals(FileExtensions.Normalize(rule.Extension), extension, StringComparison.OrdinalIgnoreCase));
         var explicitFileRule = resolution.Source == RuleSource.Local;
         var mode = resolution.Mode;
         string? reason = null;
 
+        // Every exclusion is decided first. Only a file that stays in the report can be
+        // listed because of its own state (unavailable, a link, too large, binary): an
+        // excluded folder, pattern or attribute must keep the name out of the report too.
         if (resolution.Source == RuleSource.System)
         {
             mode = CollectionMode.Excluded;
-            reason = SystemExclusions.VcsMetadataReason;
-        }
-        else if (!isAccessible)
-        {
-            mode = CollectionMode.Listed;
-            reason = "file_unavailable";
+            reason = ReasonCodes.VcsMetadata;
         }
         else if (GlobMatcher.IsMatch(relativePath, scanOptions.ExcludePatterns))
         {
             mode = CollectionMode.Excluded;
-            reason = "excluded_pattern";
+            reason = ReasonCodes.ExcludedPattern;
         }
         else if (scanOptions.IncludePatterns.Count > 0 && !GlobMatcher.IsMatch(relativePath, scanOptions.IncludePatterns))
         {
             mode = CollectionMode.Excluded;
-            reason = "not_included_pattern";
+            reason = ReasonCodes.NotIncludedPattern;
         }
         else if (isHidden && !scanOptions.IncludeHidden)
         {
             mode = CollectionMode.Excluded;
-            reason = "hidden_file";
+            reason = ReasonCodes.HiddenFile;
         }
         else if (isSystem && !scanOptions.IncludeSystem)
         {
             mode = CollectionMode.Excluded;
-            reason = "system_file";
+            reason = ReasonCodes.SystemFile;
         }
         else if (!IsExtensionAllowed(extensionRule, scanOptions) && !explicitFileRule)
         {
             mode = CollectionMode.Excluded;
-            reason = "extension_disabled";
+            reason = ReasonCodes.ExtensionDisabled;
         }
         else if (resolution.Source == RuleSource.Global && extensionRule is { Enabled: true })
         {
             mode = extensionRule.Mode;
         }
 
-        if (mode != CollectionMode.Excluded && sizeBytes is > 0 && sizeBytes > scanOptions.MaxFileSizeBytes)
+        if (mode != CollectionMode.Excluded)
         {
-            mode = CollectionMode.Listed;
-            reason = "size_limit";
-        }
-        else if (mode != CollectionMode.Excluded && BinaryExtensions.Contains(extension))
-        {
-            mode = scanOptions.BinaryFileMode;
-            reason = "binary_extension";
+            if (!isAccessible)
+            {
+                mode = CollectionMode.Listed;
+                reason = ReasonCodes.FileUnavailable;
+            }
+            else if (isReparsePoint && !scanOptions.FollowReparsePoints)
+            {
+                // The content of a file link belongs to its target, which may lie outside the root.
+                mode = CollectionMode.Listed;
+                reason = ReasonCodes.FileLink;
+            }
+            else if (sizeBytes is > 0 && sizeBytes > scanOptions.MaxFileSizeBytes)
+            {
+                mode = CollectionMode.Listed;
+                reason = ReasonCodes.SizeLimit;
+            }
+            else if (BinaryExtensions.Contains(extension))
+            {
+                mode = scanOptions.BinaryFileMode;
+                reason = ReasonCodes.BinaryExtension;
+            }
         }
 
         // The writer lists binary content instead of rendering it; when the content is
@@ -268,7 +283,7 @@ public sealed class CollectionPlanner
             contentProbe?.TryGetCachedIsBinary(fullPath, sizeBytes) == true)
         {
             mode = CollectionMode.Listed;
-            reason = "binary_file";
+            reason = ReasonCodes.BinaryFile;
         }
 
         return new CollectionPlanItem(fullPath, relativePath, mode, sizeBytes, reason);
@@ -292,19 +307,4 @@ public sealed class CollectionPlanner
         return scanOptions.IncludeAllExtensions;
     }
 
-    private static string GetExtension(string name)
-    {
-        var extension = Path.GetExtension(name);
-        return string.IsNullOrEmpty(extension) ? "[no extension]" : extension.ToLowerInvariant();
-    }
-
-    private static string NormalizeExtension(string extension)
-    {
-        if (string.Equals(extension, "[no extension]", StringComparison.OrdinalIgnoreCase))
-        {
-            return extension;
-        }
-
-        return extension.StartsWith('.') ? extension.ToLowerInvariant() : "." + extension.ToLowerInvariant();
-    }
 }

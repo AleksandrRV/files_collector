@@ -53,7 +53,7 @@ public sealed class SystemExclusionsTests : IDisposable
 
         var gitConfig = plan.Items.Single(item => item.RelativePath == ".git/config");
         gitConfig.Mode.Should().Be(CollectionMode.Excluded);
-        gitConfig.Reason.Should().Be(SystemExclusions.VcsMetadataReason);
+        gitConfig.Reason.Should().Be(ReasonCodes.VcsMetadata);
         plan.Items.Single(item => item.RelativePath == "src/Program.cs").Mode.Should().Be(CollectionMode.Full);
     }
 

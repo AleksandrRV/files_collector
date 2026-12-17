@@ -11,8 +11,9 @@ rem
 rem Test projects and their reports (in artifacts\test-results\):
 rem   FilesCollector.Core.Tests  core-tests.html / core-tests.trx
 rem                              Core, Infrastructure, Extractors (no Windows UI)
-rem   FilesCollector.App.Tests   app-tests.html / app-tests.trx
-rem                              view models of the WPF application
+rem   FilesCollector.Presentation.Tests
+rem                              presentation-tests.html / presentation-tests.trx
+rem                              view models (FilesCollector.Presentation)
 rem Attach the .html report of a failed project when asking for help.
 rem
 rem Set FC_NO_PAUSE=1 to skip the final "Press any key" prompt.
@@ -46,14 +47,14 @@ dotnet build "%FC_SOLUTION%" --configuration Debug --no-incremental --nologo -ve
 if errorlevel 1 goto :build_failed
 
 call :run_project "src\FilesCollector.Core.Tests\FilesCollector.Core.Tests.csproj" core-tests "Core, Infrastructure, Extractors"
-call :run_project "src\FilesCollector.App.Tests\FilesCollector.App.Tests.csproj" app-tests "application view models"
+call :run_project "src\FilesCollector.Presentation.Tests\FilesCollector.Presentation.Tests.csproj" presentation-tests "view models"
 
 echo.
 echo === Summary ===
 if defined FC_FAILED_PROJECTS goto :tests_failed
 
 echo [OK] All tests passed.
-echo      Reports: %FC_RESULTS%\core-tests.html, %FC_RESULTS%\app-tests.html
+echo      Reports: %FC_RESULTS%\core-tests.html, %FC_RESULTS%\presentation-tests.html
 goto :end
 
 :tests_failed

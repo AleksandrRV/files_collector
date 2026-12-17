@@ -2,6 +2,7 @@ using FilesCollector.Core.Signatures;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using FilesCollector.Core;
 
 namespace FilesCollector.Extractors;
 
@@ -33,14 +34,14 @@ public sealed class CSharpSignatureExtractor : ISignatureExtractor
             var diagnostics = tree.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ToArray();
             if (lines.Count == 0)
             {
-                return new SignatureExtractionResult(false, null, "csharp-roslyn-v1", "signature_extraction_failed");
+                return new SignatureExtractionResult(false, null, "csharp-roslyn-v1", ReasonCodes.SignatureExtractionFailed);
             }
 
-            return new SignatureExtractionResult(true, string.Join("\n", lines).TrimEnd() + "\n", "csharp-roslyn-v1", diagnostics.Length == 0 ? null : "signature_syntax_warning");
+            return new SignatureExtractionResult(true, string.Join("\n", lines).TrimEnd() + "\n", "csharp-roslyn-v1", diagnostics.Length == 0 ? null : ReasonCodes.SignatureSyntaxWarning);
         }
         catch (Exception)
         {
-            return new SignatureExtractionResult(false, null, "csharp-roslyn-v1", "signature_extraction_failed");
+            return new SignatureExtractionResult(false, null, "csharp-roslyn-v1", ReasonCodes.SignatureExtractionFailed);
         }
     }
 

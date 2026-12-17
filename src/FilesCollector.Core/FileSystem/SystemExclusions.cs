@@ -14,9 +14,6 @@ namespace FilesCollector.Core.FileSystem;
 /// </remarks>
 public static class SystemExclusions
 {
-    /// <summary>Reason code stored in the plan and in the report manifest.</summary>
-    public const string VcsMetadataReason = "vcs_metadata";
-
     private static readonly HashSet<string> VcsNames = new(StringComparer.OrdinalIgnoreCase)
     {
         ".git",

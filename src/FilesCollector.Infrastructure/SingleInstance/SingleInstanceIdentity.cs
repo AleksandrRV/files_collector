@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
+using FilesCollector.Core.FileSystem;
 
 namespace FilesCollector.Infrastructure.SingleInstance;
 
@@ -44,22 +45,10 @@ public sealed class SingleInstanceIdentity
         ArgumentException.ThrowIfNullOrWhiteSpace(localDataDirectory);
         ArgumentOutOfRangeException.ThrowIfNegative(sessionId);
 
-        var key = NormalizeDirectory(localDataDirectory);
+        // Windows paths are case-insensitive: "C:\Data" and "c:\data\" are the same directory.
+        var key = FilePaths.Normalize(localDataDirectory).ToUpperInvariant();
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)), 0, 16);
         var baseName = NamePrefix + hash;
         return new SingleInstanceIdentity(baseName, baseName + "-" + sessionId.ToString(CultureInfo.InvariantCulture));
-    }
-
-    private static string NormalizeDirectory(string directory)
-    {
-        var fullPath = Path.GetFullPath(directory);
-        var root = Path.GetPathRoot(fullPath) ?? string.Empty;
-        if (fullPath.Length > root.Length)
-        {
-            fullPath = fullPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        }
-
-        // Windows paths are case-insensitive: "C:\Data" and "c:\data\" are the same directory.
-        return fullPath.ToUpperInvariant();
     }
 }

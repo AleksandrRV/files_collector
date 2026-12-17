@@ -1,4 +1,5 @@
 using FilesCollector.Core;
+using FilesCollector.Core.FileSystem;
 
 namespace FilesCollector.Infrastructure;
 
@@ -17,17 +18,31 @@ public sealed class ScanRootProvider : IScanRootProvider
             ?? _appPaths.ApplicationDirectory;
     }
 
-    public bool IsApplicationDirectoryInsideRoot(string rootPath)
+    public bool IsProgramDirectory(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        return GetProgramDirectories().Any(directory => FilePaths.IsSameOrInside(path, directory));
+    }
+
+    public IReadOnlyList<string> GetExcludedDirectories(string rootPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(rootPath);
 
-        var normalizedRoot = AppendDirectorySeparator(Path.GetFullPath(rootPath));
-        var normalizedApplicationDirectory = AppendDirectorySeparator(Path.GetFullPath(_appPaths.ApplicationDirectory));
-        return normalizedApplicationDirectory.StartsWith(normalizedRoot, StringComparison.OrdinalIgnoreCase);
+        // In the portable mode the data directory is inside the program directory, which
+        // already covers it; the list keeps the outermost directories only.
+        var programDirectories = GetProgramDirectories().ToArray();
+        return programDirectories
+            .Where(directory => FilePaths.IsSameOrInside(directory, rootPath) && !FilePaths.IsSameOrInside(rootPath, directory))
+            .Where(directory => !programDirectories.Any(other => !FilePaths.AreSame(other, directory) && FilePaths.IsSameOrInside(directory, other)))
+            .ToArray();
     }
 
-    private static string AppendDirectorySeparator(string path)
+    private IEnumerable<string> GetProgramDirectories()
     {
-        return Path.EndsInDirectorySeparator(path) ? path : path + Path.DirectorySeparatorChar;
+        return new[] { _appPaths.ApplicationDirectory, _appPaths.LocalDataDirectory }
+            .Where(directory => !string.IsNullOrWhiteSpace(directory))
+            .Select(FilePaths.Normalize)
+            .Distinct(FilePaths.Comparer);
     }
 }

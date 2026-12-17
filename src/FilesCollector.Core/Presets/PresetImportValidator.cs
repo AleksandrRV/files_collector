@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FilesCollector.Core.Rules;
+using FilesCollector.Core.FileSystem;
 
 namespace FilesCollector.Core.Presets;
 
@@ -146,22 +147,6 @@ public static class PresetImportValidator
         return errors;
     }
 
-    /// <summary>
-    /// Normalizes an extension the way the planner compares it: trimmed, lower-case, with
-    /// a leading dot; "[no extension]" is kept as is.
-    /// </summary>
-    public static string NormalizeExtension(string extension)
-    {
-        var trimmed = extension.Trim();
-        if (string.Equals(trimmed, "[no extension]", StringComparison.OrdinalIgnoreCase))
-        {
-            return "[no extension]";
-        }
-
-        var lower = trimmed.ToLowerInvariant();
-        return lower.StartsWith('.') ? lower : "." + lower;
-    }
-
     private static void ValidateScan(JsonElement scan, string path, List<PresetImportError> errors)
     {
         if (!ExpectKind(scan, JsonValueKind.Object, "an object", path, errors))
@@ -191,6 +176,19 @@ public static class PresetImportValidator
         if (properties.TryGetValue("binaryFileMode", out var binaryFileMode))
         {
             ValidateEnum<CollectionMode>(binaryFileMode, $"{path}.binaryFileMode", errors);
+        }
+
+        if (properties.TryGetValue("legacyTextCodePage", out var codePage))
+        {
+            var errorCount = errors.Count;
+            ExpectInteger(codePage, $"{path}.legacyTextCodePage", 0, int.MaxValue, errors);
+            if (errors.Count == errorCount && !LegacyTextEncodings.IsSupported(codePage.GetInt32()))
+            {
+                var supported = string.Join(", ", LegacyTextEncodings.Options.Where(option => option.CodePage != LegacyTextEncodings.SystemDefault).Select(option => option.CodePage));
+                errors.Add(new PresetImportError(
+                    $"{path}.legacyTextCodePage",
+                    $"Code page {codePage.GetInt32()} is not supported. Use 0 (system default) or one of: {supported}."));
+            }
         }
 
         foreach (var arrayName in new[] { "includePatterns", "excludePatterns" })
@@ -231,7 +229,7 @@ public static class PresetImportValidator
                     var value = extension.GetString()!;
                     if (ValidateExtensionValue(value, $"{entryPath}.extension", errors))
                     {
-                        var normalized = NormalizeExtension(value);
+                        var normalized = FileExtensions.Normalize(value);
                         if (seen.TryGetValue(normalized, out var firstIndex))
                         {
                             errors.Add(new PresetImportError($"{entryPath}.extension", $"\"{normalized}\" is already defined at {path}[{firstIndex}]."));
@@ -261,7 +259,7 @@ public static class PresetImportValidator
     private static bool ValidateExtensionValue(string value, string path, List<PresetImportError> errors)
     {
         var trimmed = value.Trim();
-        if (string.Equals(trimmed, "[no extension]", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(trimmed, FileExtensions.None, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }

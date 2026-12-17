@@ -1,4 +1,5 @@
 using FilesCollector.Core.Signatures;
+using FilesCollector.Core;
 
 namespace FilesCollector.Extractors;
 
@@ -29,12 +30,12 @@ public sealed class JavaScriptTypeScriptSignatureExtractor : ISignatureExtractor
             AddMatches(lines, MemberPattern, cleaned);
             var result = lines.Distinct(StringComparer.Ordinal).ToArray();
             return result.Length == 0
-                ? new SignatureExtractionResult(false, null, "javascript-typescript-lexical-v1", "signature_extraction_failed")
+                ? new SignatureExtractionResult(false, null, "javascript-typescript-lexical-v1", ReasonCodes.SignatureExtractionFailed)
                 : new SignatureExtractionResult(true, string.Join("\n", result) + "\n", "javascript-typescript-lexical-v1", null);
         }
         catch (Exception)
         {
-            return new SignatureExtractionResult(false, null, "javascript-typescript-lexical-v1", "signature_extraction_failed");
+            return new SignatureExtractionResult(false, null, "javascript-typescript-lexical-v1", ReasonCodes.SignatureExtractionFailed);
         }
     }
 

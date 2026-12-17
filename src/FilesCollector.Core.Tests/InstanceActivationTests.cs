@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Net.Sockets;
 using System.Text;
 using FilesCollector.Infrastructure.SingleInstance;
 using FluentAssertions;
@@ -301,7 +302,7 @@ public sealed class InstanceActivationTests
                 await client.WriteAsync(Encoding.ASCII.GetBytes(text));
                 await client.FlushAsync();
             }
-            catch (IOException)
+            catch (Exception exception) when (IsConnectionClosed(exception))
             {
                 // The server may close the pipe before the whole oversized message is written.
             }
@@ -315,10 +316,21 @@ public sealed class InstanceActivationTests
                 {
                 }
             }
-            catch (IOException)
+            catch (Exception exception) when (IsConnectionClosed(exception))
             {
+                // A close with unread data arrives as a reset instead of the end of the stream.
             }
         }
+    }
+
+    /// <summary>
+    /// Pipe errors that mean the server hung up. Windows reports them as
+    /// <see cref="IOException"/>; on Unix, where the pipe is a socket, a reset can surface
+    /// as <see cref="SocketException"/>.
+    /// </summary>
+    private static bool IsConnectionClosed(Exception exception)
+    {
+        return exception is IOException or SocketException;
     }
 }
 

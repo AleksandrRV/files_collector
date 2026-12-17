@@ -1,10 +1,11 @@
 using FilesCollector.Core.FileSystem;
+using FilesCollector.Core;
 
 namespace FilesCollector.Infrastructure.FileSystem;
 
 public sealed class WindowsFileSystem : IFileSystem
 {
-    public DirectoryReadResult GetChildren(string directoryPath, string? excludedDirectoryPath)
+    public DirectoryReadResult GetChildren(string directoryPath, IReadOnlyCollection<string>? excludedDirectories)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
 
@@ -15,7 +16,7 @@ public sealed class WindowsFileSystem : IFileSystem
 
             foreach (var entryPath in Directory.EnumerateFileSystemEntries(normalizedDirectoryPath))
             {
-                if (IsExcluded(entryPath, excludedDirectoryPath))
+                if (IsExcluded(entryPath, excludedDirectories))
                 {
                     continue;
                 }
@@ -27,15 +28,15 @@ public sealed class WindowsFileSystem : IFileSystem
         }
         catch (UnauthorizedAccessException exception)
         {
-            return new DirectoryReadResult([], "access_denied", exception.Message);
+            return new DirectoryReadResult([], ReasonCodes.AccessDenied, exception.Message);
         }
         catch (DirectoryNotFoundException exception)
         {
-            return new DirectoryReadResult([], "directory_not_found", exception.Message);
+            return new DirectoryReadResult([], ReasonCodes.DirectoryNotFound, exception.Message);
         }
         catch (IOException exception)
         {
-            return new DirectoryReadResult([], "directory_read_failed", exception.Message);
+            return new DirectoryReadResult([], ReasonCodes.DirectoryReadFailed, exception.Message);
         }
     }
 
@@ -94,16 +95,14 @@ public sealed class WindowsFileSystem : IFileSystem
             .ToArray();
     }
 
-    private static bool IsExcluded(string entryPath, string? excludedDirectoryPath)
+    private static bool IsExcluded(string entryPath, IReadOnlyCollection<string>? excludedDirectories)
     {
-        if (string.IsNullOrWhiteSpace(excludedDirectoryPath))
+        if (excludedDirectories is null || excludedDirectories.Count == 0)
         {
             return false;
         }
 
-        return string.Equals(
-            Path.TrimEndingDirectorySeparator(Path.GetFullPath(entryPath)),
-            Path.TrimEndingDirectorySeparator(Path.GetFullPath(excludedDirectoryPath)),
-            StringComparison.OrdinalIgnoreCase);
+        return excludedDirectories.Any(excludedDirectory =>
+            !string.IsNullOrWhiteSpace(excludedDirectory) && FilePaths.AreSame(entryPath, excludedDirectory));
     }
 }
