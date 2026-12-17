@@ -25,7 +25,8 @@ public sealed record PresentationDependencies(
     IPrefixPresetRepository PrefixPresetRepository,
     IFileContentProbe ContentProbe,
     UiServices Ui,
-    IDialogService PrefixDialogs);
+    IDialogService PrefixDialogs,
+    ICollectionPlanner? Planner = null);
 
 /// <summary>
 /// Puts the view models together the way the application does
@@ -34,7 +35,9 @@ public sealed record PresentationDependencies(
 /// </summary>
 public static class TestComposition
 {
-    public static ServiceProvider Build(PresentationDependencies dependencies)
+    /// <param name="dependencies">Infrastructure and platform services.</param>
+    /// <param name="planDelay">The pause before the plan is calculated; zero unless a test checks the pause.</param>
+    public static ServiceProvider Build(PresentationDependencies dependencies, TimeSpan? planDelay = null)
     {
         ArgumentNullException.ThrowIfNull(dependencies);
         var services = new ServiceCollection();
@@ -43,7 +46,7 @@ public static class TestComposition
         services.AddSingleton<IScanRootProvider>(new ScanRootProvider(dependencies.AppPaths));
         services.AddSingleton(dependencies.FileSystem);
         services.AddSingleton(dependencies.InventoryStore);
-        services.AddSingleton(new CollectionPlanner(dependencies.FileSystem));
+        services.AddSingleton(dependencies.Planner ?? new CollectionPlanner(dependencies.FileSystem));
         services.AddSingleton(dependencies.ReportWriter);
         services.AddSingleton(dependencies.PresetRepository);
         services.AddSingleton(dependencies.AppSessionStore);
@@ -58,6 +61,9 @@ public static class TestComposition
         services.AddSingleton(provider => new PrefixPresetsViewModel(
             provider.GetRequiredService<IPrefixPresetRepository>(),
             dependencies.PrefixDialogs));
-        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        // Set before the main view model is created: it asks for the first plan at once.
+        provider.GetRequiredService<FilesCollector.Presentation.Session.PlanService>().Delay = planDelay ?? TimeSpan.Zero;
+        return provider;
     }
 }

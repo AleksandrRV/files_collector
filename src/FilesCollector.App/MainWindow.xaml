@@ -1,6 +1,7 @@
 <Window x:Class="FilesCollector.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="clr-namespace:FilesCollector.App"
         xmlns:presentation="clr-namespace:FilesCollector.Presentation;assembly=FilesCollector.Presentation"
         Title="Files Collector"
         Background="{DynamicResource AppBackgroundBrush}"
@@ -13,6 +14,29 @@
         WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    <!-- Numeric fields: the value is applied on Enter or when the field loses focus; an
+         invalid value gets a red border and the message under the field. -->
+    <Style x:Key="NumericTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <!-- The message under the field replaces the default red frame. -->
+      <Setter Property="Validation.ErrorTemplate">
+        <Setter.Value>
+          <ControlTemplate>
+            <AdornedElementPlaceholder />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="Validation.HasError" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="FieldErrorTextStyle" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
     <DataTemplate x:Key="PresetNameItemTemplate">
       <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
     </DataTemplate>
@@ -157,7 +181,7 @@
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Scan root:" />
-          <TextBox Grid.Column="1" Margin="12,0" IsReadOnly="True" Text="{Binding ScanRoot}" />
+          <TextBox Grid.Column="1" Margin="12,0" IsReadOnly="True" Text="{Binding ScanRoot, Mode=OneWay}" />
           <Button Grid.Column="2" Margin="0,0,8,0" Padding="12,5" Command="{Binding RequestRootChangeCommand}" Content="Change..." />
           <Button Grid.Column="3" Margin="0,0,8,0" Padding="12,5" Command="{Binding ReloadCommand}" Content="Refresh tree"
                   ToolTip="Reads the folder tree again (F5). File changes are picked up by the inventory automatically." />
@@ -223,7 +247,15 @@
                         ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
                         ItemsSource="{Binding Formats.Items}">
                 <DataGrid.Columns>
-                  <DataGridCheckBoxColumn Binding="{Binding Enabled, Mode=TwoWay}" Header="Use" />
+                  <!-- A check box in the cell template toggles with one click (a check box column needs
+                       one click to select the cell and another to edit it). -->
+                  <DataGridTemplateColumn Header="Use">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center" IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
                   <DataGridTextColumn Binding="{Binding Extension}" Header="Extension" IsReadOnly="True" />
                   <DataGridTextColumn Binding="{Binding Count}" Header="Files" IsReadOnly="True" />
                   <DataGridTemplateColumn Header="Mode">
@@ -255,13 +287,27 @@
                   <Button Padding="10,4" Command="{Binding Filters.ClearGitIgnoreCommand}" Content="Reset" />
                 </WrapPanel>
                 <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Filters.GitIgnoreStatus}" TextWrapping="Wrap" />
-                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Periodic inventory refresh, minutes (0 = off, minimum 5):" />
-                <TextBox Text="{Binding Filters.InventoryRefreshMinutes, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="File changes are detected automatically, so a periodic full walk is rarely needed. Values from 1 to 4 act as 5." />
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Periodic inventory refresh, minutes (0 = off, minimum 5):"
+                           ToolTip="File changes are detected automatically, so a periodic full walk is rarely needed. Values from 1 to 4 act as 5." />
+                <TextBox x:Name="InventoryRefreshMinutesBox"
+                         Style="{StaticResource NumericTextBoxStyle}"
+                         app:InputBehaviors.CommitOnEnter="True"
+                         Text="{Binding Filters.InventoryRefreshMinutes, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
+                <TextBlock Style="{StaticResource FieldErrorTextStyle}"
+                           DataContext="{Binding ElementName=InventoryRefreshMinutesBox}"
+                           Text="{Binding (Validation.Errors)/ErrorContent}"
+                           Visibility="{Binding (Validation.HasError), Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <TextBlock Margin="0,4,0,2" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Inventory.Status}" TextWrapping="Wrap" />
                 <Button Margin="0,4,0,0" Command="{Binding RefreshInventoryCommand}" Content="Refresh inventory now" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Maximum file size, KiB:" />
-                <TextBox Text="{Binding Filters.MaxFileSizeKiB, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox x:Name="MaxFileSizeBox"
+                         Style="{StaticResource NumericTextBoxStyle}"
+                         app:InputBehaviors.CommitOnEnter="True"
+                         Text="{Binding Filters.MaxFileSizeKiB, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
+                <TextBlock Style="{StaticResource FieldErrorTextStyle}"
+                           DataContext="{Binding ElementName=MaxFileSizeBox}"
+                           Text="{Binding (Validation.Errors)/ErrorContent}"
+                           Visibility="{Binding (Validation.HasError), Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Binary file mode:" />
                 <ComboBox ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding Filters.BinaryFileMode}" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Encoding of non-UTF-8 text:" />
@@ -351,7 +397,7 @@
               <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,8" Command="{Binding Plan.RefreshPreviewCommand}" Content="Refresh preview" />
               <TextBox IsReadOnly="True"
                        AcceptsReturn="True"
-                       Text="{Binding Plan.PreviewText}"
+                       Text="{Binding Plan.PreviewText, Mode=OneWay}"
                        TextWrapping="NoWrap"
                        VerticalScrollBarVisibility="Auto"
                        HorizontalScrollBarVisibility="Auto"
@@ -404,6 +450,15 @@
                      FontSize="12"
                      Foreground="{DynamicResource TextPrimaryBrush}"
                      Text="{Binding Plan.TotalText}" />
+          <TextBlock DockPanel.Dock="Right"
+                     Margin="0,0,12,0"
+                     VerticalAlignment="Center"
+                     FontSize="12"
+                     FontStyle="Italic"
+                     Foreground="{DynamicResource TextSecondaryBrush}"
+                     Text="Recalculating..."
+                     ToolTip="The plan is being calculated for the latest changes."
+                     Visibility="{Binding Plan.IsRecalculating, Converter={StaticResource BooleanToVisibilityConverter}}" />
           <StackPanel Margin="0,0,16,0" Orientation="Horizontal" VerticalAlignment="Center">
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource ModeFullBrush}" />
             <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Full" />

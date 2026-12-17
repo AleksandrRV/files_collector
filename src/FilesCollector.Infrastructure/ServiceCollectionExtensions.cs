@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IFileSystem, WindowsFileSystem>();
         services.AddSingleton<IFileInventoryStore, JsonFileInventoryStore>();
         services.AddSingleton<CollectionPlanner>();
+        services.AddSingleton<ICollectionPlanner>(provider => provider.GetRequiredService<CollectionPlanner>());
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IReportWriter, MarkdownReportWriter>();
         services.AddSingleton<IFileContentProbe, SampledFileContentProbe>();

@@ -21,6 +21,7 @@ public sealed class UiConsistencyTests : IDisposable
         file.SourceDisplayText.Should().Be("Global");
 
         viewModel.Formats.Items.Single(item => item.Extension == ".cs").Enabled = false;
+        host.WaitForPlan();
 
         file.EffectiveMode.Should().Be(CollectionMode.Excluded);
         file.RuleMode.Should().Be(CollectionMode.Full);
@@ -35,6 +36,7 @@ public sealed class UiConsistencyTests : IDisposable
         using var host = new ViewModelTestHost(_testDirectory);
 
         host.ViewModel.Formats.DefaultMode = CollectionMode.Listed;
+        host.WaitForPlan();
 
         host.ViewModel.Plan.ListedCount.Should().Be(1);
         host.ViewModel.Plan.FullCount.Should().Be(0);

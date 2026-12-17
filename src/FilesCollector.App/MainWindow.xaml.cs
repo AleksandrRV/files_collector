@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using FilesCollector.Core.Rules;
 using FilesCollector.Presentation;
@@ -23,6 +24,15 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         InitializeComponent();
         DataContext = _viewModel;
+        // Numeric fields apply their value when they lose the focus; a keyboard shortcut
+        // (Ctrl+S, F5) leaves the focus where it is, so the value is applied first.
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.F5 || Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
+            {
+                CommitFocusedTextBox();
+            }
+        };
     }
 
     /// <summary>
@@ -36,6 +46,8 @@ public partial class MainWindow : Window
             return true;
         }
 
+        // A value typed but not applied yet counts as an unsaved change.
+        CommitFocusedTextBox();
         _closeConfirmed = _viewModel.ConfirmShutdown();
         return _closeConfirmed;
     }
@@ -58,6 +70,14 @@ public partial class MainWindow : Window
         // Stops background work right away; the container disposes the view model again at exit.
         _viewModel.Shutdown();
         base.OnClosed(e);
+    }
+
+    private static void CommitFocusedTextBox()
+    {
+        if (Keyboard.FocusedElement is TextBox textBox)
+        {
+            InputBehaviors.CommitText(textBox);
+        }
     }
 
     private void OnToggleThemeClick(object sender, RoutedEventArgs e)

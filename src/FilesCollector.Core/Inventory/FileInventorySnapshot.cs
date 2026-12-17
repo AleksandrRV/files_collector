@@ -22,7 +22,28 @@ public sealed class FileInventorySnapshot
     /// </summary>
     public bool FollowsReparsePoints { get; set; }
 
+    /// <summary>
+    /// The files; the store keeps them in path order (see <see cref="SortFilesByPath"/>), the
+    /// order of the plan, so the planner does not have to sort them again.
+    /// </summary>
     public List<FileInventoryEntry> Files { get; set; } = [];
 
     public Dictionary<string, int> ExtensionCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Puts <see cref="Files"/> in path order (case-insensitive). The sort is stable: paths
+    /// that differ only in case keep their order. Does nothing when the order is right.
+    /// </summary>
+    public void SortFilesByPath()
+    {
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        for (var index = 1; index < Files.Count; index++)
+        {
+            if (comparer.Compare(Files[index - 1].RelativePath, Files[index].RelativePath) > 0)
+            {
+                Files = Files.OrderBy(file => file.RelativePath, comparer).ToList();
+                return;
+            }
+        }
+    }
 }

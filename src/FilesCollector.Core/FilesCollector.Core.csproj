@@ -4,4 +4,7 @@
     <!-- Stricter analysis: this project is built and tested on every change. -->
     <AnalysisMode>Recommended</AnalysisMode>
   </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FilesCollector.Core.Tests" />
+  </ItemGroup>
 </Project>

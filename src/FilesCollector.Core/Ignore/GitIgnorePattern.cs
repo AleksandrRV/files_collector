@@ -11,14 +11,20 @@ namespace FilesCollector.Core.Ignore;
 /// </summary>
 public sealed class GitIgnorePattern
 {
-    private readonly Regex _regex;
+    /// <summary>Characters for which case-insensitive comparison differs between the regex and OrdinalIgnoreCase.</summary>
+    private static readonly System.Buffers.SearchValues<char> SpecialCharacters =
+        System.Buffers.SearchValues.Create("\n\u0130\u0131\u017F\u212A");
 
-    private GitIgnorePattern(string source, Regex regex, bool isNegated, bool matchesDirectoriesOnly)
+    private readonly Regex _regex;
+    private readonly string _requiredSuffix;
+
+    private GitIgnorePattern(string source, Regex regex, bool isNegated, bool matchesDirectoriesOnly, string requiredSuffix)
     {
         Source = source;
         _regex = regex;
         IsNegated = isNegated;
         MatchesDirectoriesOnly = matchesDirectoriesOnly;
+        _requiredSuffix = requiredSuffix;
     }
 
     /// <summary>The original line, kept for diagnostics and tooltips.</summary>
@@ -91,7 +97,7 @@ public sealed class GitIgnorePattern
             return null;
         }
 
-        return new GitIgnorePattern(source, regex, isNegated, matchesDirectoriesOnly);
+        return new GitIgnorePattern(source, regex, isNegated, matchesDirectoriesOnly, GetLiteralSuffix(pattern));
     }
 
     public bool IsMatch(string relativePath, bool isDirectory)
@@ -101,7 +107,42 @@ public sealed class GitIgnorePattern
             return false;
         }
 
+        // Most paths fail on the literal end of the pattern ("*.log" needs ".log"); that check
+        // is much cheaper than the regex. Paths with a line break or a letter whose case
+        // partner differs between the two comparisons always go to the regex.
+        if (_requiredSuffix.Length > 0 &&
+            !relativePath.EndsWith(_requiredSuffix, StringComparison.OrdinalIgnoreCase) &&
+            relativePath.AsSpan().IndexOfAny(SpecialCharacters) < 0)
+        {
+            return false;
+        }
+
         return _regex.IsMatch(relativePath);
+    }
+
+    /// <summary>The regular expression alone, without the suffix check (the reference in tests).</summary>
+    internal bool IsMatchByRegex(string relativePath, bool isDirectory)
+    {
+        return (!MatchesDirectoriesOnly || isDirectory) && _regex.IsMatch(relativePath);
+    }
+
+    /// <summary>
+    /// The plain ASCII characters at the end of the pattern: every match ends with them. Stops at
+    /// a wildcard, a character class, an escape or a "/" (a trailing "**" would change what
+    /// precedes it), so the suffix is only a necessary condition, never a guess.
+    /// </summary>
+    private static string GetLiteralSuffix(string pattern)
+    {
+        var start = pattern.Length;
+        while (start > 0 && pattern[start - 1] is not ('*' or '?' or '[' or ']' or '\\' or '/'))
+        {
+            start--;
+        }
+
+        // An escaped character right before the run ("\#x") belongs to the escape, not to the
+        // run. Only an ASCII suffix compares the same way as the regex.
+        var suffix = start > 0 && pattern[start - 1] == '\\' ? string.Empty : pattern[start..];
+        return System.Text.Ascii.IsValid(suffix) ? suffix : string.Empty;
     }
 
     private static string TrimUnescapedTrailingWhitespace(string value)

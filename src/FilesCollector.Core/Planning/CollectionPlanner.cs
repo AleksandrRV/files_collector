@@ -6,8 +6,11 @@ using FilesCollector.Core.Rules;
 
 namespace FilesCollector.Core.Planning;
 
-public sealed class CollectionPlanner
+public sealed class CollectionPlanner : ICollectionPlanner
 {
+    /// <summary>Cancellation is checked once per this many files.</summary>
+    private const int CancellationCheckInterval = 4096;
+
     private static readonly HashSet<string> BinaryExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".7z", ".bmp", ".dll", ".exe", ".gif", ".ico", ".jar", ".jpeg", ".jpg", ".pdf", ".png", ".zip"
@@ -42,22 +45,31 @@ public sealed class CollectionPlanner
         ScanOptions scanOptions,
         GitIgnoreFilter? gitIgnore = null,
         CollectionMode defaultMode = CollectionMode.Full,
-        IFileContentProbe? contentProbe = null)
+        IFileContentProbe? contentProbe = null,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(ruleSet);
         ArgumentNullException.ThrowIfNull(extensionRules);
         ArgumentNullException.ThrowIfNull(scanOptions);
 
+        var context = new PlanContext(ruleSet, extensionRules, scanOptions, gitIgnore, defaultMode, contentProbe);
         var items = new List<CollectionPlanItem>(inventory.Files.Count);
         // Extension statistics are recalculated when a .gitignore filter is active,
         // because the cached inventory counts also cover the ignored files.
         var extensionCounts = gitIgnore is null
             ? null
             : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var ignoredFolders = gitIgnore is null ? null : new FolderDecisions(gitIgnore);
+        var processed = 0;
         foreach (var file in inventory.Files)
         {
-            if (gitIgnore is not null && gitIgnore.IsIgnored(file.RelativePath, isDirectory: false))
+            if (++processed % CancellationCheckInterval == 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            if (ignoredFolders is not null && ignoredFolders.IsIgnored(file.RelativePath))
             {
                 continue;
             }
@@ -71,17 +83,12 @@ public sealed class CollectionPlanner
                 file.IsHidden,
                 file.IsSystem,
                 file.IsReparsePoint,
-                ruleSet,
-                extensionRules,
-                scanOptions,
-                defaultMode,
-                contentProbe,
+                context,
                 extensionCounts));
         }
 
-        return new CollectionPlan(
-            items.OrderBy(item => item.RelativePath, StringComparer.OrdinalIgnoreCase).ToArray(),
-            extensionCounts ?? inventory.ExtensionCounts);
+        cancellationToken.ThrowIfCancellationRequested();
+        return new CollectionPlan(SortByPath(items), extensionCounts ?? inventory.ExtensionCounts);
     }
 
     /// <summary>
@@ -110,7 +117,26 @@ public sealed class CollectionPlanner
         var visitedDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var context = new PlanContext(ruleSet, extensionRules, scanOptions, gitIgnore, defaultMode, contentProbe);
         VisitDirectory(normalizedRootPath, normalizedRootPath, excludedDirectories, false, false, context, items, extensionCounts, visitedDirectories);
-        return new CollectionPlan(items.OrderBy(item => item.RelativePath, StringComparer.OrdinalIgnoreCase).ToArray(), extensionCounts);
+        return new CollectionPlan(SortByPath(items), extensionCounts);
+    }
+
+    /// <summary>
+    /// Items in path order (case-insensitive). The inventory usually lists files in this
+    /// order already; then the list is only checked, not sorted.
+    /// </summary>
+    private static CollectionPlanItem[] SortByPath(List<CollectionPlanItem> items)
+    {
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        for (var index = 1; index < items.Count; index++)
+        {
+            if (comparer.Compare(items[index - 1].RelativePath, items[index].RelativePath) > 0)
+            {
+                // A stable sort, like the OrderBy used before.
+                return items.OrderBy(item => item.RelativePath, comparer).ToArray();
+            }
+        }
+
+        return items.ToArray();
     }
 
     private void VisitDirectory(
@@ -177,11 +203,7 @@ public sealed class CollectionPlanner
             isHidden,
             isSystem,
             entry.IsReparsePoint,
-            context.RuleSet,
-            context.ExtensionRules,
-            context.ScanOptions,
-            context.DefaultMode,
-            context.ContentProbe,
+            context,
             extensionCounts));
     }
 
@@ -194,13 +216,10 @@ public sealed class CollectionPlanner
         bool isHidden,
         bool isSystem,
         bool isReparsePoint,
-        RuleSet ruleSet,
-        IReadOnlyList<ExtensionRule> extensionRules,
-        ScanOptions scanOptions,
-        CollectionMode defaultMode,
-        IFileContentProbe? contentProbe,
+        PlanContext context,
         Dictionary<string, int>? extensionCountsToUpdate)
     {
+        var scanOptions = context.ScanOptions;
         if (extensionCountsToUpdate is not null)
         {
             extensionCountsToUpdate[extension] = extensionCountsToUpdate.TryGetValue(extension, out var count) ? count + 1 : 1;
@@ -208,11 +227,13 @@ public sealed class CollectionPlanner
 
         // Version-control metadata is a system exclusion: it wins over every user rule and
         // is never re-included by size or binary handling below.
-        var resolution = ruleSet.Resolve(relativePath, PathRuleKind.File, SystemExclusions.IsVcsMetadataPath(relativePath), defaultMode);
-        var extensionRule = extensionRules.LastOrDefault(rule => string.Equals(FileExtensions.Normalize(rule.Extension), extension, StringComparison.OrdinalIgnoreCase));
+        var resolution = context.RuleSet.Resolve(relativePath, PathRuleKind.File, SystemExclusions.IsVcsMetadataPath(relativePath), context.DefaultMode);
+        var extensionRule = context.ExtensionRules.Count == 0 ? null : context.ExtensionRules.GetValueOrDefault(extension);
         var explicitFileRule = resolution.Source == RuleSource.Local;
         var mode = resolution.Mode;
         string? reason = null;
+        // Prepared once for both pattern sets.
+        var globPath = context.HasPatterns ? GlobPath.Create(relativePath) : default;
 
         // Every exclusion is decided first. Only a file that stays in the report can be
         // listed because of its own state (unavailable, a link, too large, binary): an
@@ -222,12 +243,12 @@ public sealed class CollectionPlanner
             mode = CollectionMode.Excluded;
             reason = ReasonCodes.VcsMetadata;
         }
-        else if (GlobMatcher.IsMatch(relativePath, scanOptions.ExcludePatterns))
+        else if (!context.ExcludePatterns.IsEmpty && context.ExcludePatterns.IsMatch(globPath))
         {
             mode = CollectionMode.Excluded;
             reason = ReasonCodes.ExcludedPattern;
         }
-        else if (scanOptions.IncludePatterns.Count > 0 && !GlobMatcher.IsMatch(relativePath, scanOptions.IncludePatterns))
+        else if (scanOptions.IncludePatterns.Count > 0 && !context.IncludePatterns.IsMatch(globPath))
         {
             mode = CollectionMode.Excluded;
             reason = ReasonCodes.NotIncludedPattern;
@@ -280,7 +301,7 @@ public sealed class CollectionPlanner
         // The writer lists binary content instead of rendering it; when the content is
         // already known, the plan says so too, so counts and estimates match the report.
         if (mode is CollectionMode.Full or CollectionMode.Signatures &&
-            contentProbe?.TryGetCachedIsBinary(fullPath, sizeBytes) == true)
+            context.ContentProbe?.TryGetCachedIsBinary(fullPath, sizeBytes) == true)
         {
             mode = CollectionMode.Listed;
             reason = ReasonCodes.BinaryFile;
@@ -289,13 +310,80 @@ public sealed class CollectionPlanner
         return new CollectionPlanItem(fullPath, relativePath, mode, sizeBytes, reason);
     }
 
-    private sealed record PlanContext(
-        RuleSet RuleSet,
-        IReadOnlyList<ExtensionRule> ExtensionRules,
-        ScanOptions ScanOptions,
-        GitIgnoreFilter? GitIgnore,
-        CollectionMode DefaultMode,
-        IFileContentProbe? ContentProbe);
+    /// <summary>
+    /// .gitignore decisions for files that come folder by folder: each folder is checked
+    /// once, then only the file itself. Gives the same answers as
+    /// <see cref="GitIgnoreFilter.IsIgnored"/>.
+    /// </summary>
+    private sealed class FolderDecisions(GitIgnoreFilter filter)
+    {
+        private string? _folder;
+        private bool _isFolderIgnored;
+
+        public bool IsIgnored(string relativePath)
+        {
+            var separatorIndex = relativePath.LastIndexOf('/');
+            if (separatorIndex <= 0)
+            {
+                // A file in the root, or a path that is not normalized: the general check.
+                return filter.IsIgnored(relativePath, isDirectory: false);
+            }
+
+            var folder = relativePath.AsSpan(0, separatorIndex);
+            if (_folder is null || !folder.Equals(_folder, StringComparison.Ordinal))
+            {
+                _folder = folder.ToString();
+                _isFolderIgnored = filter.IsIgnored(_folder, isDirectory: true);
+            }
+
+            return _isFolderIgnored || filter.IsIgnoredInVisibleFolder(relativePath, isDirectory: false);
+        }
+    }
+
+    /// <summary>The inputs of one plan, prepared once: compiled patterns and extension rules by extension.</summary>
+    private sealed class PlanContext
+    {
+        public PlanContext(
+            RuleSet ruleSet,
+            IReadOnlyList<ExtensionRule> extensionRules,
+            ScanOptions scanOptions,
+            GitIgnoreFilter? gitIgnore,
+            CollectionMode defaultMode,
+            IFileContentProbe? contentProbe)
+        {
+            RuleSet = ruleSet;
+            ScanOptions = scanOptions;
+            GitIgnore = gitIgnore;
+            DefaultMode = defaultMode;
+            ContentProbe = contentProbe;
+            ExcludePatterns = GlobPatternSet.Create(scanOptions.ExcludePatterns);
+            IncludePatterns = GlobPatternSet.Create(scanOptions.IncludePatterns);
+            // The last rule for an extension wins, as it did with LastOrDefault.
+            foreach (var rule in extensionRules)
+            {
+                ExtensionRules[FileExtensions.Normalize(rule.Extension)] = rule;
+            }
+        }
+
+        public RuleSet RuleSet { get; }
+
+        public Dictionary<string, ExtensionRule> ExtensionRules { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public ScanOptions ScanOptions { get; }
+
+        public GitIgnoreFilter? GitIgnore { get; }
+
+        public CollectionMode DefaultMode { get; }
+
+        public IFileContentProbe? ContentProbe { get; }
+
+        public GlobPatternSet ExcludePatterns { get; }
+
+        /// <summary>Used only when the preset lists include patterns.</summary>
+        public GlobPatternSet IncludePatterns { get; }
+
+        public bool HasPatterns => ScanOptions.ExcludePatterns.Count > 0 || ScanOptions.IncludePatterns.Count > 0;
+    }
 
     private static bool IsExtensionAllowed(ExtensionRule? extensionRule, ScanOptions scanOptions)
     {

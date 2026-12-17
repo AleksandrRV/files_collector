@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core;
+using FilesCollector.Core.Planning;
 using FilesCollector.Core.Reporting;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
@@ -75,8 +76,32 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanGenerateReport), IncludeCancelCommand = true)]
     private async Task GenerateReport(CancellationToken cancellationToken)
     {
-        _plan.Recalculate();
-        var plan = _plan.Current;
+        IsGeneratingReport = true;
+        try
+        {
+            await GenerateReportCoreAsync(cancellationToken);
+        }
+        finally
+        {
+            IsGeneratingReport = false;
+        }
+    }
+
+    private async Task GenerateReportCoreAsync(CancellationToken cancellationToken)
+    {
+        GenerationStatus = "Preparing report generation...";
+        CollectionPlan? plan;
+        try
+        {
+            // Changes made a moment ago may still be waiting for their recalculation.
+            plan = await _plan.GetUpToDatePlanAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            GenerationStatus = "Report generation canceled.";
+            return;
+        }
+
         if (plan is null)
         {
             GenerationStatus = "The report plan is not available.";
@@ -91,8 +116,6 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
         }
 
         var preset = _session.ActivePreset;
-        IsGeneratingReport = true;
-        GenerationStatus = "Preparing report generation...";
         var progress = new Progress<ReportGenerationProgress>(value =>
         {
             GenerationStatus = $"Processing {value.CompletedFiles}/{value.TotalFiles}: {value.CurrentPath}";
@@ -135,10 +158,6 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
         {
             GenerationStatus = $"Report generation failed unexpectedly: {exception.Message}";
             _logger.LogError(exception, "Unexpected report generation failure for preset {PresetName}.", request.PresetName);
-        }
-        finally
-        {
-            IsGeneratingReport = false;
         }
     }
 

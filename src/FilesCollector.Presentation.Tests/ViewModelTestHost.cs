@@ -1,4 +1,5 @@
 using FilesCollector.Core.Inventory;
+using FilesCollector.Core.Planning;
 using FilesCollector.Core.Signatures;
 using FilesCollector.Infrastructure;
 using FilesCollector.Infrastructure.FileSystem;
@@ -38,7 +39,14 @@ public sealed class ViewModelTestHost : IDisposable
     /// <param name="testDirectory">A new temporary directory.</param>
     /// <param name="inventoryStore">Replaces the stub that returns the inventory of the project.</param>
     /// <param name="waitForInventoryCache">False to return while the cache is still loading.</param>
-    public ViewModelTestHost(string testDirectory, Func<string, StubInventoryStore>? inventoryStore = null, bool waitForInventoryCache = true)
+    /// <param name="planner">Replaces the collection planner (for example, to watch its calls).</param>
+    /// <param name="planDelay">The pause before the plan is calculated; zero by default.</param>
+    public ViewModelTestHost(
+        string testDirectory,
+        Func<string, StubInventoryStore>? inventoryStore = null,
+        bool waitForInventoryCache = true,
+        ICollectionPlanner? planner = null,
+        TimeSpan? planDelay = null)
     {
         _previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(_context);
@@ -65,12 +73,25 @@ public sealed class ViewModelTestHost : IDisposable
             new JsonPrefixPresetRepository(AppPaths, NullLogger<JsonPrefixPresetRepository>.Instance),
             ContentProbe,
             new UiServices(Dialogs, FilePicker, Shell, Clipboard, new TestUiDispatcher(_context)),
-            PrefixDialogs));
+            PrefixDialogs,
+            planner),
+            planDelay);
         ViewModel = _services.GetRequiredService<MainWindowViewModel>();
+        PlanService = _services.GetRequiredService<FilesCollector.Presentation.Session.PlanService>();
         if (waitForInventoryCache)
         {
             RunPostedCallbacksUntil(() => !ViewModel.Inventory.IsLoadingCache);
+            WaitForPlan();
         }
+    }
+
+    /// <summary>
+    /// Runs queued callbacks until the plan reflects every change made so far (the plan is
+    /// calculated in the background after each change).
+    /// </summary>
+    public void WaitForPlan()
+    {
+        RunPostedCallbacksUntil(() => !ViewModel.Plan.IsRecalculating);
     }
 
     public string ProjectRoot { get; }
@@ -86,6 +107,11 @@ public sealed class ViewModelTestHost : IDisposable
     public SampledFileContentProbe ContentProbe { get; }
 
     public MainWindowViewModel ViewModel { get; }
+
+    public FilesCollector.Presentation.Session.PlanService PlanService { get; }
+
+    /// <summary>The thread that plays the UI thread: the one that created the host.</summary>
+    public int UiThreadId { get; } = Environment.CurrentManagedThreadId;
 
     /// <summary>Dialogs of the main view model (presets, reports, errors).</summary>
     public TestDialogService Dialogs { get; } = new();
@@ -123,6 +149,19 @@ public sealed class ViewModelTestHost : IDisposable
             if (!_context.TryRunNext())
             {
                 Thread.Sleep(10);
+            }
+        }
+    }
+
+    /// <summary>Runs queued callbacks on the test thread for <paramref name="duration"/>, as an idle UI thread would.</summary>
+    public void RunPostedCallbacksFor(TimeSpan duration)
+    {
+        var deadline = DateTime.UtcNow + duration;
+        while (DateTime.UtcNow < deadline)
+        {
+            if (!_context.TryRunNext())
+            {
+                Thread.Sleep(5);
             }
         }
     }

@@ -39,6 +39,8 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
 
             snapshot.Files ??= [];
             snapshot.ExtensionCounts ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            // Caches written before the store sorted the files.
+            snapshot.SortFilesByPath();
             return snapshot;
         }
         catch (JsonException)
@@ -71,6 +73,8 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
         var walk = new Walk(normalizedRoot, excludedDirectories, followReparsePoints, snapshot, progress, cancellationToken);
         walk.VisitedTargets.Add(GetCanonicalPath(normalizedRoot));
         VisitDirectory(walk, normalizedRoot, false, false, 0, ref directories);
+        // Sorted once here (in the background) instead of on every recalculation of the plan.
+        snapshot.SortFilesByPath();
         Write(snapshot);
         return snapshot;
     }

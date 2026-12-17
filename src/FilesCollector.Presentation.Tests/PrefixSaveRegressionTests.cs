@@ -1,8 +1,6 @@
 using FilesCollector.Core;
 using FilesCollector.Core.FileSystem;
-using FilesCollector.Core.Planning;
 using FilesCollector.Core.Prefixes;
-using FilesCollector.Core.Settings;
 using FilesCollector.Extractors;
 using FilesCollector.Infrastructure;
 using FilesCollector.Infrastructure.FileSystem;

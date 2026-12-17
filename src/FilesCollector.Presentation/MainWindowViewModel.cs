@@ -155,7 +155,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             // new root's name.
             _session.ExcludedDirectories = [normalizedRootPath];
             _inventory.CloseForProgramDirectory();
-            _plan.Recalculate();
+            _plan.Invalidate();
             _session.StatusText = "The folders of Files Collector itself cannot be scanned. Choose another folder.";
             return;
         }
@@ -164,7 +164,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _session.ExcludedDirectories = _scanRootProvider.GetExcludedDirectories(normalizedRootPath);
         _inventory.OpenRoot();
         Tree.Load();
-        _plan.Recalculate();
+        _plan.Invalidate();
         _session.StatusText = $"Scan root loaded: {normalizedRootPath}";
     }
 
@@ -272,7 +272,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Tree.Rebuild();
         }
 
-        _plan.Recalculate();
+        _plan.Invalidate();
         _inventory.EnsureCurrent();
         _session.StatusText = $"Tree reloaded: {ScanRoot}";
     }
@@ -281,7 +281,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void OnPresetContentChanged()
     {
         Presets.UpdateDirtyState();
-        _plan.Recalculate();
+        _plan.Invalidate();
     }
 
     /// <summary>
@@ -302,9 +302,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             Tree.Rebuild();
         }
+        else
+        {
+            // The rules show at once; the outcome of the new plan follows when it is in.
+            Tree.RefreshRulePresentation();
+        }
 
-        // Also shows the new rules and the new plan in the tree.
-        _plan.Recalculate();
+        _plan.Invalidate();
     }
 
     private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)

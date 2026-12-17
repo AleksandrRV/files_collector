@@ -22,6 +22,8 @@ public static class SystemExclusions
         ".bzr"
     };
 
+    private static readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> VcsNamesBySpan = VcsNames.GetAlternateLookup<ReadOnlySpan<char>>();
+
     /// <summary>Names of the version-control metadata entries that are always excluded.</summary>
     public static IReadOnlyCollection<string> VcsMetadataNames => VcsNames;
 
@@ -40,6 +42,13 @@ public static class SystemExclusions
     {
         ArgumentNullException.ThrowIfNull(relativePath);
 
+        // Every name starts with ".": a path without a segment that starts with "." is
+        // rejected by one vectorized search.
+        if (!relativePath.StartsWith('.') && !relativePath.Contains("/.", StringComparison.Ordinal) && !relativePath.Contains("\\.", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
         var start = 0;
         for (var index = 0; index <= relativePath.Length; index++)
         {
@@ -48,7 +57,7 @@ public static class SystemExclusions
                 continue;
             }
 
-            if (index > start && VcsNames.Contains(relativePath[start..index]))
+            if (index > start && VcsNamesBySpan.Contains(relativePath.AsSpan(start, index - start)))
             {
                 return true;
             }

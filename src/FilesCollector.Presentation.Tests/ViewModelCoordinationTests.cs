@@ -22,6 +22,7 @@ public sealed class ViewModelCoordinationTests : IDisposable
         viewModel.Tree.SelectedNode = source;
 
         viewModel.Tree.ApplyMode(CollectionMode.Excluded);
+        host.WaitForPlan();
 
         viewModel.Tree.RuleCount.Should().Be(1);
         viewModel.Plan.ExcludedCount.Should().Be(1);
@@ -30,6 +31,7 @@ public sealed class ViewModelCoordinationTests : IDisposable
         viewModel.Tree.ResetLocalRuleCommand.CanExecute(null).Should().BeTrue();
 
         viewModel.Tree.ResetLocalRuleCommand.Execute(null);
+        host.WaitForPlan();
 
         viewModel.Tree.RuleCount.Should().Be(0);
         viewModel.Plan.FullCount.Should().Be(1);
@@ -54,6 +56,7 @@ public sealed class ViewModelCoordinationTests : IDisposable
         var viewModel = host.ViewModel;
 
         viewModel.Presets.SelectedId = preset.Id;
+        host.WaitForPlan();
 
         viewModel.Presets.ActiveName.Should().Be("Review");
         viewModel.Filters.IncludeHidden.Should().BeTrue();
@@ -73,9 +76,12 @@ public sealed class ViewModelCoordinationTests : IDisposable
         var viewModel = host.ViewModel;
         viewModel.Formats.DefaultMode = CollectionMode.Excluded;
         viewModel.Filters.IncludeHidden = true;
+        host.WaitForPlan();
         viewModel.Presets.IsDirty.Should().BeTrue();
+        viewModel.Plan.FullCount.Should().Be(0);
 
         viewModel.Presets.DiscardCommand.Execute(null);
+        host.WaitForPlan();
 
         viewModel.Formats.DefaultMode.Should().Be(CollectionMode.Full);
         viewModel.Filters.IncludeHidden.Should().BeFalse();
@@ -109,6 +115,7 @@ public sealed class ViewModelCoordinationTests : IDisposable
         host.FilePicker.FileToOpen = gitIgnorePath;
 
         viewModel.Filters.SelectGitIgnoreCommand.Execute(null);
+        host.WaitForPlan();
 
         viewModel.Filters.GitIgnoreStatus.Should().StartWith("1 rule(s) applied");
         viewModel.Tree.RootNodes.Single().Children.Should().NotContain(node => node.DisplayName == "src");
@@ -116,6 +123,7 @@ public sealed class ViewModelCoordinationTests : IDisposable
         viewModel.Presets.IsDirty.Should().BeTrue();
 
         viewModel.Filters.ClearGitIgnoreCommand.Execute(null);
+        host.WaitForPlan();
 
         viewModel.Tree.RootNodes.Single().Children.Should().Contain(node => node.DisplayName == "src");
         viewModel.Plan.FullCount.Should().Be(1);

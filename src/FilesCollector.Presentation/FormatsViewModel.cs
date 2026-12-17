@@ -82,38 +82,72 @@ public sealed partial class FormatsViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Brings the rows in line with the plan in place: rows are updated, inserted and
+    /// removed, never all replaced, so a click in the table is not lost to a rebuilt grid.
+    /// </summary>
     private void LoadItems(IReadOnlyDictionary<string, int> extensionCounts)
     {
         var preset = _session.ActivePreset;
-        _isLoading = true;
-        try
+        var rules = new Dictionary<string, ExtensionRule>(StringComparer.OrdinalIgnoreCase);
+        foreach (var rule in preset.ExtensionRules)
         {
-            foreach (var item in Items)
+            // The last rule for an extension wins.
+            rules[rule.Extension] = rule;
+        }
+
+        var extensions = extensionCounts.Keys
+            .Concat(rules.Keys)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(extension => extension, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var wanted = new HashSet<string>(extensions, StringComparer.OrdinalIgnoreCase);
+        for (var index = Items.Count - 1; index >= 0; index--)
+        {
+            if (!wanted.Contains(Items[index].Extension))
             {
-                item.Changed -= OnItemChanged;
+                Items[index].Changed -= OnItemChanged;
+                Items.RemoveAt(index);
+            }
+        }
+
+        for (var index = 0; index < extensions.Length; index++)
+        {
+            var extension = extensions[index];
+            var rule = rules.GetValueOrDefault(extension);
+            var count = extensionCounts.GetValueOrDefault(extension);
+            var enabled = rule?.Enabled ?? preset.ScanOptions.IncludeAllExtensions;
+            var mode = rule?.Mode ?? preset.GlobalMode;
+            var existingIndex = IndexOf(extension, index);
+            if (existingIndex < 0)
+            {
+                var item = new ExtensionRuleItem(extension, count, enabled, mode);
+                item.Changed += OnItemChanged;
+                Items.Insert(index, item);
+                continue;
             }
 
-            Items.Clear();
-            var extensions = extensionCounts.Keys
-                .Concat(preset.ExtensionRules.Select(rule => rule.Extension))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(extension => extension, StringComparer.OrdinalIgnoreCase);
-            foreach (var extension in extensions)
+            if (existingIndex != index)
             {
-                var rule = preset.ExtensionRules.LastOrDefault(item => string.Equals(item.Extension, extension, StringComparison.OrdinalIgnoreCase));
-                var item = new ExtensionRuleItem(
-                    extension,
-                    extensionCounts.GetValueOrDefault(extension),
-                    rule?.Enabled ?? preset.ScanOptions.IncludeAllExtensions,
-                    rule?.Mode ?? preset.GlobalMode);
-                item.Changed += OnItemChanged;
-                Items.Add(item);
+                Items.Move(existingIndex, index);
+            }
+
+            Items[index].Update(count, enabled, mode);
+        }
+    }
+
+    /// <summary>Position of the row for <paramref name="extension"/> at or after <paramref name="start"/>, or -1.</summary>
+    private int IndexOf(string extension, int start)
+    {
+        for (var index = start; index < Items.Count; index++)
+        {
+            if (string.Equals(Items[index].Extension, extension, StringComparison.OrdinalIgnoreCase))
+            {
+                return index;
             }
         }
-        finally
-        {
-            _isLoading = false;
-        }
+
+        return -1;
     }
 
     private void OnItemChanged(object? sender, EventArgs e)

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core.Ignore;
@@ -15,8 +16,16 @@ namespace FilesCollector.Presentation;
 /// size limit, patterns, .gitignore, encoding, output options). Edits go to the working
 /// copy of the active preset.
 /// </summary>
-public sealed partial class FiltersViewModel : ObservableObject, IDisposable
+/// <remarks>
+/// The numeric fields are checked against the ranges a preset file accepts. A value out of
+/// range is shown as an error (<see cref="System.ComponentModel.INotifyDataErrorInfo"/>) and
+/// not applied: the preset keeps its last valid value.
+/// </remarks>
+public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
 {
+    public const int MaxFileSizeKiBLimit = (int)PresetImportValidator.MaxFileSizeKiB;
+    public const int InventoryRefreshMinutesLimit = PresetImportValidator.MaxInventoryRefreshMinutes;
+
     private static readonly TimeSpan PatternEditDelay = TimeSpan.FromMilliseconds(600);
 
     private static readonly FileTypeFilter[] GitIgnoreFileFilters =
@@ -69,6 +78,7 @@ public sealed partial class FiltersViewModel : ObservableObject, IDisposable
     private string excludePatternsText = string.Empty;
 
     [ObservableProperty]
+    [Range(1, MaxFileSizeKiBLimit, ErrorMessage = "Enter a whole number from 1 to 2097151 (KiB).")]
     private int maxFileSizeKiB = 5120;
 
     [ObservableProperty]
@@ -81,6 +91,7 @@ public sealed partial class FiltersViewModel : ObservableObject, IDisposable
     private bool includeFileMetadataBlocks = true;
 
     [ObservableProperty]
+    [Range(0, InventoryRefreshMinutesLimit, ErrorMessage = "Enter a whole number from 0 to 1440 (minutes).")]
     private int inventoryRefreshMinutes;
 
     /// <summary>Code page for text files that are not UTF-8 or UTF-16 (0 = the Windows ANSI code page).</summary>
@@ -119,6 +130,9 @@ public sealed partial class FiltersViewModel : ObservableObject, IDisposable
                 : LegacyTextEncodings.SystemDefault;
             IncludePatternsText = string.Join(Environment.NewLine, options.IncludePatterns);
             ExcludePatternsText = string.Join(Environment.NewLine, options.ExcludePatterns);
+            // A stored value is valid (or was clamped on import); an error left from editing
+            // the previous preset goes away.
+            ClearErrors();
         }
         finally
         {
@@ -225,7 +239,13 @@ public sealed partial class FiltersViewModel : ObservableObject, IDisposable
 
     partial void OnIncludeSystemChanged(bool value) => ApplyChanges();
 
-    partial void OnMaxFileSizeKiBChanged(int value) => ApplyChanges();
+    partial void OnMaxFileSizeKiBChanged(int value)
+    {
+        if (IsValid(value, nameof(MaxFileSizeKiB)))
+        {
+            ApplyChanges();
+        }
+    }
 
     partial void OnBinaryFileModeChanged(CollectionMode value) => ApplyChanges();
 
@@ -255,8 +275,19 @@ public sealed partial class FiltersViewModel : ObservableObject, IDisposable
 
     partial void OnInventoryRefreshMinutesChanged(int value)
     {
-        ApplyChanges();
-        InventoryRefreshMinutesChanged?.Invoke(this, value);
+        // While a preset loads the stored value is passed on as it is, as before.
+        if (_isLoading || IsValid(value, nameof(InventoryRefreshMinutes)))
+        {
+            ApplyChanges();
+            InventoryRefreshMinutesChanged?.Invoke(this, value);
+        }
+    }
+
+    /// <summary>Checks the range of a numeric field; an error is shown next to the field.</summary>
+    private bool IsValid(int value, string propertyName)
+    {
+        ValidateProperty(value, propertyName);
+        return !GetErrors(propertyName).Any();
     }
 
     partial void OnGitIgnorePathChanged(string value)
@@ -297,11 +328,19 @@ public sealed partial class FiltersViewModel : ObservableObject, IDisposable
         options.IncludeHidden = IncludeHidden;
         options.IncludeSystem = IncludeSystem;
         options.FollowReparsePoints = FollowReparsePoints;
-        options.MaxFileSizeBytes = Math.Max(1, MaxFileSizeKiB) * 1024L;
+        if (!GetErrors(nameof(MaxFileSizeKiB)).Any())
+        {
+            options.MaxFileSizeBytes = MaxFileSizeKiB * 1024L;
+        }
+
         options.BinaryFileMode = BinaryFileMode;
         options.RedactRootPath = RedactRootPath;
         options.IncludeFileMetadataBlocks = IncludeFileMetadataBlocks;
-        options.InventoryRefreshMinutes = Math.Max(0, InventoryRefreshMinutes);
+        if (!GetErrors(nameof(InventoryRefreshMinutes)).Any())
+        {
+            options.InventoryRefreshMinutes = InventoryRefreshMinutes;
+        }
+
         options.GitIgnorePath = GitIgnorePath.Trim();
         options.LegacyTextCodePage = LegacyTextEncodings.IsSupported(LegacyTextCodePage) ? LegacyTextCodePage : LegacyTextEncodings.SystemDefault;
         options.IncludePatterns = ParsePatterns(IncludePatternsText);

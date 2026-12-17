@@ -21,12 +21,14 @@ public sealed class GitIgnoreFilter
     private readonly IReadOnlyList<GitIgnorePattern> _patterns;
     private readonly string _baseRelativePath;
     private readonly ConcurrentDictionary<string, bool> _directoryDecisions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, bool>.AlternateLookup<ReadOnlySpan<char>> _directoryDecisionsBySpan;
 
     private GitIgnoreFilter(string filePath, string baseRelativePath, IReadOnlyList<GitIgnorePattern> patterns)
     {
         FilePath = filePath;
         _baseRelativePath = baseRelativePath;
         _patterns = patterns;
+        _directoryDecisionsBySpan = _directoryDecisions.GetAlternateLookup<ReadOnlySpan<char>>();
     }
 
     /// <summary>Absolute path of the .gitignore file the rules were read from.</summary>
@@ -106,8 +108,7 @@ public sealed class GitIgnoreFilter
         var separatorIndex = candidatePath.IndexOf('/');
         while (separatorIndex >= 0)
         {
-            var directoryPath = candidatePath[..separatorIndex];
-            if (IsDirectoryIgnored(directoryPath))
+            if (IsDirectoryIgnored(candidatePath.AsSpan(0, separatorIndex)))
             {
                 return true;
             }
@@ -118,38 +119,83 @@ public sealed class GitIgnoreFilter
         return isDirectory ? IsDirectoryIgnored(candidatePath) : Evaluate(candidatePath, isDirectory: false);
     }
 
+    /// <summary>
+    /// Same as <see cref="IsIgnored"/> for an entry whose parent folder is known not to be
+    /// ignored (<c>IsIgnored(parent, isDirectory: true)</c> returned <c>false</c>): the walk
+    /// over the ancestors is skipped. Callers that visit files folder by folder check each
+    /// folder once and then every file in it with this method.
+    /// </summary>
+    public bool IsIgnoredInVisibleFolder(string relativePath, bool isDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(relativePath);
+
+        var normalizedPath = RuleSet.NormalizeRelativePath(relativePath);
+        if (normalizedPath.Length == 0)
+        {
+            return false;
+        }
+
+        var nameStart = normalizedPath.LastIndexOf('/') + 1;
+        if (normalizedPath.AsSpan(nameStart).Equals(GitMetadataName, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (_patterns.Count == 0 || !TryGetPathRelativeToBase(normalizedPath, out var candidatePath))
+        {
+            return false;
+        }
+
+        return isDirectory ? IsDirectoryIgnored(candidatePath) : Evaluate(candidatePath, isDirectory: false);
+    }
+
     private static bool ContainsGitMetadataSegment(string normalizedPath)
     {
-        foreach (var segment in normalizedPath.Split('/'))
+        var remaining = normalizedPath.AsSpan();
+        while (true)
         {
-            if (string.Equals(segment, GitMetadataName, StringComparison.OrdinalIgnoreCase))
+            var separatorIndex = remaining.IndexOf('/');
+            var segment = separatorIndex < 0 ? remaining : remaining[..separatorIndex];
+            if (segment.Equals(GitMetadataName, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
+            }
+
+            if (separatorIndex < 0)
+            {
+                return false;
+            }
+
+            remaining = remaining[(separatorIndex + 1)..];
+        }
+    }
+
+    private bool IsDirectoryIgnored(ReadOnlySpan<char> directoryPath)
+    {
+        // Directory decisions are cached because every file lookup re-evaluates all of
+        // its ancestors; the lookup itself allocates nothing.
+        if (_directoryDecisionsBySpan.TryGetValue(directoryPath, out var isIgnored))
+        {
+            return isIgnored;
+        }
+
+        var path = directoryPath.ToString();
+        return _directoryDecisions.GetOrAdd(path, Evaluate(path, isDirectory: true));
+    }
+
+    /// <summary>The last matching pattern decides, so the patterns are tried from the last one.</summary>
+    private bool Evaluate(string candidatePath, bool isDirectory)
+    {
+        for (var index = _patterns.Count - 1; index >= 0; index--)
+        {
+            var pattern = _patterns[index];
+            if (pattern.IsMatch(candidatePath, isDirectory))
+            {
+                return !pattern.IsNegated;
             }
         }
 
         return false;
-    }
-
-    private bool IsDirectoryIgnored(string directoryPath)
-    {
-        // Directory decisions are cached because every file lookup re-evaluates all of
-        // its ancestors.
-        return _directoryDecisions.GetOrAdd(directoryPath, path => Evaluate(path, isDirectory: true));
-    }
-
-    private bool Evaluate(string candidatePath, bool isDirectory)
-    {
-        var isIgnored = false;
-        foreach (var pattern in _patterns)
-        {
-            if (pattern.IsMatch(candidatePath, isDirectory))
-            {
-                isIgnored = !pattern.IsNegated;
-            }
-        }
-
-        return isIgnored;
     }
 
     private bool TryGetPathRelativeToBase(string normalizedPath, out string candidatePath)
@@ -160,7 +206,9 @@ public sealed class GitIgnoreFilter
             return true;
         }
 
-        if (normalizedPath.StartsWith(_baseRelativePath + "/", StringComparison.OrdinalIgnoreCase))
+        if (normalizedPath.Length > _baseRelativePath.Length &&
+            normalizedPath[_baseRelativePath.Length] == '/' &&
+            normalizedPath.StartsWith(_baseRelativePath, StringComparison.OrdinalIgnoreCase))
         {
             candidatePath = normalizedPath[(_baseRelativePath.Length + 1)..];
             return true;

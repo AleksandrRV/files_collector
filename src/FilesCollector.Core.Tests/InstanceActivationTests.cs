@@ -285,41 +285,74 @@ public sealed class InstanceActivationTests
 
     private static async Task SendRawAsync(string pipeName, string text)
     {
-        var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
-        await using (client)
+        // On Unix, where a pipe is a socket, a connection made while the server replaces its
+        // listening socket between two conversations is reset before the greeting; Windows
+        // pipes queue it. Such a connection is made again.
+        for (var attempt = 1; ; attempt++)
         {
-            await client.ConnectAsync((int)GenerousTimeout.TotalMilliseconds);
-            using var reader = new StreamReader(client, Encoding.ASCII, leaveOpen: true);
-            (await reader.ReadLineAsync()).Should().StartWith("FILES-COLLECTOR-ACTIVATION 1 ");
-            if (text.Length == 0)
+            var client = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            try
             {
-                // Hang up without a command.
+                await client.ConnectAsync((int)GenerousTimeout.TotalMilliseconds);
+                using var reader = new StreamReader(client, Encoding.ASCII, leaveOpen: true);
+                string? greeting;
+                try
+                {
+                    greeting = await reader.ReadLineAsync();
+                }
+                catch (Exception exception) when (IsConnectionClosed(exception) && attempt < 3)
+                {
+                    continue;
+                }
+
+                greeting.Should().StartWith("FILES-COLLECTOR-ACTIVATION 1 ");
+                await SendCommandAsync(client, text);
                 return;
             }
-
-            try
+            finally
             {
-                await client.WriteAsync(Encoding.ASCII.GetBytes(text));
-                await client.FlushAsync();
-            }
-            catch (Exception exception) when (IsConnectionClosed(exception))
-            {
-                // The server may close the pipe before the whole oversized message is written.
-            }
-
-            // Wait until the server closes the conversation.
-            using var timeout = new CancellationTokenSource(GenerousTimeout);
-            var buffer = new byte[16];
-            try
-            {
-                while (await client.ReadAsync(buffer, timeout.Token) > 0)
+                try
                 {
+                    await client.DisposeAsync();
+                }
+                catch (Exception exception) when (IsConnectionClosed(exception))
+                {
+                    // Closing a socket the server has reset reports the reset again.
                 }
             }
-            catch (Exception exception) when (IsConnectionClosed(exception))
+        }
+    }
+
+    private static async Task SendCommandAsync(NamedPipeClientStream client, string text)
+    {
+        if (text.Length == 0)
+        {
+            // Hang up without a command.
+            return;
+        }
+
+        try
+        {
+            await client.WriteAsync(Encoding.ASCII.GetBytes(text));
+            await client.FlushAsync();
+        }
+        catch (Exception exception) when (IsConnectionClosed(exception))
+        {
+            // The server may close the pipe before the whole oversized message is written.
+        }
+
+        // Wait until the server closes the conversation.
+        using var timeout = new CancellationTokenSource(GenerousTimeout);
+        var buffer = new byte[16];
+        try
+        {
+            while (await client.ReadAsync(buffer, timeout.Token) > 0)
             {
-                // A close with unread data arrives as a reset instead of the end of the stream.
             }
+        }
+        catch (Exception exception) when (IsConnectionClosed(exception))
+        {
+            // A close with unread data arrives as a reset instead of the end of the stream.
         }
     }
 

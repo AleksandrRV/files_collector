@@ -27,8 +27,18 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
         _plan = plan;
         _prefixPresets = prefixPresets;
         _plan.PlanChanged += (_, _) => OnPlanChanged();
+        _plan.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(PlanService.IsCalculating))
+            {
+                OnPropertyChanged(nameof(IsRecalculating));
+            }
+        };
         _prefixPresets.StateChanged += (_, _) => UpdatePreview();
     }
+
+    /// <summary>True while the plan is being calculated after a change ("Recalculating..." is shown).</summary>
+    public bool IsRecalculating => _plan.IsCalculating;
 
     [ObservableProperty]
     private string summary = "Plan not calculated.";
@@ -118,7 +128,7 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
     [RelayCommand]
     private void Refresh()
     {
-        _plan.Recalculate();
+        _plan.Invalidate();
     }
 
     private void OnPlanChanged()

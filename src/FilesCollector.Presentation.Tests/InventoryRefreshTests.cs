@@ -33,6 +33,7 @@ public sealed class InventoryRefreshTests : IDisposable
 
         gate.Set();
         host.RunPostedCallbacksUntil(() => !viewModel.Inventory.IsLoadingCache);
+        host.WaitForPlan();
 
         viewModel.Plan.FullCount.Should().Be(1);
         viewModel.Export.GenerateReportCommand.CanExecute(null).Should().BeTrue();
