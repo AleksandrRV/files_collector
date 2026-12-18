@@ -433,6 +433,25 @@
               </DataGrid>
             </DockPanel>
           </TabItem>
+          <TabItem Header="Settings">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="10">
+                <TextBlock Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="12"
+                           Text="These settings apply to every preset and are saved at once."
+                           TextWrapping="Wrap" />
+                <CheckBox Margin="0,10,0,0"
+                          Content="Create manifest.json next to each report"
+                          IsChecked="{Binding Settings.CreateManifest}"
+                          ToolTip="The manifest lists every file of the plan with its mode, size, status and SHA-256, and the SHA-256 of the report. Most users need only the report." />
+                <TextBlock Margin="22,2,0,0"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="Off: only the .md report is written to the outputs folder. On: a .manifest.json with checksums is written next to it."
+                           TextWrapping="Wrap" />
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
         </TabControl>
       </Grid>
 

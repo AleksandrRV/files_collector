@@ -1,11 +1,26 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FilesCollector.Core;
 using FilesCollector.Core.Settings;
 
 namespace FilesCollector.Infrastructure.Settings;
 
-public sealed class JsonAppSessionStore : IAppSessionStore
+/// <summary>
+/// <c>settings.json</c> in the local data folder: the session (the last preset) and the
+/// application-wide settings.
+/// </summary>
+/// <remarks>
+/// Each change reads the file, changes its own values and writes everything back, so the
+/// session and the settings never overwrite each other, and values written by a newer
+/// version of the application survive a run of an older one. A file that cannot be read
+/// counts as empty. The file is replaced atomically (written under a temporary name first).
+/// </remarks>
+public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
 {
+    private const string LastPresetIdKey = "LastPresetId";
+    private const string CreateManifestKey = "CreateManifest";
+    private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
+
     private readonly IAppPaths _appPaths;
     private readonly object _syncRoot = new();
 
@@ -18,23 +33,9 @@ public sealed class JsonAppSessionStore : IAppSessionStore
     {
         lock (_syncRoot)
         {
-            try
-            {
-                if (!File.Exists(GetPath()))
-                {
-                    return null;
-                }
-
-                return JsonSerializer.Deserialize<SessionData>(File.ReadAllText(GetPath()))?.LastPresetId;
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
-            catch (IOException)
-            {
-                return null;
-            }
+            return Read()?[LastPresetIdKey] is JsonValue value && value.TryGetValue<string>(out var text) && Guid.TryParse(text, out var id)
+                ? id
+                : null;
         }
     }
 
@@ -44,18 +45,36 @@ public sealed class JsonAppSessionStore : IAppSessionStore
         {
             try
             {
-                Directory.CreateDirectory(_appPaths.LocalDataDirectory);
-                var path = GetPath();
-                var temporaryPath = path + ".tmp";
-                File.WriteAllText(temporaryPath, JsonSerializer.Serialize(new SessionData { LastPresetId = presetId }), new UTF8Encoding(false));
-                File.Move(temporaryPath, path, true);
+                Update(root => root[LastPresetIdKey] = presetId.ToString("D"));
             }
             catch (IOException)
             {
+                // The last preset is a convenience; failing to remember it is not an error.
             }
             catch (UnauthorizedAccessException)
             {
             }
+        }
+    }
+
+    public AppSettings LoadSettings()
+    {
+        lock (_syncRoot)
+        {
+            var root = Read();
+            return new AppSettings
+            {
+                CreateManifest = root?[CreateManifestKey] is JsonValue value && value.TryGetValue<bool>(out var createManifest) && createManifest
+            };
+        }
+    }
+
+    public void SaveSettings(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        lock (_syncRoot)
+        {
+            Update(root => root[CreateManifestKey] = settings.CreateManifest);
         }
     }
 
@@ -64,8 +83,36 @@ public sealed class JsonAppSessionStore : IAppSessionStore
         return Path.Combine(_appPaths.LocalDataDirectory, "settings.json");
     }
 
-    private sealed class SessionData
+    /// <summary>The settings file as an object; null when it is missing or cannot be read.</summary>
+    private JsonObject? Read()
     {
-        public Guid? LastPresetId { get; set; }
+        try
+        {
+            var path = GetPath();
+            return File.Exists(path) ? JsonNode.Parse(File.ReadAllText(path)) as JsonObject : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private void Update(Action<JsonObject> change)
+    {
+        var root = Read() ?? [];
+        change(root);
+        Directory.CreateDirectory(_appPaths.LocalDataDirectory);
+        var path = GetPath();
+        var temporaryPath = path + ".tmp";
+        File.WriteAllText(temporaryPath, root.ToJsonString(WriteOptions), new UTF8Encoding(false));
+        File.Move(temporaryPath, path, true);
     }
 }

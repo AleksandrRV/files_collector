@@ -1,4 +1,3 @@
-using FilesCollector.Core;
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Reporting;
 using FilesCollector.Core.Rules;
@@ -36,11 +35,11 @@ public sealed class MarkdownReportWriterTests : IDisposable
             Array.Empty<ISignatureExtractor>());
 
         var result = writer.Write(new ReportGenerationRequest(sourceDirectory, "Backend review", "Code review", "Review public APIs.", false, true, plan), null, CancellationToken.None);
-        var report = File.ReadAllText(result.ReportPath);
+        var report = File.ReadAllText(result.ReportPath!);
 
         File.Exists(result.ReportPath).Should().BeTrue();
-        File.Exists(result.ManifestPath).Should().BeTrue();
         Path.GetFileName(result.ReportPath).Should().Be("2026.08.24_09.30.05_Backend_review.md");
+        result.ReportFileName.Should().Be("2026.08.24_09.30.05_Backend_review.md");
         report.Should().Contain("Review public APIs.");
         report.Should().Contain("### FILE 1 — `Program.cs`");
         report.Should().Contain("public class Program");

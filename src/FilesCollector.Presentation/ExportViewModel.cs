@@ -15,6 +15,8 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
     private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(6);
 
     private readonly IReportWriter _reportWriter;
+    private readonly IReportTargetFactory _reportTargets;
+    private readonly SettingsViewModel _settings;
     private readonly IAppPaths _appPaths;
     private readonly SessionState _session;
     private readonly PlanService _plan;
@@ -27,6 +29,8 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
 
     public ExportViewModel(
         IReportWriter reportWriter,
+        IReportTargetFactory reportTargets,
+        SettingsViewModel settings,
         IAppPaths appPaths,
         SessionState session,
         PlanService plan,
@@ -37,6 +41,8 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
         ILogger<ExportViewModel> logger)
     {
         _reportWriter = reportWriter;
+        _reportTargets = reportTargets;
+        _settings = settings;
         _appPaths = appPaths;
         _session = session;
         _plan = plan;
@@ -130,15 +136,23 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
             plan,
             preset.ScanOptions.MaxFileSizeBytes,
             preset.ScanOptions.FollowReparsePoints,
-            preset.ScanOptions.LegacyTextCodePage);
+            preset.ScanOptions.LegacyTextCodePage,
+            _settings.Current.CreateManifest);
 
         try
         {
-            var result = await Task.Run(() => _reportWriter.Write(request, progress, cancellationToken), cancellationToken);
+            var result = await Task.Run(
+                () =>
+                {
+                    using var target = _reportTargets.CreateOutputsFileTarget();
+                    return _reportWriter.Write(request, target, progress, cancellationToken);
+                },
+                cancellationToken);
             LastOutputPath = result.ReportPath;
-            GenerationStatus = $"Report created: {Path.GetFileName(result.ReportPath)}";
+            var created = result.ManifestPath is null ? result.ReportFileName : $"{result.ReportFileName} (with manifest)";
+            GenerationStatus = $"Report created: {created}";
             _history.Load();
-            ShowToast($"Report created: {Path.GetFileName(result.ReportPath)}");
+            ShowToast($"Report created: {created}");
         }
         catch (OperationCanceledException)
         {

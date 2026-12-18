@@ -11,6 +11,11 @@ namespace FilesCollector.Core.Reporting;
 /// When false, a file that has become a link since the inventory was built is listed, not read.
 /// </param>
 /// <param name="LegacyTextCodePage">Code page for text that is not UTF-8 or UTF-16 (see <see cref="LegacyTextEncodings"/>).</param>
+/// <param name="CreateManifest">
+/// Whether <c>manifest.json</c> is written next to the report (a global setting, off by
+/// default). The SHA-256 of the report is calculated only for the manifest; the SHA-256 of
+/// each file only for the manifest or the per-file metadata blocks.
+/// </param>
 public sealed record ReportGenerationRequest(
     string RootPath,
     string PresetName,
@@ -21,4 +26,5 @@ public sealed record ReportGenerationRequest(
     CollectionPlan Plan,
     long MaxFileSizeBytes = long.MaxValue,
     bool FollowReparsePoints = false,
-    int LegacyTextCodePage = LegacyTextEncodings.SystemDefault);
+    int LegacyTextCodePage = LegacyTextEncodings.SystemDefault,
+    bool CreateManifest = false);

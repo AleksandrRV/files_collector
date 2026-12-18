@@ -7,6 +7,11 @@ using Microsoft.Extensions.Logging;
 namespace FilesCollector.Presentation;
 
 /// <summary>The "History" tab: reports in the outputs folder, newest first.</summary>
+/// <remarks>
+/// A report is a <c>.md</c> file; its <c>.manifest.json</c>, written only when the setting
+/// is on, is shown as a mark of the report, never as an entry of its own. A manifest whose
+/// report has been deleted is ignored.
+/// </remarks>
 public sealed partial class HistoryViewModel
 {
     private readonly IAppPaths _appPaths;
@@ -36,10 +41,13 @@ public sealed partial class HistoryViewModel
                          .OrderByDescending(File.GetLastWriteTime))
             {
                 var info = new FileInfo(path);
+                var manifestPath = Path.ChangeExtension(path, ".manifest.json");
+                var hasManifest = File.Exists(manifestPath);
                 Items.Add(new ReportHistoryItem(
                     path,
                     Path.GetFileNameWithoutExtension(path),
-                    $"{info.LastWriteTime:yyyy-MM-dd HH:mm} | {DisplayFormat.Size(info.Length)}"));
+                    $"{info.LastWriteTime:yyyy-MM-dd HH:mm} | {DisplayFormat.Size(info.Length)}{(hasManifest ? " | manifest" : string.Empty)}",
+                    hasManifest ? manifestPath : null));
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

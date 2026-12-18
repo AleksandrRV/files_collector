@@ -7,6 +7,7 @@ using FilesCollector.Core.Presets;
 using FilesCollector.Core.Reporting;
 using FilesCollector.Core.Settings;
 using FilesCollector.Infrastructure;
+using FilesCollector.Infrastructure.Reporting.Targets;
 using FilesCollector.Presentation.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -26,7 +27,9 @@ public sealed record PresentationDependencies(
     IFileContentProbe ContentProbe,
     UiServices Ui,
     IDialogService PrefixDialogs,
-    ICollectionPlanner? Planner = null);
+    ICollectionPlanner? Planner = null,
+    IAppSettingsStore? AppSettingsStore = null,
+    IReportTargetFactory? ReportTargets = null);
 
 /// <summary>
 /// Puts the view models together the way the application does
@@ -50,6 +53,11 @@ public static class TestComposition
         services.AddSingleton(dependencies.ReportWriter);
         services.AddSingleton(dependencies.PresetRepository);
         services.AddSingleton(dependencies.AppSessionStore);
+        // The application keeps the session and the settings in one store (settings.json).
+        services.AddSingleton(dependencies.AppSettingsStore
+            ?? dependencies.AppSessionStore as IAppSettingsStore
+            ?? throw new ArgumentException("No settings store: pass AppSettingsStore or a session store that also stores the settings.", nameof(dependencies)));
+        services.AddSingleton(dependencies.ReportTargets ?? new ReportTargetFactory(dependencies.AppPaths));
         services.AddSingleton(dependencies.PrefixPresetRepository);
         services.AddSingleton(dependencies.ContentProbe);
         services.AddSingleton(dependencies.Ui);

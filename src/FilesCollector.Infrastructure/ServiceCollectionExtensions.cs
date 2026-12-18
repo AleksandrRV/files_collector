@@ -12,6 +12,7 @@ using FilesCollector.Infrastructure.Settings;
 using FilesCollector.Infrastructure.Prefixes;
 using FilesCollector.Infrastructure.Presets;
 using FilesCollector.Infrastructure.Reporting;
+using FilesCollector.Infrastructure.Reporting.Targets;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FilesCollector.Infrastructure;
@@ -31,10 +32,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ICollectionPlanner>(provider => provider.GetRequiredService<CollectionPlanner>());
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IReportWriter, MarkdownReportWriter>();
+        services.AddSingleton<IReportTargetFactory, ReportTargetFactory>();
         services.AddSingleton<IFileContentProbe, SampledFileContentProbe>();
         services.AddSingleton<IPresetRepository, JsonPresetRepository>();
         services.AddSingleton<IPrefixPresetRepository, JsonPrefixPresetRepository>();
-        services.AddSingleton<IAppSessionStore, JsonAppSessionStore>();
+        // One store for the session and the settings: both live in settings.json.
+        services.AddSingleton<JsonAppSessionStore>();
+        services.AddSingleton<IAppSessionStore>(provider => provider.GetRequiredService<JsonAppSessionStore>());
+        services.AddSingleton<IAppSettingsStore>(provider => provider.GetRequiredService<JsonAppSessionStore>());
         return services;
     }
 }

@@ -1,4 +1,3 @@
-using FilesCollector.Core;
 using FilesCollector.Infrastructure;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;

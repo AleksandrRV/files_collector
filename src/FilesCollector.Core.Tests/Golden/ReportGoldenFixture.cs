@@ -1,5 +1,4 @@
 using System.Text;
-using FilesCollector.Core;
 using FilesCollector.Core.Inventory;
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Presets;
@@ -19,7 +18,7 @@ namespace FilesCollector.Core.Tests.Golden;
 /// correctly — Git metadata, a submodule ".git" file, a hidden folder, binary files with
 /// and without a known extension, a zlib stream, CRLF text, Windows-1251 and UTF-16 text,
 /// Markdown with backticks — and runs the production pipeline on it:
-/// inventory → plan → Markdown report + manifest.
+/// inventory → plan → Markdown report (+ manifest when asked).
 /// </summary>
 /// <remarks>
 /// Every input is deterministic (fixed bytes, fixed clock, redacted root), so the
@@ -62,7 +61,8 @@ public sealed class ReportGoldenFixture : IDisposable
 
     public ReportGenerationResult? Result { get; private set; }
 
-    public string Run()
+    /// <param name="createManifest">Whether the manifest is written too (the global setting).</param>
+    public string Run(bool createManifest = true)
     {
         var appPaths = new AppPaths(ApplicationExecutablePath, LocalDataPath);
         var fileSystem = new WindowsFileSystem();
@@ -91,16 +91,17 @@ public sealed class ReportGoldenFixture : IDisposable
             scanOptions.MaxFileSizeBytes,
             scanOptions.FollowReparsePoints,
             // Fixed, so the report is the same on every machine (the default follows the system).
-            LegacyTextCodePage: 1251);
+            LegacyTextCodePage: 1251,
+            CreateManifest: createManifest);
         Result = writer.Write(request, null, CancellationToken.None);
-        return File.ReadAllText(Result.ReportPath, Encoding.UTF8);
+        return File.ReadAllText(Result.ReportPath!, Encoding.UTF8);
     }
 
     public string ReadManifest()
     {
         return Result is null
             ? throw new InvalidOperationException("Run the fixture first.")
-            : File.ReadAllText(Result.ManifestPath, Encoding.UTF8);
+            : File.ReadAllText(Result.ManifestPath ?? throw new InvalidOperationException("The fixture ran without the manifest."), Encoding.UTF8);
     }
 
     public void Dispose()

@@ -1,4 +1,3 @@
-using FilesCollector.Core;
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Reporting;
 using FilesCollector.Core.Rules;
@@ -28,7 +27,7 @@ public sealed class ReportMetadataOptionTests : IDisposable
             Array.Empty<ISignatureExtractor>());
 
         var result = writer.Write(new ReportGenerationRequest(sourceDirectory, "Default", "No prefix", string.Empty, false, false, plan), null, CancellationToken.None);
-        var report = File.ReadAllText(result.ReportPath);
+        var report = File.ReadAllText(result.ReportPath!);
 
         report.Should().Contain("### FILE 1 — `Program.cs`");
         report.Should().NotContain("path: \"Program.cs\"");

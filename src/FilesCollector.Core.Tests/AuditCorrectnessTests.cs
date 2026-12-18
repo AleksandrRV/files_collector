@@ -124,7 +124,7 @@ public sealed class AuditCorrectnessTests : IDisposable
 
         var (report, manifest, result) = WriteReport(_testDirectory, plan);
 
-        File.Exists(result.ReportPath).Should().BeTrue();
+        File.Exists(result.ReportPath!).Should().BeTrue();
         report.Should().Contain("first readme");
         report.Should().NotContain("second readme");
         ManifestFile(manifest, "Readme.txt").GetProperty("Mode").GetString().Should().Be("Full");
@@ -336,9 +336,9 @@ public sealed class AuditCorrectnessTests : IDisposable
             new AppPaths(Path.Combine(outputRoot, "files-collector", "FilesCollector.exe"), outputRoot),
             new FixedClock(),
             Array.Empty<ISignatureExtractor>());
-        var request = new ReportGenerationRequest(root, "Audit", "None", string.Empty, false, true, plan, maxFileSizeBytes, followReparsePoints, legacyTextCodePage);
+        var request = new ReportGenerationRequest(root, "Audit", "None", string.Empty, false, true, plan, maxFileSizeBytes, followReparsePoints, legacyTextCodePage, CreateManifest: true);
         var result = writer.Write(request, null, CancellationToken.None);
-        return (File.ReadAllText(result.ReportPath), JsonDocument.Parse(File.ReadAllText(result.ManifestPath)), result);
+        return (File.ReadAllText(result.ReportPath!), JsonDocument.Parse(File.ReadAllText(result.ManifestPath!)), result);
     }
 
     private static JsonElement ManifestFile(JsonDocument manifest, string relativePath)

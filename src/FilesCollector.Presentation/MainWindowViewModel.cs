@@ -44,6 +44,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         PlanSummaryViewModel planSummary,
         HistoryViewModel history,
         ExportViewModel export,
+        SettingsViewModel settings,
         IAppPaths appPaths,
         IScanRootProvider scanRootProvider,
         UiServices ui)
@@ -63,6 +64,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Plan = planSummary;
         History = history;
         Export = export;
+        Settings = settings;
 
         _session.PropertyChanged += OnSessionPropertyChanged;
         _inventory.PropertyChanged += OnInventoryPropertyChanged;
@@ -98,6 +100,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public HistoryViewModel History { get; }
 
     public ExportViewModel Export { get; }
+
+    /// <summary>Application-wide settings (the "Settings" tab); not part of the preset.</summary>
+    public SettingsViewModel Settings { get; }
 
     /// <summary>The inventory status and progress (shown in the "Filters" tab).</summary>
     public InventoryService Inventory => _inventory;

@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using FilesCollector.Core.Prefixes;
 using FilesCollector.Core.Presets;
 using FluentAssertions;
 using Xunit;

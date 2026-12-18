@@ -24,6 +24,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<TreeViewModel>();
         services.AddSingleton<PlanSummaryViewModel>();
         services.AddSingleton<HistoryViewModel>();
+        services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<ExportViewModel>();
         services.AddSingleton<MainWindowViewModel>();
         return services;

@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentAssertions;
 using Xunit;
 
@@ -22,7 +24,7 @@ public sealed class ReportGoldenTests : IDisposable
     public void Report_matches_the_golden_file()
     {
         var actual = _fixture.Run();
-        var goldenPath = GetGoldenSourcePath();
+        var goldenPath = GetGoldenSourcePath("report.golden.md");
 
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
         {
@@ -33,6 +35,51 @@ public sealed class ReportGoldenTests : IDisposable
         // the report itself is asserted separately below.
         var expected = File.ReadAllText(goldenPath, Encoding.UTF8).Replace("\r\n", "\n");
         actual.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Manifest_matches_the_golden_file()
+    {
+        _fixture.Run();
+        var actual = Canonicalize(_fixture.ReadManifest());
+        var goldenPath = GetGoldenSourcePath("manifest.golden.json");
+
+        if (Environment.GetEnvironmentVariable(UpdateVariable) == "1")
+        {
+            File.WriteAllText(goldenPath, actual, new UTF8Encoding(false));
+        }
+
+        var expected = File.ReadAllText(goldenPath, Encoding.UTF8).Replace("\r\n", "\n");
+        actual.Should().Be(expected);
+    }
+
+    [Fact]
+    public void Manifest_uses_LF_and_indentation()
+    {
+        _fixture.Run();
+        var bytes = File.ReadAllBytes(_fixture.Result!.ManifestPath!);
+        var text = Encoding.UTF8.GetString(bytes);
+
+        bytes.Should().NotContain((byte)'\r');
+        bytes.Take(3).Should().NotEqual(new byte[] { 0xEF, 0xBB, 0xBF }, "the manifest is UTF-8 without BOM");
+        text.Should().StartWith("{\n  \"SchemaVersion\": 1,\n").And.EndWith("\n}\n");
+    }
+
+    [Fact]
+    public void The_manifest_setting_changes_nothing_in_the_report()
+    {
+        var withManifest = _fixture.Run(createManifest: true);
+        var outputs = Path.GetDirectoryName(_fixture.Result!.ReportPath)!;
+        foreach (var file in Directory.GetFiles(outputs))
+        {
+            File.Delete(file);
+        }
+
+        var withoutManifest = _fixture.Run(createManifest: false);
+
+        withoutManifest.Should().Be(withManifest);
+        _fixture.Result!.ManifestPath.Should().BeNull();
+        Directory.GetFiles(outputs).Select(Path.GetFileName).Should().Equal(_fixture.Result.ReportFileName);
     }
 
     [Fact]
@@ -96,17 +143,45 @@ public sealed class ReportGoldenTests : IDisposable
     private string RunAndGetReportPath()
     {
         _fixture.Run();
-        return _fixture.Result!.ReportPath;
+        return _fixture.Result!.ReportPath!;
     }
 
-    private static string GetGoldenSourcePath([CallerFilePath] string sourceFilePath = "")
+    /// <summary>
+    /// The hidden folder has another name on Windows (see
+    /// <see cref="ReportGoldenFixture.HiddenDirectoryName"/>), which also moves its entries in
+    /// the path order. The comparison uses one name and orders the entries by path.
+    /// </summary>
+    private static string Canonicalize(string manifestJson)
+    {
+        var manifest = JsonNode.Parse(manifestJson)!.AsObject();
+        foreach (var listName in new[] { "Files", "Diagnostics" })
+        {
+            var entries = manifest[listName]!.AsArray().Select(entry => entry!.DeepClone().AsObject()).ToList();
+            foreach (var entry in entries)
+            {
+                var path = (string)entry["RelativePath"]!;
+                if (path.StartsWith(ReportGoldenFixture.HiddenDirectoryName + "/", StringComparison.Ordinal))
+                {
+                    entry["RelativePath"] = "<hidden-folder>" + path[ReportGoldenFixture.HiddenDirectoryName.Length..];
+                }
+            }
+
+            manifest[listName] = new JsonArray(entries.OrderBy(entry => (string)entry["RelativePath"]!, StringComparer.Ordinal).Cast<JsonNode?>().ToArray());
+        }
+
+        // Readable escaping: the golden file is reviewed like code. The JSON values are compared
+        // exactly; the layout of the manifest itself is checked by Manifest_uses_LF_and_indentation.
+        return manifest.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }).Replace("\r\n", "\n", StringComparison.Ordinal) + "\n";
+    }
+
+    private static string GetGoldenSourcePath(string fileName, [CallerFilePath] string sourceFilePath = "")
     {
         // The golden file is read from the source tree (next to this file) so that an
         // update rewrites the tracked file; the copy in the output folder is a fallback
         // for runs where the sources are not available.
-        var sourcePath = Path.Combine(Path.GetDirectoryName(sourceFilePath) ?? string.Empty, "report.golden.md");
-        return File.Exists(sourcePath)
+        var sourcePath = Path.Combine(Path.GetDirectoryName(sourceFilePath) ?? string.Empty, fileName);
+        return File.Exists(sourcePath) || Environment.GetEnvironmentVariable(UpdateVariable) == "1"
             ? sourcePath
-            : Path.Combine(AppContext.BaseDirectory, "Golden", "report.golden.md");
+            : Path.Combine(AppContext.BaseDirectory, "Golden", fileName);
     }
 }

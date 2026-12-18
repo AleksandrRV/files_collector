@@ -1,0 +1,162 @@
+{
+  "SchemaVersion": 1,
+  "CreatedAt": "2026-09-25T18:00:00+07:00",
+  "Root": "<redacted>",
+  "PresetName": "Golden",
+  "PrefixPresetName": "Golden prefix",
+  "ReportFileName": "2026.09.25_18.00.00_Golden.md",
+  "ReportSha256": "15c25754c41718465e20903778e83748bf05a8897b5c3ceba64ee2ca6cf9d921",
+  "FullCount": 6,
+  "SignaturesCount": 1,
+  "ListedCount": 3,
+  "ExcludedCount": 2,
+  "Files": [
+    {
+      "RelativePath": "<hidden-folder>/token.txt",
+      "Mode": "Excluded",
+      "SizeBytes": 25,
+      "Status": "hidden_file",
+      "Encoding": null,
+      "Sha256": null,
+      "Extractor": null,
+      "Reason": "hidden_file"
+    },
+    {
+      "RelativePath": "README.md",
+      "Mode": "Full",
+      "SizeBytes": 36,
+      "Status": "read",
+      "Encoding": "utf-8",
+      "Sha256": "728b5b4addc39f958f27bb100a2985200778971ac57283a1475164ec9ccd2667",
+      "Extractor": null,
+      "Reason": null
+    },
+    {
+      "RelativePath": "assets/logo.png",
+      "Mode": "Listed",
+      "SizeBytes": 48,
+      "Status": "binary_extension",
+      "Encoding": null,
+      "Sha256": null,
+      "Extractor": null,
+      "Reason": "binary_extension"
+    },
+    {
+      "RelativePath": "config/settings.json",
+      "Mode": "Signatures",
+      "SizeBytes": 83,
+      "Status": "read",
+      "Encoding": "utf-8",
+      "Sha256": "235a8768724eb534d9948f3b69e06afb1226984d4148a8a86ce3a38e569ee192",
+      "Extractor": "json-structure-v1",
+      "Reason": null
+    },
+    {
+      "RelativePath": "data/blob.bin",
+      "Mode": "Listed",
+      "SizeBytes": 512,
+      "Status": "binary_file",
+      "Encoding": null,
+      "Sha256": null,
+      "Extractor": null,
+      "Reason": "binary_file"
+    },
+    {
+      "RelativePath": "data/loose-object",
+      "Mode": "Listed",
+      "SizeBytes": 180,
+      "Status": "binary_file",
+      "Encoding": null,
+      "Sha256": null,
+      "Extractor": null,
+      "Reason": "binary_file"
+    },
+    {
+      "RelativePath": "docs/legacy-1251.txt",
+      "Mode": "Full",
+      "SizeBytes": 51,
+      "Status": "read",
+      "Encoding": "windows-1251",
+      "Sha256": "b4b82df2e6cc00c0f23c100a3a2e82366dcf6e663fa6331e8f3557369aa57fbf",
+      "Extractor": null,
+      "Reason": null
+    },
+    {
+      "RelativePath": "docs/notes-utf16.txt",
+      "Mode": "Full",
+      "SizeBytes": 32,
+      "Status": "read",
+      "Encoding": "utf-16-le",
+      "Sha256": "705a017d17f8d29734b332158363105102f31f9df24df42e6af76f08669e649b",
+      "Extractor": null,
+      "Reason": null
+    },
+    {
+      "RelativePath": "empty.txt",
+      "Mode": "Full",
+      "SizeBytes": 0,
+      "Status": "read",
+      "Encoding": "utf-8",
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "Extractor": null,
+      "Reason": null
+    },
+    {
+      "RelativePath": "src/Program.cs",
+      "Mode": "Full",
+      "SizeBytes": 111,
+      "Status": "read",
+      "Encoding": "utf-8",
+      "Sha256": "ce605394ba8c2f0770f2b6fd54e2916d2a556c7977fcc5832213b5d5fbd3c9c7",
+      "Extractor": null,
+      "Reason": null
+    },
+    {
+      "RelativePath": "vendor/lib/.git",
+      "Mode": "Excluded",
+      "SizeBytes": 31,
+      "Status": "vcs_metadata",
+      "Encoding": null,
+      "Sha256": null,
+      "Extractor": null,
+      "Reason": "vcs_metadata"
+    },
+    {
+      "RelativePath": "vendor/lib/lib.txt",
+      "Mode": "Full",
+      "SizeBytes": 8,
+      "Status": "read",
+      "Encoding": "utf-8",
+      "Sha256": "b5e0dfe3c2b269568c488e74fdc56495a5729538ebc6ef36488c85a7d7a1730e",
+      "Extractor": null,
+      "Reason": null
+    }
+  ],
+  "Diagnostics": [
+    {
+      "Code": "hidden_file",
+      "RelativePath": "<hidden-folder>/token.txt",
+      "Message": "The file is hidden and hidden files are disabled."
+    },
+    {
+      "Code": "binary_extension",
+      "RelativePath": "assets/logo.png",
+      "Message": "The file extension is a known binary format."
+    },
+    {
+      "Code": "binary_file",
+      "RelativePath": "data/blob.bin",
+      "Message": "The file contains binary data."
+    },
+    {
+      "Code": "binary_file",
+      "RelativePath": "data/loose-object",
+      "Message": "The file contains binary data."
+    },
+    {
+      "Code": "vcs_metadata",
+      "RelativePath": "vendor/lib/.git",
+      "Message": "Version-control metadata (.git, .svn, .hg, .bzr) is always excluded."
+    }
+  ]
+}
