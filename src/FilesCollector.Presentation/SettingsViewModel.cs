@@ -23,6 +23,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _logger = logger;
         _settings = store.LoadSettings();
         createManifest = _settings.CreateManifest;
+        saveFileWhenCopying = _settings.SaveFileWhenCopying;
     }
 
     /// <summary>
@@ -32,12 +33,21 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool createManifest;
 
+    /// <summary>Whether "Copy to clipboard" also saves the report to the outputs folder. Off by default.</summary>
+    [ObservableProperty]
+    private bool saveFileWhenCopying;
+
     /// <summary>The settings as they apply now, saved or not.</summary>
     public AppSettings Current => _settings;
 
     partial void OnCreateManifestChanged(bool value)
     {
         Save(_settings with { CreateManifest = value });
+    }
+
+    partial void OnSaveFileWhenCopyingChanged(bool value)
+    {
+        Save(_settings with { SaveFileWhenCopying = value });
     }
 
     private void Save(AppSettings settings)

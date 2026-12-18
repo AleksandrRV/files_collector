@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core;
+using FilesCollector.Core.Reporting;
 using FilesCollector.Presentation.Session;
 
 namespace FilesCollector.Presentation;
@@ -155,8 +156,7 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
         ExcludedCount = plan.ExcludedCount;
         IsLargeReport = plan.EstimatedBytes > LargeReportBytes;
         var collectedFiles = plan.FullCount + plan.SignaturesCount + plan.ListedCount;
-        var tokenEstimate = Math.Max(1, plan.EstimatedBytes / 4);
-        TotalText = $"Report ~= {DisplayFormat.Size(plan.EstimatedBytes)} | {collectedFiles} file(s) | ~{(tokenEstimate + 999) / 1000}K tokens";
+        TotalText = $"Report ~= {DisplayFormat.Size(plan.EstimatedBytes)} | {collectedFiles} file(s) | {DisplayFormat.Tokens(ReportFormat.EstimateTokens(plan.EstimatedBytes))}";
         var excludedByPatterns = plan.Items.Count(item => item.Reason == ReasonCodes.ExcludedPattern);
         ExcludedByPatternsText = excludedByPatterns > 0 ? $"Excluded by patterns: {excludedByPatterns} file(s)" : string.Empty;
         var notIncludedByPatterns = plan.Items.Count(item => item.Reason == ReasonCodes.NotIncludedPattern);

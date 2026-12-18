@@ -19,6 +19,7 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
 {
     private const string LastPresetIdKey = "LastPresetId";
     private const string CreateManifestKey = "CreateManifest";
+    private const string SaveFileWhenCopyingKey = "SaveFileWhenCopying";
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
     private readonly IAppPaths _appPaths;
@@ -64,7 +65,8 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
             var root = Read();
             return new AppSettings
             {
-                CreateManifest = root?[CreateManifestKey] is JsonValue value && value.TryGetValue<bool>(out var createManifest) && createManifest
+                CreateManifest = ReadFlag(root, CreateManifestKey),
+                SaveFileWhenCopying = ReadFlag(root, SaveFileWhenCopyingKey)
             };
         }
     }
@@ -74,8 +76,18 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
         ArgumentNullException.ThrowIfNull(settings);
         lock (_syncRoot)
         {
-            Update(root => root[CreateManifestKey] = settings.CreateManifest);
+            Update(root =>
+            {
+                root[CreateManifestKey] = settings.CreateManifest;
+                root[SaveFileWhenCopyingKey] = settings.SaveFileWhenCopying;
+            });
         }
+    }
+
+    /// <summary>A setting that is on only when stored as <c>true</c>; anything else is the default (off).</summary>
+    private static bool ReadFlag(JsonObject? root, string key)
+    {
+        return root?[key] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
     }
 
     private string GetPath()

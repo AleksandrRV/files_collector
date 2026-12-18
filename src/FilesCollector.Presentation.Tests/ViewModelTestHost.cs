@@ -125,6 +125,13 @@ public sealed class ViewModelTestHost : IDisposable
 
     public TestClipboardService Clipboard { get; } = new();
 
+    /// <summary>A service of the composition, for example <see cref="ReportClipboard"/> to change its limits.</summary>
+    public T GetService<T>()
+        where T : notnull
+    {
+        return _services.GetRequiredService<T>();
+    }
+
     public void Dispose()
     {
         // Disposes the view model and the services, as the application does at exit.

@@ -72,6 +72,9 @@ public static class TestComposition
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         // Set before the main view model is created: it asks for the first plan at once.
         provider.GetRequiredService<FilesCollector.Presentation.Session.PlanService>().Delay = planDelay ?? TimeSpan.Zero;
+        // Same number of retries as in the application, without the wait.
+        var clipboard = provider.GetRequiredService<ReportClipboard>();
+        clipboard.RetryDelays = clipboard.RetryDelays.Select(_ => TimeSpan.FromMilliseconds(1)).ToArray();
         return provider;
     }
 }

@@ -1,5 +1,7 @@
+using System.Text;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core;
+using FilesCollector.Core.Reporting;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 using Microsoft.Extensions.Logging;
@@ -17,13 +19,17 @@ public sealed partial class HistoryViewModel
     private readonly IAppPaths _appPaths;
     private readonly SessionState _session;
     private readonly UiServices _ui;
+    private readonly ReportClipboard _clipboard;
+    private readonly ToastViewModel _toast;
     private readonly ILogger<HistoryViewModel> _logger;
 
-    public HistoryViewModel(IAppPaths appPaths, SessionState session, UiServices ui, ILogger<HistoryViewModel> logger)
+    public HistoryViewModel(IAppPaths appPaths, SessionState session, UiServices ui, ReportClipboard clipboard, ToastViewModel toast, ILogger<HistoryViewModel> logger)
     {
         _appPaths = appPaths;
         _session = session;
         _ui = ui;
+        _clipboard = clipboard;
+        _toast = toast;
         _logger = logger;
     }
 
@@ -65,17 +71,8 @@ public sealed partial class HistoryViewModel
     [RelayCommand]
     private void OpenReport(ReportHistoryItem? item)
     {
-        if (item is null)
+        if (item is null || !EnsureExists(item))
         {
-            return;
-        }
-
-        if (!File.Exists(item.FilePath))
-        {
-            // The file may have been deleted since the folder was read. Drop the stale entry
-            // instead of failing to open it.
-            Items.Remove(item);
-            _session.StatusText = $"The report no longer exists: {item.DisplayName}";
             return;
         }
 
@@ -83,15 +80,78 @@ public sealed partial class HistoryViewModel
     }
 
     [RelayCommand]
-    private void CopyReportPath(ReportHistoryItem? item)
+    private async Task CopyReportPath(ReportHistoryItem? item)
     {
         if (item is null)
         {
             return;
         }
 
-        _session.StatusText = _ui.Clipboard.TrySetText(item.FilePath)
+        _session.StatusText = await _clipboard.TryCopyAsync(item.FilePath, CancellationToken.None)
             ? $"Path copied: {item.FilePath}"
             : "Could not copy the path: the clipboard is in use by another program. Try again.";
+    }
+
+    /// <summary>Puts the text of a report on the clipboard, with the same limit and question as "Copy to clipboard".</summary>
+    [RelayCommand]
+    private async Task CopyReportContent(ReportHistoryItem? item)
+    {
+        if (item is null || !EnsureExists(item))
+        {
+            return;
+        }
+
+        string text;
+        try
+        {
+            var size = new FileInfo(item.FilePath).Length;
+            if (size > _clipboard.MaxReportBytes)
+            {
+                _session.StatusText = $"The report is larger than {DisplayFormat.Size(_clipboard.MaxReportBytes)}, too large for the clipboard: {item.DisplayName}";
+                return;
+            }
+
+            text = await Task.Run(() => File.ReadAllText(item.FilePath, Encoding.UTF8));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _session.StatusText = $"Could not read the report: {exception.Message}";
+            _logger.LogWarning(exception, "The report {ReportPath} could not be read for the clipboard.", item.FilePath);
+            return;
+        }
+
+        var fileCount = ReportFormat.TryReadFileCount(text);
+        var bytes = Encoding.UTF8.GetByteCount(text);
+        if (!_clipboard.ConfirmSize(bytes, fileCount))
+        {
+            _session.StatusText = "Copying to the clipboard canceled.";
+            return;
+        }
+
+        if (!await _clipboard.TryCopyAsync(text, CancellationToken.None))
+        {
+            _session.StatusText = "Could not copy the report: the clipboard is in use by another program. Try again.";
+            return;
+        }
+
+        var description = ReportClipboard.Describe(fileCount, bytes);
+        _session.StatusText = $"Copied to the clipboard: {item.DisplayName} ({description}).";
+        _toast.Show($"Copied: {description}");
+    }
+
+    /// <summary>
+    /// False when the file has been deleted since the folder was read: the stale entry is
+    /// dropped instead of failing.
+    /// </summary>
+    private bool EnsureExists(ReportHistoryItem item)
+    {
+        if (File.Exists(item.FilePath))
+        {
+            return true;
+        }
+
+        Items.Remove(item);
+        _session.StatusText = $"The report no longer exists: {item.DisplayName}";
+        return false;
     }
 }

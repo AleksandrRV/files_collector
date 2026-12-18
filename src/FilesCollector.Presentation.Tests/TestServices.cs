@@ -99,6 +99,7 @@ public sealed class TestShellService : IShellService
     }
 }
 
+/// <summary>A clipboard that can be busy: always (<see cref="IsAvailable"/>) or for the next attempts (<see cref="BusyAttempts"/>).</summary>
 public sealed class TestClipboardService : IClipboardService
 {
     public string? Text { get; private set; }
@@ -106,10 +107,27 @@ public sealed class TestClipboardService : IClipboardService
     /// <summary>False simulates a clipboard held by another program for too long.</summary>
     public bool IsAvailable { get; set; } = true;
 
+    /// <summary>The number of next attempts that find the clipboard busy.</summary>
+    public int BusyAttempts { get; set; }
+
+    /// <summary>Every attempt, successful or not.</summary>
+    public int Attempts { get; private set; }
+
+    /// <summary>The threads the attempts ran on (the clipboard belongs to the UI thread).</summary>
+    public List<int> AttemptThreadIds { get; } = [];
+
     public bool TrySetText(string text)
     {
+        Attempts++;
+        AttemptThreadIds.Add(Environment.CurrentManagedThreadId);
         if (!IsAvailable)
         {
+            return false;
+        }
+
+        if (BusyAttempts > 0)
+        {
+            BusyAttempts--;
             return false;
         }
 

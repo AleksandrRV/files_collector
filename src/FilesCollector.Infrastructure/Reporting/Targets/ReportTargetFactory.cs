@@ -22,8 +22,8 @@ public sealed class ReportTargetFactory : IReportTargetFactory
         return new ZipReportTarget(zipPath);
     }
 
-    public ITextReportTarget CreateTextTarget()
+    public ITextReportTarget CreateTextTarget(long maxBytes = long.MaxValue)
     {
-        return new TextReportTarget();
+        return new TextReportTarget(maxBytes);
     }
 }

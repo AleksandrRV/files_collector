@@ -108,6 +108,7 @@
     <KeyBinding Key="S" Modifiers="Control" Command="{Binding Presets.SaveCommand}" />
     <KeyBinding Key="S" Modifiers="Control+Shift" Command="{Binding Presets.SaveAsCommand}" />
     <KeyBinding Key="F5" Command="{Binding ReloadCommand}" />
+    <KeyBinding Key="C" Modifiers="Control+Shift" Command="{Binding Export.CopyReportToClipboardCommand}" />
   </Window.InputBindings>
 
   <Grid>
@@ -129,6 +130,7 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
@@ -168,7 +170,14 @@
           <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
         </Button>
         <Button Grid.Column="3" Margin="0,0,8,0" MinWidth="110" Command="{Binding ShowAboutCommand}" Content="About" />
-        <Button Grid.Column="4" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report" />
+        <Button Grid.Column="4"
+                Margin="0,0,8,0"
+                MinWidth="140"
+                Padding="12,6"
+                Command="{Binding Export.CopyReportToClipboardCommand}"
+                Content="Copy to clipboard"
+                ToolTip="Create the report and put its text on the clipboard, ready to paste into a chat or an editor (Ctrl+Shift+C). The file is saved too only if Settings say so." />
+        <Button Grid.Column="5" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report" />
       </Grid>
 
       <Border Grid.Row="1" Margin="0,14,0,12" Padding="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="8">
@@ -419,11 +428,12 @@
                 <DataGrid.Columns>
                   <DataGridTextColumn Header="Report" Binding="{Binding DisplayName}" Width="*" />
                   <DataGridTextColumn Header="Created" Binding="{Binding Details}" Width="220" IsReadOnly="True" />
-                  <DataGridTemplateColumn Width="180">
+                  <DataGridTemplateColumn Width="290">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
                         <StackPanel Orientation="Horizontal">
                           <Button Margin="0,0,6,0" Padding="8,2" Content="Open" Command="{Binding DataContext.History.OpenReportCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                          <Button Margin="0,0,6,0" Padding="8,2" Content="Copy content" ToolTip="Put the text of the report on the clipboard" Command="{Binding DataContext.History.CopyReportContentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
                           <Button Padding="8,2" Content="Copy path" Command="{Binding DataContext.History.CopyReportPathCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
                         </StackPanel>
                       </DataTemplate>
@@ -448,6 +458,15 @@
                            FontSize="12"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="Off: only the .md report is written to the outputs folder. On: a .manifest.json with checksums is written next to it."
+                           TextWrapping="Wrap" />
+                <CheckBox Margin="0,12,0,0"
+                          Content="Also save the report file when copying to the clipboard"
+                          IsChecked="{Binding Settings.SaveFileWhenCopying}"
+                          ToolTip="Copy to clipboard (Ctrl+Shift+C) then also writes the report to the outputs folder and the history, like Create report." />
+                <TextBlock Margin="22,2,0,0"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="Off: the copied report exists only on the clipboard. Reports larger than about 200K tokens are copied after a confirmation; the limit is 64 MiB."
                            TextWrapping="Wrap" />
               </StackPanel>
             </ScrollViewer>
@@ -520,7 +539,7 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal">
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Export.GenerationStatus}" TextTrimming="CharacterEllipsis" />
-              <Button Margin="12,0,0,0" Padding="8,2" Command="{Binding Export.GenerateReportCancelCommand}" Content="Cancel" />
+              <Button Margin="12,0,0,0" Padding="8,2" Command="{Binding Export.CancelCommand}" Content="Cancel" />
               <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputCommand}" Content="Open report" />
               <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputsCommand}" Content="Open outputs" />
             </StackPanel>
@@ -540,10 +559,10 @@
             BorderBrush="{DynamicResource SuccessBrush}"
             BorderThickness="1"
             CornerRadius="8"
-            Visibility="{Binding Export.IsToastVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+            Visibility="{Binding Toast.IsVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
       <StackPanel Orientation="Horizontal">
         <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource SuccessBrush}" />
-        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding Export.ToastText}" />
+        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding Toast.Text}" />
       </StackPanel>
     </Border>
   </Grid>

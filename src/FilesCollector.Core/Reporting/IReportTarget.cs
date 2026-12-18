@@ -23,6 +23,13 @@ public interface IReportTarget : IDisposable
     bool SupportsManifest { get; }
 
     /// <summary>
+    /// The largest report the target accepts, in UTF-8 bytes (<see cref="long.MaxValue"/>:
+    /// no limit). The writer gives up early, with <see cref="ReportTooLargeException"/>, once
+    /// the report is certain to pass it.
+    /// </summary>
+    long MaxReportBytes => long.MaxValue;
+
+    /// <summary>
     /// The file name of the report (with the <c>.md</c> extension) chosen by the target
     /// from the base name given to <see cref="OpenReport"/>, for example with a suffix that
     /// makes it unique. Available after <see cref="OpenReport"/>.
@@ -70,5 +77,9 @@ public interface IReportTargetFactory
     IReportTarget CreateZipTarget(string zipPath);
 
     /// <summary>The report as text in memory.</summary>
-    ITextReportTarget CreateTextTarget();
+    /// <param name="maxBytes">
+    /// The largest report accepted, in UTF-8 bytes; a larger one is abandoned with
+    /// <see cref="ReportTooLargeException"/> as soon as it passes the limit.
+    /// </param>
+    ITextReportTarget CreateTextTarget(long maxBytes = long.MaxValue);
 }

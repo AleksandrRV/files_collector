@@ -13,4 +13,21 @@ internal static class DisplayFormat
             _ => $"{sizeBytes / 1024d / 1024d:F1} MiB"
         };
     }
+
+    /// <summary>"~800 tokens", "~13K tokens", "~1.3M tokens" (rounded up, in the current culture).</summary>
+    public static string Tokens(long tokens)
+    {
+        return tokens switch
+        {
+            < 1000 => $"~{tokens} tokens",
+            < 1_000_000 => $"~{(tokens + 999) / 1000}K tokens",
+            _ => $"~{Math.Ceiling(tokens / 100_000d) / 10:F1}M tokens"
+        };
+    }
+
+    /// <summary>"1 file", "12 files".</summary>
+    public static string Files(int count)
+    {
+        return count == 1 ? "1 file" : $"{count} files";
+    }
 }

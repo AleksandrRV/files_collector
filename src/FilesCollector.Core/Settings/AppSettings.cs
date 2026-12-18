@@ -9,4 +9,10 @@ public sealed record AppSettings
 
     /// <summary>Whether a <c>manifest.json</c> is written next to each report. Off by default.</summary>
     public bool CreateManifest { get; init; }
+
+    /// <summary>
+    /// Whether "Copy to clipboard" also saves the report to the outputs folder, like
+    /// "Create report". Off by default.
+    /// </summary>
+    public bool SaveFileWhenCopying { get; init; }
 }

@@ -45,6 +45,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         HistoryViewModel history,
         ExportViewModel export,
         SettingsViewModel settings,
+        ToastViewModel toast,
         IAppPaths appPaths,
         IScanRootProvider scanRootProvider,
         UiServices ui)
@@ -65,6 +66,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         History = history;
         Export = export;
         Settings = settings;
+        Toast = toast;
 
         _session.PropertyChanged += OnSessionPropertyChanged;
         _inventory.PropertyChanged += OnInventoryPropertyChanged;
@@ -103,6 +105,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>Application-wide settings (the "Settings" tab); not part of the preset.</summary>
     public SettingsViewModel Settings { get; }
+
+    /// <summary>The notice in the corner of the window, shared by the export and the history.</summary>
+    public ToastViewModel Toast { get; }
 
     /// <summary>The inventory status and progress (shown in the "Filters" tab).</summary>
     public InventoryService Inventory => _inventory;
@@ -214,7 +219,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _plan.Dispose();
         Tree.Dispose();
         Filters.Dispose();
-        Export.Dispose();
+        // A report still being written is abandoned; its target removes the partial file.
+        Export.CancelCommand.Execute(null);
+        Toast.Dispose();
     }
 
     [RelayCommand]

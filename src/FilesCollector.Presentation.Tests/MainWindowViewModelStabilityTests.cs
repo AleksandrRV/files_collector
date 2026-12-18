@@ -66,6 +66,7 @@ public sealed class MainWindowViewModelStabilityTests : IDisposable
 
         host.Clipboard.IsAvailable = false;
         host.ViewModel.History.CopyReportPathCommand.Execute(item);
+        host.RunPostedCallbacksUntil(() => !host.ViewModel.History.CopyReportPathCommand.IsRunning);
         host.ViewModel.StatusText.Should().Contain("clipboard is in use");
     }
 

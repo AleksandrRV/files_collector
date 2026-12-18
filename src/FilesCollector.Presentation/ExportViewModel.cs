@@ -1,7 +1,7 @@
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core;
-using FilesCollector.Core.Planning;
 using FilesCollector.Core.Reporting;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
@@ -9,14 +9,17 @@ using Microsoft.Extensions.Logging;
 
 namespace FilesCollector.Presentation;
 
-/// <summary>Creating the report from the current plan and opening the result.</summary>
-public sealed partial class ExportViewModel : ObservableObject, IDisposable
+/// <summary>
+/// Creating the report from the current plan — as a file or on the clipboard — and opening
+/// the result.
+/// </summary>
+public sealed partial class ExportViewModel : ObservableObject
 {
-    private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(6);
-
     private readonly IReportWriter _reportWriter;
     private readonly IReportTargetFactory _reportTargets;
     private readonly SettingsViewModel _settings;
+    private readonly ReportClipboard _clipboard;
+    private readonly ToastViewModel _toast;
     private readonly IAppPaths _appPaths;
     private readonly SessionState _session;
     private readonly PlanService _plan;
@@ -25,12 +28,13 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
     private readonly HistoryViewModel _history;
     private readonly UiServices _ui;
     private readonly ILogger<ExportViewModel> _logger;
-    private Timer? _toastTimer;
 
     public ExportViewModel(
         IReportWriter reportWriter,
         IReportTargetFactory reportTargets,
         SettingsViewModel settings,
+        ReportClipboard clipboard,
+        ToastViewModel toast,
         IAppPaths appPaths,
         SessionState session,
         PlanService plan,
@@ -43,6 +47,8 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
         _reportWriter = reportWriter;
         _reportTargets = reportTargets;
         _settings = settings;
+        _clipboard = clipboard;
+        _toast = toast;
         _appPaths = appPaths;
         _session = session;
         _plan = plan;
@@ -51,13 +57,20 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
         _history = history;
         _ui = ui;
         _logger = logger;
-        _plan.PlanChanged += (_, _) => GenerateReportCommand.NotifyCanExecuteChanged();
+        _plan.PlanChanged += (_, _) =>
+        {
+            GenerateReportCommand.NotifyCanExecuteChanged();
+            CopyReportToClipboardCommand.NotifyCanExecuteChanged();
+        };
         // A report missing from the history may be the last one.
         _history.Items.CollectionChanged += (_, _) => OpenOutputCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>A report is being created, for a file or for the clipboard; one at a time.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GenerateReportCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyReportToClipboardCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     private bool isGeneratingReport;
 
     [ObservableProperty]
@@ -67,25 +80,69 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(OpenOutputCommand))]
     private string? lastOutputPath;
 
-    /// <summary>The short notice shown after a report has been created.</summary>
-    [ObservableProperty]
-    private bool isToastVisible;
-
-    [ObservableProperty]
-    private string toastText = string.Empty;
-
-    public void Dispose()
+    [RelayCommand(CanExecute = nameof(CanGenerateReport), IncludeCancelCommand = true)]
+    private Task GenerateReport(CancellationToken cancellationToken)
     {
-        _toastTimer?.Dispose();
+        return RunAsync(GenerateReportCoreAsync, cancellationToken);
     }
 
+    /// <summary>
+    /// Creates the report and puts its text on the clipboard (Ctrl+Shift+C). The report is
+    /// saved to the outputs folder too only when the setting says so.
+    /// </summary>
     [RelayCommand(CanExecute = nameof(CanGenerateReport), IncludeCancelCommand = true)]
-    private async Task GenerateReport(CancellationToken cancellationToken)
+    private Task CopyReportToClipboard(CancellationToken cancellationToken)
+    {
+        return RunAsync(CopyReportToClipboardCoreAsync, cancellationToken);
+    }
+
+    /// <summary>Cancels the report that is being created, whichever command started it.</summary>
+    [RelayCommand(CanExecute = nameof(IsGeneratingReport))]
+    private void Cancel()
+    {
+        GenerateReportCommand.Cancel();
+        CopyReportToClipboardCommand.Cancel();
+    }
+
+    private bool CanGenerateReport()
+    {
+        return !IsGeneratingReport && _plan.Current is not null;
+    }
+
+    private async Task RunAsync(Func<ReportGenerationRequest, CancellationToken, Task> body, CancellationToken cancellationToken)
     {
         IsGeneratingReport = true;
+        ReportGenerationRequest? request = null;
         try
         {
-            await GenerateReportCoreAsync(cancellationToken);
+            request = await PrepareRequestAsync(cancellationToken);
+            if (request is not null)
+            {
+                await body(request, cancellationToken);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            GenerationStatus = "Report generation canceled.";
+        }
+        catch (ReportTooLargeException exception)
+        {
+            GenerationStatus = $"The report is larger than {DisplayFormat.Size(exception.LimitBytes)}, too large for the clipboard. Use Create report instead.";
+        }
+        catch (IOException exception)
+        {
+            GenerationStatus = $"Report generation failed: {exception.Message}";
+            _logger.LogWarning(exception, "Report generation failed for preset {PresetName}.", request?.PresetName);
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            GenerationStatus = $"Report generation failed: {exception.Message}";
+            _logger.LogWarning(exception, "Report generation was denied access for preset {PresetName}.", request?.PresetName);
+        }
+        catch (Exception exception)
+        {
+            GenerationStatus = $"Report generation failed unexpectedly: {exception.Message}";
+            _logger.LogError(exception, "Unexpected report generation failure for preset {PresetName}.", request?.PresetName);
         }
         finally
         {
@@ -93,40 +150,27 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task GenerateReportCoreAsync(CancellationToken cancellationToken)
+    /// <summary>The request for the current plan; null (with the reason in the status) when there is none.</summary>
+    private async Task<ReportGenerationRequest?> PrepareRequestAsync(CancellationToken cancellationToken)
     {
         GenerationStatus = "Preparing report generation...";
-        CollectionPlan? plan;
-        try
-        {
-            // Changes made a moment ago may still be waiting for their recalculation.
-            plan = await _plan.GetUpToDatePlanAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            GenerationStatus = "Report generation canceled.";
-            return;
-        }
-
+        // Changes made a moment ago may still be waiting for their recalculation.
+        var plan = await _plan.GetUpToDatePlanAsync(cancellationToken);
         if (plan is null)
         {
             GenerationStatus = "The report plan is not available.";
-            return;
+            return null;
         }
 
         if (!_inventory.TryGetCurrentSnapshot(out _))
         {
             // Defensive: the plan must describe the root written into the report.
             GenerationStatus = "The report plan does not match the current scan root. Refresh the inventory.";
-            return;
+            return null;
         }
 
         var preset = _session.ActivePreset;
-        var progress = new Progress<ReportGenerationProgress>(value =>
-        {
-            GenerationStatus = $"Processing {value.CompletedFiles}/{value.TotalFiles}: {value.CurrentPath}";
-        });
-        var request = new ReportGenerationRequest(
+        return new ReportGenerationRequest(
             _session.ScanRoot,
             preset.Name,
             _prefixPresets.SelectedName,
@@ -138,46 +182,103 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
             preset.ScanOptions.FollowReparsePoints,
             preset.ScanOptions.LegacyTextCodePage,
             _settings.Current.CreateManifest);
-
-        try
-        {
-            var result = await Task.Run(
-                () =>
-                {
-                    using var target = _reportTargets.CreateOutputsFileTarget();
-                    return _reportWriter.Write(request, target, progress, cancellationToken);
-                },
-                cancellationToken);
-            LastOutputPath = result.ReportPath;
-            var created = result.ManifestPath is null ? result.ReportFileName : $"{result.ReportFileName} (with manifest)";
-            GenerationStatus = $"Report created: {created}";
-            _history.Load();
-            ShowToast($"Report created: {created}");
-        }
-        catch (OperationCanceledException)
-        {
-            GenerationStatus = "Report generation canceled.";
-        }
-        catch (IOException exception)
-        {
-            GenerationStatus = $"Report generation failed: {exception.Message}";
-            _logger.LogWarning(exception, "Report generation failed for preset {PresetName}.", request.PresetName);
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            GenerationStatus = $"Report generation failed: {exception.Message}";
-            _logger.LogWarning(exception, "Report generation was denied access for preset {PresetName}.", request.PresetName);
-        }
-        catch (Exception exception)
-        {
-            GenerationStatus = $"Report generation failed unexpectedly: {exception.Message}";
-            _logger.LogError(exception, "Unexpected report generation failure for preset {PresetName}.", request.PresetName);
-        }
     }
 
-    private bool CanGenerateReport()
+    private Progress<ReportGenerationProgress> CreateProgress()
     {
-        return !IsGeneratingReport && _plan.Current is not null;
+        return new Progress<ReportGenerationProgress>(value =>
+        {
+            GenerationStatus = $"Processing {value.CompletedFiles}/{value.TotalFiles}: {value.CurrentPath}";
+        });
+    }
+
+    private async Task GenerateReportCoreAsync(ReportGenerationRequest request, CancellationToken cancellationToken)
+    {
+        var progress = CreateProgress();
+        var result = await Task.Run(
+            () =>
+            {
+                using var target = _reportTargets.CreateOutputsFileTarget();
+                return _reportWriter.Write(request, target, progress, cancellationToken);
+            },
+            cancellationToken);
+        var created = OnReportSaved(result);
+        GenerationStatus = $"Report created: {created}";
+        _toast.Show($"Report created: {created}");
+    }
+
+    private async Task CopyReportToClipboardCoreAsync(ReportGenerationRequest request, CancellationToken cancellationToken)
+    {
+        var progress = CreateProgress();
+        var saveFile = _settings.Current.SaveFileWhenCopying;
+        var maxBytes = _clipboard.MaxReportBytes;
+        var (result, text) = await Task.Run(
+            () => saveFile ? WriteFileAndRead(request, maxBytes, progress, cancellationToken) : WriteText(request, maxBytes, progress, cancellationToken),
+            cancellationToken);
+
+        var saved = saveFile ? $" Saved: {OnReportSaved(result)}." : string.Empty;
+        if (text is null)
+        {
+            // Only with the file: it is kept, the clipboard is not touched.
+            GenerationStatus = $"The report is larger than {DisplayFormat.Size(maxBytes)}, too large for the clipboard.{saved}";
+            return;
+        }
+
+        var fileCount = result.FullCount + result.SignaturesCount + result.ListedCount;
+        var bytes = Encoding.UTF8.GetByteCount(text);
+        if (!_clipboard.ConfirmSize(bytes, fileCount))
+        {
+            GenerationStatus = $"Copying to the clipboard canceled.{saved}";
+            return;
+        }
+
+        if (!await _clipboard.TryCopyAsync(text, cancellationToken))
+        {
+            GenerationStatus = $"Could not copy the report: the clipboard is in use by another program. Try again.{saved}";
+            return;
+        }
+
+        var description = ReportClipboard.Describe(fileCount, bytes);
+        GenerationStatus = $"Copied to the clipboard: {description}.{saved}";
+        _toast.Show($"Copied: {description}");
+    }
+
+    private (ReportGenerationResult Result, string? Text) WriteText(
+        ReportGenerationRequest request,
+        long maxBytes,
+        IProgress<ReportGenerationProgress> progress,
+        CancellationToken cancellationToken)
+    {
+        using var target = _reportTargets.CreateTextTarget(maxBytes);
+        var result = _reportWriter.Write(request, target, progress, cancellationToken);
+        return (result, target.Text);
+    }
+
+    /// <returns>The saved report and its text; the text is null when the report is too large for the clipboard.</returns>
+    private (ReportGenerationResult Result, string? Text) WriteFileAndRead(
+        ReportGenerationRequest request,
+        long maxBytes,
+        IProgress<ReportGenerationProgress> progress,
+        CancellationToken cancellationToken)
+    {
+        ReportGenerationResult result;
+        using (var target = _reportTargets.CreateOutputsFileTarget())
+        {
+            result = _reportWriter.Write(request, target, progress, cancellationToken);
+        }
+
+        var path = result.ReportPath ?? throw new InvalidOperationException("The file target returned no path.");
+        return new FileInfo(path).Length > maxBytes
+            ? (result, null)
+            : (result, File.ReadAllText(path, Encoding.UTF8));
+    }
+
+    /// <summary>Shows a report saved to the outputs folder; returns its name for the messages.</summary>
+    private string OnReportSaved(ReportGenerationResult result)
+    {
+        LastOutputPath = result.ReportPath;
+        _history.Load();
+        return result.ManifestPath is null ? result.ReportFileName : $"{result.ReportFileName} (with manifest)";
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenOutput))]
@@ -210,16 +311,5 @@ public sealed partial class ExportViewModel : ObservableObject, IDisposable
     {
         Directory.CreateDirectory(_appPaths.OutputsDirectory);
         _ui.OpenInShell(_appPaths.OutputsDirectory);
-    }
-
-    private void ShowToast(string message)
-    {
-        _toastTimer?.Dispose();
-        ToastText = message;
-        IsToastVisible = true;
-        _toastTimer = new Timer(_ =>
-        {
-            _ui.Dispatcher.Post(() => IsToastVisible = false);
-        }, null, ToastDuration, Timeout.InfiniteTimeSpan);
     }
 }

@@ -13,7 +13,7 @@ internal static class MarkdownReportRenderer
 {
     public static void WriteHeader(TextWriter writer, ReportGenerationRequest request, DateTimeOffset createdAt, IReadOnlyList<ClassifiedFile> files, ReportCounts counts)
     {
-        writer.WriteLine("<!-- files-collector-report: 1 -->");
+        writer.WriteLine(ReportFormat.Marker);
         writer.WriteLine("# Files Collector report");
         writer.WriteLine();
 

@@ -76,6 +76,9 @@ public sealed class MarkdownReportWriter : IReportWriter
         var files = new List<ClassifiedFile>(includedItems.Length);
 
         using var body = CreateBodyFile();
+        // A lower bound of the body size: UTF-8 takes at least one byte per character, and
+        // the writer may still buffer what the body file does not show yet.
+        long contentCharacters = 0;
         using (var bodyWriter = CreateWriter(body))
         {
             var throttle = new ReportProgressThrottle(progress, includedItems.Length, ProgressInterval);
@@ -86,6 +89,12 @@ public sealed class MarkdownReportWriter : IReportWriter
                 var classified = _classifier.Classify(item, request, legacyEncoding, computeFileHashes);
                 MarkdownReportRenderer.WriteFileSection(bodyWriter, request, index + 1, classified.File, classified.Content);
                 files.Add(classified.File);
+                contentCharacters += classified.Content?.Length ?? 0;
+                if (Math.Max(body.Length, contentCharacters) > target.MaxReportBytes)
+                {
+                    throw new ReportTooLargeException(target.MaxReportBytes);
+                }
+
                 throttle.Report(index + 1, item.RelativePath);
             }
         }

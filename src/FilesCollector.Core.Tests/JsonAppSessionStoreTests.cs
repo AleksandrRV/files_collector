@@ -37,6 +37,15 @@ public sealed class JsonAppSessionStoreTests : IDisposable
     }
 
     [Fact]
+    public void Each_setting_is_stored_on_its_own()
+    {
+        CreateStore().SaveSettings(new AppSettings { SaveFileWhenCopying = true });
+
+        CreateStore().LoadSettings().Should().Be(new AppSettings { SaveFileWhenCopying = true, CreateManifest = false });
+        AppSettings.Default.SaveFileWhenCopying.Should().BeFalse("copying to the clipboard saves no file by default");
+    }
+
+    [Fact]
     public void Session_and_settings_do_not_overwrite_each_other()
     {
         var presetId = Guid.NewGuid();

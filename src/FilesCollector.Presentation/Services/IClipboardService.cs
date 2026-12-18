@@ -4,9 +4,10 @@ namespace FilesCollector.Presentation.Services;
 public interface IClipboardService
 {
     /// <summary>
-    /// Puts text on the clipboard. Another program may hold the clipboard for a moment, so
-    /// the implementation retries for a short while before it gives up.
+    /// Puts text on the clipboard in one quick attempt; called on the UI thread. Another
+    /// program may hold the clipboard for a moment: the attempt then fails at once, and
+    /// <see cref="ReportClipboard.TryCopyAsync"/> tries again without blocking the window.
     /// </summary>
-    /// <returns>False when the clipboard stayed unavailable.</returns>
+    /// <returns>False when the clipboard is busy (or there is not enough memory for the text).</returns>
     bool TrySetText(string text);
 }

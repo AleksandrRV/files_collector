@@ -140,6 +140,22 @@ public sealed partial class MainWindowBindingTests
         return property;
     }
 
+    [Theory]
+    [InlineData("C", "Control+Shift", "Export.CopyReportToClipboardCommand")]
+    [InlineData("S", "Control", "Presets.SaveCommand")]
+    [InlineData("S", "Control+Shift", "Presets.SaveAsCommand")]
+    [InlineData("F5", null, "ReloadCommand")]
+    public void Keyboard_shortcuts_run_their_commands(string key, string? modifiers, string command)
+    {
+        var document = XDocument.Load(FindMainWindowXaml());
+
+        var bindings = document.Descendants().Where(element => element.Name.LocalName == "KeyBinding"
+            && (string?)element.Attribute("Key") == key
+            && (string?)element.Attribute("Modifiers") == modifiers);
+
+        bindings.Should().ContainSingle().Which.Attribute("Command")!.Value.Should().Be($"{{Binding {command}}}");
+    }
+
     private static string FindMainWindowXaml()
     {
         // The test assembly lies in src\FilesCollector.Presentation.Tests\bin\<configuration>\<framework>.
