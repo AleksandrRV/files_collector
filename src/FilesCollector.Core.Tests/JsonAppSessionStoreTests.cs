@@ -42,6 +42,10 @@ public sealed class JsonAppSessionStoreTests : IDisposable
         CreateStore().SaveSettings(new AppSettings { SaveFileWhenCopying = true });
 
         CreateStore().LoadSettings().Should().Be(new AppSettings { SaveFileWhenCopying = true, CreateManifest = false });
+
+        CreateStore().SaveSettings(new AppSettings { IncludeReportInArchive = true });
+        CreateStore().LoadSettings().Should().Be(new AppSettings { IncludeReportInArchive = true });
+        AppSettings.Default.IncludeReportInArchive.Should().BeFalse("the archive holds only the original files by default");
         AppSettings.Default.SaveFileWhenCopying.Should().BeFalse("copying to the clipboard saves no file by default");
     }
 

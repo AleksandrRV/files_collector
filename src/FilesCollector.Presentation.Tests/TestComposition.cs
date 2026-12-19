@@ -7,6 +7,9 @@ using FilesCollector.Core.Presets;
 using FilesCollector.Core.Reporting;
 using FilesCollector.Core.Settings;
 using FilesCollector.Infrastructure;
+using FilesCollector.Core.Ignore;
+using FilesCollector.Infrastructure.Ignore;
+using FilesCollector.Infrastructure.Reporting;
 using FilesCollector.Infrastructure.Reporting.Targets;
 using FilesCollector.Presentation.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,7 +32,10 @@ public sealed record PresentationDependencies(
     IDialogService PrefixDialogs,
     ICollectionPlanner? Planner = null,
     IAppSettingsStore? AppSettingsStore = null,
-    IReportTargetFactory? ReportTargets = null);
+    IReportTargetFactory? ReportTargets = null,
+    IArchiveExporter? ArchiveExporter = null,
+    IGitIgnoreLoader? GitIgnoreLoader = null,
+    IGitIgnoreWatcher? GitIgnoreWatcher = null);
 
 /// <summary>
 /// Puts the view models together the way the application does
@@ -58,6 +64,9 @@ public static class TestComposition
             ?? dependencies.AppSessionStore as IAppSettingsStore
             ?? throw new ArgumentException("No settings store: pass AppSettingsStore or a session store that also stores the settings.", nameof(dependencies)));
         services.AddSingleton(dependencies.ReportTargets ?? new ReportTargetFactory(dependencies.AppPaths));
+        services.AddSingleton(dependencies.ArchiveExporter ?? new ZipArchiveExporter(dependencies.AppPaths, new SystemClock(), dependencies.ReportWriter));
+        services.AddSingleton(dependencies.GitIgnoreLoader ?? new GitIgnoreLoader(NullLogger<GitIgnoreLoader>.Instance));
+        services.AddSingleton(dependencies.GitIgnoreWatcher ?? new GitIgnoreWatcher());
         services.AddSingleton(dependencies.PrefixPresetRepository);
         services.AddSingleton(dependencies.ContentProbe);
         services.AddSingleton(dependencies.Ui);
@@ -72,6 +81,8 @@ public static class TestComposition
         var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         // Set before the main view model is created: it asks for the first plan at once.
         provider.GetRequiredService<FilesCollector.Presentation.Session.PlanService>().Delay = planDelay ?? TimeSpan.Zero;
+        // A changed .gitignore is loaded again after a short pause, not after the application's.
+        provider.GetRequiredService<FilesCollector.Presentation.Session.GitIgnoreService>().ChangeDelay = TimeSpan.FromMilliseconds(20);
         // Same number of retries as in the application, without the wait.
         var clipboard = provider.GetRequiredService<ReportClipboard>();
         clipboard.RetryDelays = clipboard.RetryDelays.Select(_ => TimeSpan.FromMilliseconds(1)).ToArray();

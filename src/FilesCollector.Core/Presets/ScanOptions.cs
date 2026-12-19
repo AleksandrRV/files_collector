@@ -37,10 +37,56 @@ public sealed class ScanOptions
     public int InventoryRefreshMinutes { get; set; }
 
     /// <summary>
-    /// Path of the .gitignore file whose rules hide matching files and folders from
-    /// the tree, the report and every statistic. An empty value disables the option.
+    /// Which ignore files hide matching files and folders from the tree, the report and
+    /// every statistic: found automatically (the default), one chosen file, or none.
+    /// </summary>
+    public GitIgnoreMode GitIgnoreMode { get; set; } = GitIgnoreMode.Auto;
+
+    /// <summary>
+    /// For <see cref="GitIgnoreMode.Custom"/>: the chosen file, relative to the scan root
+    /// when it lies inside it, otherwise absolute. Empty in the other modes.
     /// </summary>
     public string GitIgnorePath { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The full path of the chosen file for <paramref name="rootPath"/>; null when the mode
+    /// is not <see cref="GitIgnoreMode.Custom"/> or no file is set.
+    /// </summary>
+    public string? ResolveCustomGitIgnorePath(string rootPath)
+    {
+        if (GitIgnoreMode != GitIgnoreMode.Custom || string.IsNullOrWhiteSpace(GitIgnorePath))
+        {
+            return null;
+        }
+
+        var path = GitIgnorePath.Trim();
+        return Path.IsPathRooted(path) || string.IsNullOrWhiteSpace(rootPath)
+            ? Path.GetFullPath(path)
+            : Path.GetFullPath(Path.Combine(rootPath, path));
+    }
+
+    /// <summary>
+    /// The value stored for a file chosen for <paramref name="rootPath"/>: relative to the
+    /// root when the file lies inside it (the preset then works for a copy of the project
+    /// elsewhere, and for another root with the same layout), otherwise absolute.
+    /// </summary>
+    public static string ToStoredGitIgnorePath(string filePath, string rootPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        var fullPath = Path.GetFullPath(filePath);
+        if (string.IsNullOrWhiteSpace(rootPath))
+        {
+            return fullPath;
+        }
+
+        var relative = Path.GetRelativePath(Path.GetFullPath(rootPath), fullPath);
+        var isOutside = relative == ".." ||
+            relative.StartsWith("../", StringComparison.Ordinal) ||
+            relative.StartsWith("..\\", StringComparison.Ordinal);
+        return Path.IsPathRooted(relative) || relative == "." || isOutside
+            ? fullPath
+            : relative.Replace('\\', '/');
+    }
 
     /// <summary>
     /// Code page for text files that are not UTF-8 or UTF-16 (see <see cref="LegacyTextEncodings"/>);

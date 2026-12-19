@@ -75,6 +75,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Presets.PropertyChanged += OnPresetsPropertyChanged;
         Filters.Changed += (_, _) => OnPresetContentChanged();
         Filters.TreeRebuildRequired += (_, _) => Tree.Rebuild();
+        // Other .gitignore rules: the tree hides other folders, the plan collects other files.
+        Filters.GitIgnore.FilterChanged += (_, _) =>
+        {
+            Tree.Rebuild();
+            _plan.Invalidate();
+        };
         Filters.FollowReparsePointsChanged += (_, value) => _inventory.OnFollowReparsePointsChanged(value);
         Filters.InventoryRefreshMinutesChanged += (_, minutes) => _inventory.SetPeriodicInterval(minutes);
         Formats.Changed += (_, _) => OnPresetContentChanged();
@@ -152,9 +158,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _session.ScanRoot = normalizedRootPath;
         Presets.UpdateDirtyState();
         Tree.Clear();
-        // .gitignore patterns are resolved against the scan root, so the filter is rebuilt
-        // whenever the root changes.
-        Filters.ReloadGitIgnoreFilter();
 
         if (isProgramDirectory)
         {
@@ -164,6 +167,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             // dropped; otherwise "Create report" would write the old root's files under the
             // new root's name.
             _session.ExcludedDirectories = [normalizedRootPath];
+            Filters.GitIgnore.Reload();
             _inventory.CloseForProgramDirectory();
             _plan.Invalidate();
             _session.StatusText = "The folders of Files Collector itself cannot be scanned. Choose another folder.";
@@ -172,6 +176,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         // Program folders inside the root are left out of the tree, the inventory and the report.
         _session.ExcludedDirectories = _scanRootProvider.GetExcludedDirectories(normalizedRootPath);
+        // The .gitignore files are found again for every root (before the tree is shown, so
+        // the rules of the previous root never apply here).
+        Filters.GitIgnore.Reload();
         _inventory.OpenRoot();
         Tree.Load();
         _plan.Invalidate();
@@ -191,7 +198,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 return false;
             }
 
-            Export.GenerateReportCancelCommand.Execute(null);
+            Export.CancelCommand.Execute(null);
         }
 
         return Presets.ConfirmLeavingActivePreset() && PrefixPresets.ConfirmLeavingCurrent();
@@ -215,6 +222,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         _isShutDown = true;
+        Filters.GitIgnore.Dispose();
         _inventory.Dispose();
         _plan.Dispose();
         Tree.Dispose();
@@ -274,7 +282,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void ReloadCurrentRoot()
     {
         Presets.UpdateDirtyState();
-        Filters.ReloadGitIgnoreFilter();
+        // F5 also reads the .gitignore files again (an edit is normally picked up by itself).
+        Filters.GitIgnore.Reload();
         if (Tree.RootNodes.Count == 0)
         {
             Tree.Load();
@@ -298,28 +307,20 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Runs while a preset is activated: the tabs show its settings, and the tree and the
-    /// plan follow its rules. A different .gitignore selection rebuilds the tree. The plan is
-    /// always recalculated: the new preset (created, discarded, imported, the default one
-    /// after a delete) may collect other files than the previous one.
+    /// plan follow its rules. Other .gitignore rules rebuild the tree
+    /// (<see cref="GitIgnoreService.FilterChanged"/>). The plan is always recalculated: the
+    /// new preset (created, discarded, imported, the default one after a delete) may collect
+    /// other files than the previous one.
     /// </summary>
     private void ShowActivePreset()
     {
         var preset = _session.ActivePreset;
-        var previousGitIgnorePath = _session.GitIgnoreFilter?.FilePath;
         Filters.Load(preset);
         Formats.Load(preset);
-        Filters.ReloadGitIgnoreFilter();
         Tree.OnRulesReplaced();
-        if (!string.Equals(previousGitIgnorePath, _session.GitIgnoreFilter?.FilePath, StringComparison.OrdinalIgnoreCase))
-        {
-            Tree.Rebuild();
-        }
-        else
-        {
-            // The rules show at once; the outcome of the new plan follows when it is in.
-            Tree.RefreshRulePresentation();
-        }
-
+        Filters.GitIgnore.Reload();
+        // The rules show at once; the outcome of the new plan follows when it is in.
+        Tree.RefreshRulePresentation();
         _plan.Invalidate();
     }
 

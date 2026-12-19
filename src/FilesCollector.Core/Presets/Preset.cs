@@ -4,7 +4,12 @@ namespace FilesCollector.Core.Presets;
 
 public sealed class Preset
 {
-    public const int CurrentSchemaVersion = 1;
+    /// <summary>
+    /// Version 2: the .gitignore mode (<see cref="ScanOptions.GitIgnoreMode"/>), and the
+    /// chosen file stored relative to the scan root. Older presets are migrated on reading
+    /// (<see cref="PresetMigration"/>).
+    /// </summary>
+    public const int CurrentSchemaVersion = 2;
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 

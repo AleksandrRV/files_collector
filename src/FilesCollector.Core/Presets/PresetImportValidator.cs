@@ -71,7 +71,7 @@ public static class PresetImportException
 /// </summary>
 /// <remarks>
 /// <para>The validator implements the same rules as
-/// <c>docs/schemas/files-collector-preset-v1.schema.json</c> (the schema is meant for
+/// <c>docs/schemas/files-collector-preset-v2.schema.json</c> (the schema is meant for
 /// editors; the application does not depend on a schema library). Property names are
 /// taken from the <see cref="PresetExportData"/> classes, so the validator cannot drift
 /// from the data model, and a test keeps the schema file in sync with both.</para>
@@ -199,9 +199,21 @@ public static class PresetImportValidator
             }
         }
 
-        if (properties.TryGetValue("gitIgnorePath", out var gitIgnorePath) && gitIgnorePath.ValueKind != JsonValueKind.Null)
+        var hasGitIgnorePath = false;
+        if (properties.TryGetValue("gitIgnorePath", out var gitIgnorePath) && gitIgnorePath.ValueKind != JsonValueKind.Null &&
+            ExpectKind(gitIgnorePath, JsonValueKind.String, "a string or null", $"{path}.gitIgnorePath", errors))
         {
-            ExpectKind(gitIgnorePath, JsonValueKind.String, "a string or null", $"{path}.gitIgnorePath", errors);
+            hasGitIgnorePath = !string.IsNullOrWhiteSpace(gitIgnorePath.GetString());
+        }
+
+        if (properties.TryGetValue("gitIgnoreMode", out var gitIgnoreMode) && gitIgnoreMode.ValueKind != JsonValueKind.Null)
+        {
+            if (ValidateEnum<GitIgnoreMode>(gitIgnoreMode, $"{path}.gitIgnoreMode", errors, out var mode) &&
+                mode == GitIgnoreMode.Custom &&
+                !hasGitIgnorePath)
+            {
+                errors.Add(new PresetImportError($"{path}.gitIgnorePath", "the property is required when gitIgnoreMode is \"Custom\", for example \".gitignore\"."));
+            }
         }
     }
 

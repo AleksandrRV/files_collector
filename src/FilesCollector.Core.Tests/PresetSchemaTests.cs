@@ -8,7 +8,7 @@ using Xunit;
 namespace FilesCollector.Core.Tests;
 
 /// <summary>
-/// Keeps <c>docs/schemas/files-collector-preset-v1.schema.json</c> in sync with the
+/// Keeps <c>docs/schemas/files-collector-preset-v2.schema.json</c> in sync with the
 /// export data classes and the validator limits.
 /// </summary>
 public sealed class PresetSchemaTests
@@ -31,7 +31,9 @@ public sealed class PresetSchemaTests
     {
         Strings(Root.GetProperty("$defs").GetProperty("collectionMode").GetProperty("enum")).Should().Equal(Enum.GetNames<CollectionMode>());
         Strings(Item("paths").GetProperty("properties").GetProperty("type").GetProperty("enum")).Should().BeEquivalentTo(Enum.GetNames<PathRuleKind>());
-        Root.GetProperty("properties").GetProperty("$schema").GetProperty("const").GetString().Should().Be(PresetExportData.CurrentSchema);
+        Strings(Root.GetProperty("properties").GetProperty("$schema").GetProperty("enum")).Should().BeEquivalentTo(PresetExportData.SupportedSchemas)
+            .And.StartWith(PresetExportData.CurrentSchema);
+        Strings(Root.GetProperty("properties").GetProperty("scan").GetProperty("properties").GetProperty("gitIgnoreMode").GetProperty("enum")).Should().Equal(Enum.GetNames<GitIgnoreMode>());
     }
 
     [Fact]
@@ -61,7 +63,7 @@ public sealed class PresetSchemaTests
 
     private static string GetSchemaPath([CallerFilePath] string sourceFilePath = "")
     {
-        const string fileName = "files-collector-preset-v1.schema.json";
+        const string fileName = "files-collector-preset-v2.schema.json";
         var sourcePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourceFilePath) ?? string.Empty, "..", "..", "docs", "schemas", fileName));
         return File.Exists(sourcePath) ? sourcePath : Path.Combine(AppContext.BaseDirectory, "Schemas", fileName);
     }

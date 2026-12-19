@@ -1,13 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using FilesCollector.Core.Ignore;
 using FilesCollector.Core.Presets;
 using FilesCollector.Core.Rules;
 using FilesCollector.Infrastructure.Reporting;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
-using Microsoft.Extensions.Logging;
 
 namespace FilesCollector.Presentation;
 
@@ -36,21 +34,24 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
 
     private readonly SessionState _session;
     private readonly UiServices _ui;
-    private readonly ILogger<FiltersViewModel> _logger;
     private Timer? _patternEditTimer;
     private bool _isLoading;
+    private bool _isChangingGitIgnore;
 
-    public FiltersViewModel(SessionState session, UiServices ui, ILogger<FiltersViewModel> logger)
+    public FiltersViewModel(SessionState session, GitIgnoreService gitIgnore, UiServices ui)
     {
         _session = session;
         _ui = ui;
-        _logger = logger;
+        GitIgnore = gitIgnore;
     }
+
+    /// <summary>The .gitignore rules in use: status, files read, loading.</summary>
+    public GitIgnoreService GitIgnore { get; }
 
     /// <summary>Raised after the scan options of the working preset changed; the plan must be recalculated.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>Raised when the visible tree is no longer right: other .gitignore rules or a different link setting.</summary>
+    /// <summary>Raised when the visible tree is no longer right because of a different link setting (new .gitignore rules come through <see cref="GitIgnoreService.FilterChanged"/>).</summary>
     public event EventHandler? TreeRebuildRequired;
 
     /// <summary>Raised when "Follow reparse points" changed (the inventory may have to walk links now).</summary>
@@ -98,16 +99,29 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
     [ObservableProperty]
     private int legacyTextCodePage;
 
+    /// <summary>Which ignore files the preset applies (automatic by default).</summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ClearGitIgnoreCommand))]
+    [NotifyPropertyChangedFor(nameof(GitIgnoreModeText))]
+    [NotifyCanExecuteChangedFor(nameof(RemoveGitIgnoreCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RestoreAutoGitIgnoreCommand))]
+    private GitIgnoreMode gitIgnoreMode = GitIgnoreMode.Auto;
+
+    /// <summary>The chosen file in <see cref="GitIgnoreMode.Custom"/>, relative to the scan root (absolute on another drive).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GitIgnoreModeText))]
     private string gitIgnorePath = string.Empty;
 
-    [ObservableProperty]
-    private string gitIgnoreStatus = "No .gitignore file is selected.";
+    /// <summary>The setting in words: "Automatic", "File: tools/.gitignore", "Off".</summary>
+    public string GitIgnoreModeText => GitIgnoreMode switch
+    {
+        GitIgnoreMode.Custom => $"File: {GitIgnorePath}",
+        GitIgnoreMode.Off => "Off (removed in this preset)",
+        _ => "Automatic: the scan root, its folders and its Git repository"
+    };
 
     /// <summary>
     /// Shows the scan options of a newly activated preset without reporting them as changes.
-    /// The caller reloads the .gitignore rules afterwards (<see cref="ReloadGitIgnoreFilter"/>).
+    /// The caller reloads the .gitignore rules afterwards (<see cref="GitIgnoreService.Reload"/>).
     /// </summary>
     public void Load(Preset preset)
     {
@@ -124,7 +138,8 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
             RedactRootPath = options.RedactRootPath;
             IncludeFileMetadataBlocks = options.IncludeFileMetadataBlocks;
             InventoryRefreshMinutes = options.InventoryRefreshMinutes;
-            GitIgnorePath = options.GitIgnorePath ?? string.Empty;
+            GitIgnoreMode = options.GitIgnoreMode;
+            GitIgnorePath = options.GitIgnoreMode == GitIgnoreMode.Custom ? options.GitIgnorePath ?? string.Empty : string.Empty;
             LegacyTextCodePage = LegacyTextEncodings.IsSupported(options.LegacyTextCodePage)
                 ? options.LegacyTextCodePage
                 : LegacyTextEncodings.SystemDefault;
@@ -140,67 +155,37 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
         }
     }
 
-    /// <summary>
-    /// Reads the rules of the selected .gitignore file into <see cref="SessionState.GitIgnoreFilter"/>.
-    /// The filter is built for the current scan root, because .gitignore patterns are
-    /// relative to the folder that contains the file.
-    /// </summary>
-    public void ReloadGitIgnoreFilter()
-    {
-        _session.GitIgnoreFilter = null;
-        var configuredPath = GitIgnorePath.Trim();
-        if (string.IsNullOrEmpty(configuredPath))
-        {
-            GitIgnoreStatus = "No .gitignore file is selected.";
-            return;
-        }
-
-        if (!_session.HasScanRoot)
-        {
-            GitIgnoreStatus = "The .gitignore file will be applied once a scan root is loaded.";
-            return;
-        }
-
-        try
-        {
-            var fullPath = Path.GetFullPath(configuredPath);
-            if (!File.Exists(fullPath))
-            {
-                GitIgnoreStatus = $"The .gitignore file was not found: {fullPath}";
-                _logger.LogWarning("The selected .gitignore file {GitIgnorePath} does not exist.", fullPath);
-                return;
-            }
-
-            var filter = GitIgnoreFilter.Load(fullPath, _session.ScanRoot);
-            if (filter.IsEmpty)
-            {
-                GitIgnoreStatus = $"The .gitignore file contains no rules: {fullPath}";
-                return;
-            }
-
-            _session.GitIgnoreFilter = filter;
-            GitIgnoreStatus = $"{filter.PatternCount} rule(s) applied from {fullPath}";
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            GitIgnoreStatus = $"The .gitignore file could not be read: {exception.Message}";
-            _logger.LogWarning(exception, "The selected .gitignore file {GitIgnorePath} could not be read.", configuredPath);
-        }
-    }
-
     public void Dispose()
     {
         _patternEditTimer?.Dispose();
     }
 
-    [RelayCommand]
-    private void SelectGitIgnore()
+    /// <summary>"Remove": no ignore file is applied; remembered in the preset.</summary>
+    [RelayCommand(CanExecute = nameof(CanRemoveGitIgnore))]
+    private void RemoveGitIgnore()
     {
-        var initialDirectory = !string.IsNullOrWhiteSpace(GitIgnorePath) && File.Exists(GitIgnorePath)
-            ? Path.GetDirectoryName(Path.GetFullPath(GitIgnorePath))
-            : _session.ScanRoot;
+        SetGitIgnore(GitIgnoreMode.Off, string.Empty, "The .gitignore rules are removed from this preset.");
+    }
+
+    private bool CanRemoveGitIgnore() => GitIgnoreMode != GitIgnoreMode.Off;
+
+    /// <summary>"Restore auto": the .gitignore files are found automatically again.</summary>
+    [RelayCommand(CanExecute = nameof(CanRestoreAutoGitIgnore))]
+    private void RestoreAutoGitIgnore()
+    {
+        SetGitIgnore(GitIgnoreMode.Auto, string.Empty, "The .gitignore files are found automatically again.");
+    }
+
+    private bool CanRestoreAutoGitIgnore() => GitIgnoreMode != GitIgnoreMode.Auto;
+
+    /// <summary>"Choose another...": one file applies instead of the automatic search, stored relative to the scan root.</summary>
+    [RelayCommand]
+    private void ChooseGitIgnore()
+    {
+        var current = new ScanOptions { GitIgnoreMode = GitIgnoreMode, GitIgnorePath = GitIgnorePath }.ResolveCustomGitIgnorePath(_session.ScanRoot);
+        var initialDirectory = current is not null && File.Exists(current) ? Path.GetDirectoryName(current) : _session.ScanRoot;
         var filePath = _ui.FilePicker.PickFileToOpen(
-            "Select a .gitignore file",
+            "Choose a .gitignore file",
             GitIgnoreFileFilters,
             Directory.Exists(initialDirectory) ? initialDirectory : null,
             ".gitignore");
@@ -209,30 +194,34 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
             return;
         }
 
-        var selectedPath = Path.GetFullPath(filePath);
-        if (string.Equals(GitIgnorePath, selectedPath, StringComparison.OrdinalIgnoreCase))
+        var storedPath = ScanOptions.ToStoredGitIgnorePath(filePath, _session.ScanRoot);
+        if (GitIgnoreMode == GitIgnoreMode.Custom && string.Equals(GitIgnorePath, storedPath, StringComparison.OrdinalIgnoreCase))
         {
-            // The same file was chosen again: reload it so that edits made outside the
-            // application are picked up.
-            ReloadGitIgnoreFilter();
-            TreeRebuildRequired?.Invoke(this, EventArgs.Empty);
-            Changed?.Invoke(this, EventArgs.Empty);
-            _session.StatusText = $".gitignore rules reloaded: {selectedPath}";
+            // The same file again: read it again (edits are normally picked up by themselves).
+            GitIgnore.Reload();
+            _session.StatusText = $".gitignore rules reloaded: {storedPath}";
             return;
         }
 
-        GitIgnorePath = selectedPath;
+        SetGitIgnore(GitIgnoreMode.Custom, storedPath, $".gitignore file chosen: {storedPath}");
     }
 
-    [RelayCommand(CanExecute = nameof(CanClearGitIgnore))]
-    private void ClearGitIgnore()
+    /// <summary>Changes the mode and the path together: one change of the preset, one load of the rules.</summary>
+    private void SetGitIgnore(GitIgnoreMode mode, string path, string status)
     {
-        GitIgnorePath = string.Empty;
-    }
+        _isChangingGitIgnore = true;
+        try
+        {
+            GitIgnorePath = path;
+            GitIgnoreMode = mode;
+        }
+        finally
+        {
+            _isChangingGitIgnore = false;
+        }
 
-    private bool CanClearGitIgnore()
-    {
-        return !string.IsNullOrWhiteSpace(GitIgnorePath);
+        OnGitIgnoreSettingChanged();
+        _session.StatusText = status;
     }
 
     partial void OnIncludeHiddenChanged(bool value) => ApplyChanges();
@@ -290,20 +279,20 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
         return !GetErrors(propertyName).Any();
     }
 
-    partial void OnGitIgnorePathChanged(string value)
+    partial void OnGitIgnoreModeChanged(GitIgnoreMode value) => OnGitIgnoreSettingChanged();
+
+    partial void OnGitIgnorePathChanged(string value) => OnGitIgnoreSettingChanged();
+
+    private void OnGitIgnoreSettingChanged()
     {
-        if (_isLoading)
+        if (_isLoading || _isChangingGitIgnore)
         {
-            // A preset is being loaded; the caller reloads the filter afterwards.
+            // A preset is being loaded (the caller reloads the rules), or both values are being set.
             return;
         }
 
-        ReloadGitIgnoreFilter();
         ApplyChanges();
-        TreeRebuildRequired?.Invoke(this, EventArgs.Empty);
-        _session.StatusText = string.IsNullOrWhiteSpace(value)
-            ? "The .gitignore filter has been reset."
-            : $".gitignore filter applied: {value}";
+        GitIgnore.Reload();
     }
 
     /// <summary>Patterns are typed character by character: they are applied once typing pauses.</summary>
@@ -341,7 +330,8 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
             options.InventoryRefreshMinutes = InventoryRefreshMinutes;
         }
 
-        options.GitIgnorePath = GitIgnorePath.Trim();
+        options.GitIgnoreMode = GitIgnoreMode;
+        options.GitIgnorePath = GitIgnoreMode == GitIgnoreMode.Custom ? GitIgnorePath.Trim() : string.Empty;
         options.LegacyTextCodePage = LegacyTextEncodings.IsSupported(LegacyTextCodePage) ? LegacyTextCodePage : LegacyTextEncodings.SystemDefault;
         options.IncludePatterns = ParsePatterns(IncludePatternsText);
         options.ExcludePatterns = ParsePatterns(ExcludePatternsText);

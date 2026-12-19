@@ -109,6 +109,7 @@
     <KeyBinding Key="S" Modifiers="Control+Shift" Command="{Binding Presets.SaveAsCommand}" />
     <KeyBinding Key="F5" Command="{Binding ReloadCommand}" />
     <KeyBinding Key="C" Modifiers="Control+Shift" Command="{Binding Export.CopyReportToClipboardCommand}" />
+    <KeyBinding Key="E" Modifiers="Control" Command="{Binding Export.ExportArchiveCommand}" />
   </Window.InputBindings>
 
   <Grid>
@@ -130,6 +131,7 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
@@ -177,7 +179,14 @@
                 Command="{Binding Export.CopyReportToClipboardCommand}"
                 Content="Copy to clipboard"
                 ToolTip="Create the report and put its text on the clipboard, ready to paste into a chat or an editor (Ctrl+Shift+C). The file is saved too only if Settings say so." />
-        <Button Grid.Column="5" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report" />
+        <Button Grid.Column="5"
+                Margin="0,0,8,0"
+                MinWidth="110"
+                Padding="12,6"
+                Command="{Binding Export.ExportArchiveCommand}"
+                Content="ZIP archive"
+                ToolTip="Copy the original files in Full and Signatures mode into a ZIP archive in the outputs folder, under a folder named after the scan root (Ctrl+E)." />
+        <Button Grid.Column="6" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report" />
       </Grid>
 
       <Border Grid.Row="1" Margin="0,14,0,12" Padding="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="8">
@@ -286,16 +295,23 @@
                 <CheckBox Margin="0,6,0,0" Content="Follow reparse points" IsChecked="{Binding Filters.FollowReparsePoints}" />
                 <CheckBox Margin="0,6,0,0" Content="Redact root path in output" IsChecked="{Binding Filters.RedactRootPath}" />
                 <CheckBox Margin="0,6,0,0" Content="Include per-file YAML metadata blocks" IsChecked="{Binding Filters.IncludeFileMetadataBlocks}" />
-                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text=".gitignore file:" />
-                <TextBox IsReadOnly="True"
-                         Text="{Binding Filters.GitIgnorePath, Mode=OneWay}"
-                         ToolTip="Files and folders matched by this .gitignore file are hidden from the tree and excluded from the report and statistics."
-                         TextWrapping="Wrap" />
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text=".gitignore:" />
+                <TextBlock Foreground="{DynamicResource TextPrimaryBrush}"
+                           Text="{Binding Filters.GitIgnoreModeText}"
+                           ToolTip="Files and folders matched by the .gitignore rules are hidden from the tree and excluded from the report, the ZIP archive and the statistics."
+                           TextWrapping="Wrap" />
+                <TextBlock Margin="0,2,0,0"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{Binding Filters.GitIgnore.StatusText}"
+                           ToolTip="{Binding Filters.GitIgnore.SourcesText}"
+                           ToolTipService.ShowOnDisabled="True"
+                           TextWrapping="Wrap" />
                 <WrapPanel Margin="0,4,0,0">
-                  <Button Margin="0,0,8,0" Padding="10,4" Command="{Binding Filters.SelectGitIgnoreCommand}" Content="Select .gitignore..." />
-                  <Button Padding="10,4" Command="{Binding Filters.ClearGitIgnoreCommand}" Content="Reset" />
+                  <Button Margin="0,0,8,4" Padding="10,4" Command="{Binding Filters.RemoveGitIgnoreCommand}" Content="Remove" ToolTip="Apply no .gitignore rules in this preset" />
+                  <Button Margin="0,0,8,4" Padding="10,4" Command="{Binding Filters.RestoreAutoGitIgnoreCommand}" Content="Restore auto" ToolTip="Find the .gitignore files of the scan root, its folders and its Git repository automatically" />
+                  <Button Margin="0,0,8,4" Padding="10,4" Command="{Binding Filters.ChooseGitIgnoreCommand}" Content="Choose another..." ToolTip="Apply one chosen file instead; it is stored relative to the scan root" />
                 </WrapPanel>
-                <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Filters.GitIgnoreStatus}" TextWrapping="Wrap" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Periodic inventory refresh, minutes (0 = off, minimum 5):"
                            ToolTip="File changes are detected automatically, so a periodic full walk is rarely needed. Values from 1 to 4 act as 5." />
                 <TextBox x:Name="InventoryRefreshMinutesBox"
@@ -426,14 +442,14 @@
                         SelectionMode="Single"
                         IsReadOnly="True">
                 <DataGrid.Columns>
-                  <DataGridTextColumn Header="Report" Binding="{Binding DisplayName}" Width="*" />
+                  <DataGridTextColumn Header="Report / archive" Binding="{Binding DisplayName}" Width="*" />
                   <DataGridTextColumn Header="Created" Binding="{Binding Details}" Width="220" IsReadOnly="True" />
                   <DataGridTemplateColumn Width="290">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
                         <StackPanel Orientation="Horizontal">
                           <Button Margin="0,0,6,0" Padding="8,2" Content="Open" Command="{Binding DataContext.History.OpenReportCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
-                          <Button Margin="0,0,6,0" Padding="8,2" Content="Copy content" ToolTip="Put the text of the report on the clipboard" Command="{Binding DataContext.History.CopyReportContentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                          <Button Margin="0,0,6,0" Padding="8,2" Content="Copy content" ToolTip="Put the text of the report on the clipboard (not available for ZIP archives)" Command="{Binding DataContext.History.CopyReportContentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
                           <Button Padding="8,2" Content="Copy path" Command="{Binding DataContext.History.CopyReportPathCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
                         </StackPanel>
                       </DataTemplate>
@@ -467,6 +483,15 @@
                            FontSize="12"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="Off: the copied report exists only on the clipboard. Reports larger than about 200K tokens are copied after a confirmation; the limit is 64 MiB."
+                           TextWrapping="Wrap" />
+                <CheckBox Margin="0,12,0,0"
+                          Content="Include the Markdown report in the ZIP archive"
+                          IsChecked="{Binding Settings.IncludeReportInArchive}"
+                          ToolTip="ZIP archive (Ctrl+E) then also puts the report (and the manifest, if it is on) at the top of the archive, next to the folder of the original files." />
+                <TextBlock Margin="22,2,0,0"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="Off: the archive holds only the original files in Full and Signatures mode."
                            TextWrapping="Wrap" />
               </StackPanel>
             </ScrollViewer>
@@ -540,7 +565,7 @@
             <StackPanel Orientation="Horizontal">
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Export.GenerationStatus}" TextTrimming="CharacterEllipsis" />
               <Button Margin="12,0,0,0" Padding="8,2" Command="{Binding Export.CancelCommand}" Content="Cancel" />
-              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputCommand}" Content="Open report" />
+              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputCommand}" Content="Open result" ToolTip="Open the last report or ZIP archive created" />
               <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputsCommand}" Content="Open outputs" />
             </StackPanel>
           </StackPanel>

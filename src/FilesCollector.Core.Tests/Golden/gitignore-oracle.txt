@@ -1,0 +1,39 @@
+[scan root: root]
+.gitignore
+README.md
+abbc.txt
+cache.txt
+docs/.gitignore
+docs/guide.md
+docs/manual.pdf
+docs/sub/manual.pdf
+generated/c.cs
+important.log
+important.swp
+keep/y.tmp
+nested-only/a.txt
+override.txt
+space name/file name.txt
+src/.gitignore
+src/dist/app.js
+src/lib/.gitignore
+src/lib/temp-keep.txt
+src/lib/trace.log
+src/lib/x.cs
+src/main.cs
+src/override.txt
+src/trace.log
+src/vendor/README.md
+src/x/generated/b.cs
+[scan root: src]
+.gitignore
+dist/app.js
+lib/.gitignore
+lib/temp-keep.txt
+lib/trace.log
+lib/x.cs
+main.cs
+override.txt
+trace.log
+vendor/README.md
+x/generated/b.cs

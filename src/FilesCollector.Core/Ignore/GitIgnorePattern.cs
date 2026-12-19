@@ -87,9 +87,12 @@ public sealed class GitIgnorePattern
         Regex regex;
         try
         {
+            // Interpreted, not compiled: a project may have hundreds of .gitignore files, and
+            // compiling costs far more than it saves (the literal-suffix check rejects most
+            // paths before the regex runs).
             regex = new Regex(
                 ToRegexPattern(pattern, isAnchored),
-                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
         catch (ArgumentException)
         {

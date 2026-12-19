@@ -39,6 +39,7 @@ public sealed class ReasonCodesTests
             [nameof(ReasonCodes.SignatureSyntaxWarning)] = "signature_syntax_warning",
             [nameof(ReasonCodes.DirectoryNotFound)] = "directory_not_found",
             [nameof(ReasonCodes.DirectoryReadFailed)] = "directory_read_failed",
+            [nameof(ReasonCodes.InvalidPath)] = "invalid_path",
         });
     }
 

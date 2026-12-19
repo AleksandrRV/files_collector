@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FilesCollector.Presentation;
 
-/// <summary>The "History" tab: reports in the outputs folder, newest first.</summary>
+/// <summary>The "History" tab: reports and ZIP archives in the outputs folder, newest first.</summary>
 /// <remarks>
 /// A report is a <c>.md</c> file; its <c>.manifest.json</c>, written only when the setting
 /// is on, is shown as a mark of the report, never as an entry of its own. A manifest whose
@@ -43,10 +43,21 @@ public sealed partial class HistoryViewModel
         try
         {
             Directory.CreateDirectory(_appPaths.OutputsDirectory);
-            foreach (var path in Directory.EnumerateFiles(_appPaths.OutputsDirectory, "*.md")
-                         .OrderByDescending(File.GetLastWriteTime))
+            var paths = Directory.EnumerateFiles(_appPaths.OutputsDirectory, "*.md")
+                .Concat(Directory.EnumerateFiles(_appPaths.OutputsDirectory, "*.zip"))
+                // "*.md" also matches longer extensions on Windows (8.3 names); keep the exact ones.
+                .Where(path => Path.GetExtension(path).Equals(".md", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(path).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(File.GetLastWriteTime);
+            foreach (var path in paths)
             {
                 var info = new FileInfo(path);
+                if (Path.GetExtension(path).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    // The archive and the report of one moment share the base name: show the extension.
+                    Items.Add(new ReportHistoryItem(path, info.Name, $"{info.LastWriteTime:yyyy-MM-dd HH:mm} | {DisplayFormat.Size(info.Length)} | ZIP"));
+                    continue;
+                }
+
                 var manifestPath = Path.ChangeExtension(path, ".manifest.json");
                 var hasManifest = File.Exists(manifestPath);
                 Items.Add(new ReportHistoryItem(
@@ -93,7 +104,7 @@ public sealed partial class HistoryViewModel
     }
 
     /// <summary>Puts the text of a report on the clipboard, with the same limit and question as "Copy to clipboard".</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanCopyReportContent))]
     private async Task CopyReportContent(ReportHistoryItem? item)
     {
         if (item is null || !EnsureExists(item))
@@ -137,6 +148,12 @@ public sealed partial class HistoryViewModel
         var description = ReportClipboard.Describe(fileCount, bytes);
         _session.StatusText = $"Copied to the clipboard: {item.DisplayName} ({description}).";
         _toast.Show($"Copied: {description}");
+    }
+
+    /// <summary>A ZIP archive has no text to copy.</summary>
+    private static bool CanCopyReportContent(ReportHistoryItem? item)
+    {
+        return item is { IsArchive: false };
     }
 
     /// <summary>

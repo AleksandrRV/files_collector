@@ -23,6 +23,7 @@ internal sealed record PresetWorkingState(
     bool RedactRootPath,
     bool IncludeFileMetadataBlocks,
     int InventoryRefreshMinutes,
+    GitIgnoreMode GitIgnoreMode,
     string GitIgnorePath,
     int LegacyTextCodePage,
     IReadOnlyList<string> IncludePatterns,
@@ -46,7 +47,8 @@ internal sealed record PresetWorkingState(
             options.RedactRootPath,
             options.IncludeFileMetadataBlocks,
             options.InventoryRefreshMinutes,
-            options.GitIgnorePath ?? string.Empty,
+            options.GitIgnoreMode,
+            options.GitIgnoreMode == GitIgnoreMode.Custom ? options.GitIgnorePath ?? string.Empty : string.Empty,
             options.LegacyTextCodePage,
             options.IncludePatterns.ToArray(),
             options.ExcludePatterns.ToArray());
@@ -71,6 +73,7 @@ internal sealed record PresetWorkingState(
             RedactRootPath == other.RedactRootPath &&
             IncludeFileMetadataBlocks == other.IncludeFileMetadataBlocks &&
             InventoryRefreshMinutes == other.InventoryRefreshMinutes &&
+            GitIgnoreMode == other.GitIgnoreMode &&
             string.Equals(GitIgnorePath, other.GitIgnorePath, StringComparison.OrdinalIgnoreCase) &&
             LegacyTextCodePage == other.LegacyTextCodePage &&
             ExtensionRules.SequenceEqual(other.ExtensionRules) &&

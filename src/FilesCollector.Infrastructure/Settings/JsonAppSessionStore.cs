@@ -20,6 +20,7 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
     private const string LastPresetIdKey = "LastPresetId";
     private const string CreateManifestKey = "CreateManifest";
     private const string SaveFileWhenCopyingKey = "SaveFileWhenCopying";
+    private const string IncludeReportInArchiveKey = "IncludeReportInArchive";
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
     private readonly IAppPaths _appPaths;
@@ -66,7 +67,8 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
             return new AppSettings
             {
                 CreateManifest = ReadFlag(root, CreateManifestKey),
-                SaveFileWhenCopying = ReadFlag(root, SaveFileWhenCopyingKey)
+                SaveFileWhenCopying = ReadFlag(root, SaveFileWhenCopyingKey),
+                IncludeReportInArchive = ReadFlag(root, IncludeReportInArchiveKey)
             };
         }
     }
@@ -80,6 +82,7 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
             {
                 root[CreateManifestKey] = settings.CreateManifest;
                 root[SaveFileWhenCopyingKey] = settings.SaveFileWhenCopying;
+                root[IncludeReportInArchiveKey] = settings.IncludeReportInArchive;
             });
         }
     }

@@ -17,12 +17,14 @@ public sealed partial class ExportViewModel : ObservableObject
 {
     private readonly IReportWriter _reportWriter;
     private readonly IReportTargetFactory _reportTargets;
+    private readonly IArchiveExporter _archiveExporter;
     private readonly SettingsViewModel _settings;
     private readonly ReportClipboard _clipboard;
     private readonly ToastViewModel _toast;
     private readonly IAppPaths _appPaths;
     private readonly SessionState _session;
     private readonly PlanService _plan;
+    private readonly GitIgnoreService _gitIgnore;
     private readonly InventoryService _inventory;
     private readonly PrefixPresetsViewModel _prefixPresets;
     private readonly HistoryViewModel _history;
@@ -32,12 +34,14 @@ public sealed partial class ExportViewModel : ObservableObject
     public ExportViewModel(
         IReportWriter reportWriter,
         IReportTargetFactory reportTargets,
+        IArchiveExporter archiveExporter,
         SettingsViewModel settings,
         ReportClipboard clipboard,
         ToastViewModel toast,
         IAppPaths appPaths,
         SessionState session,
         PlanService plan,
+        GitIgnoreService gitIgnore,
         InventoryService inventory,
         PrefixPresetsViewModel prefixPresets,
         HistoryViewModel history,
@@ -46,12 +50,14 @@ public sealed partial class ExportViewModel : ObservableObject
     {
         _reportWriter = reportWriter;
         _reportTargets = reportTargets;
+        _archiveExporter = archiveExporter;
         _settings = settings;
         _clipboard = clipboard;
         _toast = toast;
         _appPaths = appPaths;
         _session = session;
         _plan = plan;
+        _gitIgnore = gitIgnore;
         _inventory = inventory;
         _prefixPresets = prefixPresets;
         _history = history;
@@ -61,15 +67,17 @@ public sealed partial class ExportViewModel : ObservableObject
         {
             GenerateReportCommand.NotifyCanExecuteChanged();
             CopyReportToClipboardCommand.NotifyCanExecuteChanged();
+            ExportArchiveCommand.NotifyCanExecuteChanged();
         };
         // A report missing from the history may be the last one.
         _history.Items.CollectionChanged += (_, _) => OpenOutputCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>A report is being created, for a file or for the clipboard; one at a time.</summary>
+    /// <summary>A report or an archive is being created (file, clipboard, ZIP); one at a time.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GenerateReportCommand))]
     [NotifyCanExecuteChangedFor(nameof(CopyReportToClipboardCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportArchiveCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     private bool isGeneratingReport;
 
@@ -96,13 +104,27 @@ public sealed partial class ExportViewModel : ObservableObject
         return RunAsync(CopyReportToClipboardCoreAsync, cancellationToken);
     }
 
-    /// <summary>Cancels the report that is being created, whichever command started it.</summary>
+    /// <summary>
+    /// Copies the original files of the plan (Full and Signatures) into a ZIP archive in the
+    /// outputs folder (Ctrl+E); the report goes in too only when the setting says so.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanGenerateReport), IncludeCancelCommand = true)]
+    private Task ExportArchive(CancellationToken cancellationToken)
+    {
+        return RunAsync(ExportArchiveCoreAsync, cancellationToken);
+    }
+
+    /// <summary>Cancels the report or archive that is being created, whichever command started it.</summary>
     [RelayCommand(CanExecute = nameof(IsGeneratingReport))]
     private void Cancel()
     {
         GenerateReportCommand.Cancel();
         CopyReportToClipboardCommand.Cancel();
+        ExportArchiveCommand.Cancel();
     }
+
+    /// <summary>The most skipped files listed in the message after an export; the rest are counted.</summary>
+    public const int MaxSkippedFilesShown = 15;
 
     private bool CanGenerateReport()
     {
@@ -154,6 +176,9 @@ public sealed partial class ExportViewModel : ObservableObject
     private async Task<ReportGenerationRequest?> PrepareRequestAsync(CancellationToken cancellationToken)
     {
         GenerationStatus = "Preparing report generation...";
+        // The .gitignore files of the root may still be being searched; their rules decide
+        // which files the plan contains.
+        await _gitIgnore.WaitUntilLoadedAsync(cancellationToken);
         // Changes made a moment ago may still be waiting for their recalculation.
         var plan = await _plan.GetUpToDatePlanAsync(cancellationToken);
         if (plan is null)
@@ -188,7 +213,8 @@ public sealed partial class ExportViewModel : ObservableObject
     {
         return new Progress<ReportGenerationProgress>(value =>
         {
-            GenerationStatus = $"Processing {value.CompletedFiles}/{value.TotalFiles}: {value.CurrentPath}";
+            var action = value.Stage == ExportStage.Archive ? "Archiving" : "Processing";
+            GenerationStatus = $"{action} {value.CompletedFiles}/{value.TotalFiles}: {value.CurrentPath}";
         });
     }
 
@@ -241,6 +267,51 @@ public sealed partial class ExportViewModel : ObservableObject
         var description = ReportClipboard.Describe(fileCount, bytes);
         GenerationStatus = $"Copied to the clipboard: {description}.{saved}";
         _toast.Show($"Copied: {description}");
+    }
+
+    private async Task ExportArchiveCoreAsync(ReportGenerationRequest request, CancellationToken cancellationToken)
+    {
+        var includeReport = _settings.Current.IncludeReportInArchive;
+        if (request.Plan.FullCount + request.Plan.SignaturesCount == 0 && !includeReport)
+        {
+            GenerationStatus = "Nothing to archive: no file is in Full or Signatures mode.";
+            return;
+        }
+
+        var progress = CreateProgress();
+        var result = await Task.Run(() => _archiveExporter.Export(request, includeReport, progress, cancellationToken), cancellationToken);
+        LastOutputPath = result.ArchivePath;
+        _history.Load();
+
+        var name = Path.GetFileName(result.ArchivePath);
+        var summary = $"{DisplayFormat.Files(result.FileCount)}, {DisplayFormat.Size(result.TotalBytes)}{(result.ReportFileName is null ? string.Empty : ", with the report")}";
+        if (result.Skipped.Count == 0)
+        {
+            GenerationStatus = $"ZIP archive created: {name} ({summary}).";
+            _toast.Show($"ZIP archive created: {summary}");
+            return;
+        }
+
+        GenerationStatus = $"ZIP archive created: {name} ({summary}); {DisplayFormat.Files(result.Skipped.Count)} skipped.";
+        _toast.Show($"ZIP archive created: {summary}; {result.Skipped.Count} skipped");
+        _ui.Dialogs.ShowMessage("Some files were not archived", DescribeSkipped(name, result.Skipped));
+    }
+
+    private static string DescribeSkipped(string archiveName, IReadOnlyList<ArchiveSkippedFile> skipped)
+    {
+        var lines = new List<string>
+        {
+            $"{archiveName} was created without {DisplayFormat.Files(skipped.Count)}:",
+            string.Empty
+        };
+        lines.AddRange(skipped.Take(MaxSkippedFilesShown).Select(file =>
+            $"• {file.RelativePath} — {ReasonCodes.Describe(file.Reason)}{(file.Detail is null ? string.Empty : $" ({file.Detail.TrimEnd('.')})")}"));
+        if (skipped.Count > MaxSkippedFilesShown)
+        {
+            lines.Add($"…and {skipped.Count - MaxSkippedFilesShown} more.");
+        }
+
+        return string.Join(Environment.NewLine, lines);
     }
 
     private (ReportGenerationResult Result, string? Text) WriteText(

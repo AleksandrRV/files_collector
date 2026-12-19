@@ -41,12 +41,16 @@ public sealed class ViewModelTestHost : IDisposable
     /// <param name="waitForInventoryCache">False to return while the cache is still loading.</param>
     /// <param name="planner">Replaces the collection planner (for example, to watch its calls).</param>
     /// <param name="planDelay">The pause before the plan is calculated; zero by default.</param>
+    /// <param name="gitIgnoreLoader">Replaces the loader of the .gitignore files (for example, to hold the search).</param>
+    /// <param name="gitIgnoreWatcher">Replaces the watcher of the .gitignore files.</param>
     public ViewModelTestHost(
         string testDirectory,
         Func<string, StubInventoryStore>? inventoryStore = null,
         bool waitForInventoryCache = true,
         ICollectionPlanner? planner = null,
-        TimeSpan? planDelay = null)
+        TimeSpan? planDelay = null,
+        FilesCollector.Core.Ignore.IGitIgnoreLoader? gitIgnoreLoader = null,
+        FilesCollector.Core.Ignore.IGitIgnoreWatcher? gitIgnoreWatcher = null)
     {
         _previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(_context);
@@ -74,7 +78,9 @@ public sealed class ViewModelTestHost : IDisposable
             ContentProbe,
             new UiServices(Dialogs, FilePicker, Shell, Clipboard, new TestUiDispatcher(_context)),
             PrefixDialogs,
-            planner),
+            planner,
+            GitIgnoreLoader: gitIgnoreLoader,
+            GitIgnoreWatcher: gitIgnoreWatcher),
             planDelay);
         ViewModel = _services.GetRequiredService<MainWindowViewModel>();
         PlanService = _services.GetRequiredService<FilesCollector.Presentation.Session.PlanService>();
@@ -91,7 +97,7 @@ public sealed class ViewModelTestHost : IDisposable
     /// </summary>
     public void WaitForPlan()
     {
-        RunPostedCallbacksUntil(() => !ViewModel.Plan.IsRecalculating);
+        RunPostedCallbacksUntil(() => !ViewModel.Plan.IsRecalculating && !ViewModel.Filters.GitIgnore.IsLoading);
     }
 
     public string ProjectRoot { get; }

@@ -1,5 +1,6 @@
 using FilesCollector.Core;
 using FilesCollector.Core.FileSystem;
+using FilesCollector.Core.Ignore;
 using FilesCollector.Core.Inventory;
 using FilesCollector.Core.Presets;
 using FilesCollector.Core.Planning;
@@ -7,6 +8,7 @@ using FilesCollector.Core.Prefixes;
 using FilesCollector.Core.Reporting;
 using FilesCollector.Core.Settings;
 using FilesCollector.Infrastructure.FileSystem;
+using FilesCollector.Infrastructure.Ignore;
 using FilesCollector.Infrastructure.Inventory;
 using FilesCollector.Infrastructure.Settings;
 using FilesCollector.Infrastructure.Prefixes;
@@ -33,7 +35,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IReportWriter, MarkdownReportWriter>();
         services.AddSingleton<IReportTargetFactory, ReportTargetFactory>();
+        services.AddSingleton<IArchiveExporter, ZipArchiveExporter>();
         services.AddSingleton<IFileContentProbe, SampledFileContentProbe>();
+        services.AddSingleton<IGitIgnoreLoader, GitIgnoreLoader>();
+        services.AddSingleton<IGitIgnoreWatcher, GitIgnoreWatcher>();
         services.AddSingleton<IPresetRepository, JsonPresetRepository>();
         services.AddSingleton<IPrefixPresetRepository, JsonPrefixPresetRepository>();
         // One store for the session and the settings: both live in settings.json.

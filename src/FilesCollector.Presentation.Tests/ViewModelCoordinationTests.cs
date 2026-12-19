@@ -110,19 +110,20 @@ public sealed class ViewModelCoordinationTests : IDisposable
     {
         using var host = new ViewModelTestHost(_testDirectory);
         var viewModel = host.ViewModel;
-        var gitIgnorePath = Path.Combine(host.ProjectRoot, ".gitignore");
-        File.WriteAllText(gitIgnorePath, "src/\n");
+        var gitIgnorePath = Path.Combine(host.ProjectRoot, "rules", "custom.gitignore");
+        Directory.CreateDirectory(Path.GetDirectoryName(gitIgnorePath)!);
+        File.WriteAllText(gitIgnorePath, "/src/\n");
         host.FilePicker.FileToOpen = gitIgnorePath;
 
-        viewModel.Filters.SelectGitIgnoreCommand.Execute(null);
+        viewModel.Filters.ChooseGitIgnoreCommand.Execute(null);
         host.WaitForPlan();
 
-        viewModel.Filters.GitIgnoreStatus.Should().StartWith("1 rule(s) applied");
+        viewModel.Filters.GitIgnore.StatusText.Should().Be("Using: rules/custom.gitignore — 1 rule(s)");
         viewModel.Tree.RootNodes.Single().Children.Should().NotContain(node => node.DisplayName == "src");
         viewModel.Plan.FullCount.Should().Be(0);
         viewModel.Presets.IsDirty.Should().BeTrue();
 
-        viewModel.Filters.ClearGitIgnoreCommand.Execute(null);
+        viewModel.Filters.RemoveGitIgnoreCommand.Execute(null);
         host.WaitForPlan();
 
         viewModel.Tree.RootNodes.Single().Children.Should().Contain(node => node.DisplayName == "src");
@@ -178,6 +179,12 @@ public sealed class ViewModelCoordinationTests : IDisposable
         foreach (var property in properties)
         {
             var preset = new Preset();
+            if (property.Name == nameof(ScanOptions.GitIgnorePath))
+            {
+                // The path belongs to a chosen file; in the other modes it is not kept.
+                preset.ScanOptions.GitIgnoreMode = GitIgnoreMode.Custom;
+            }
+
             var saved = PresetWorkingState.Capture(preset, new RuleSet(), "C:\\Project", null);
             property.SetValue(preset.ScanOptions, ChangedValue(property.GetValue(preset.ScanOptions)));
 
@@ -196,6 +203,7 @@ public sealed class ViewModelCoordinationTests : IDisposable
             long number => number + 1,
             string text => text + "x",
             CollectionMode mode => mode == CollectionMode.Full ? CollectionMode.Excluded : CollectionMode.Full,
+            GitIgnoreMode mode => mode == GitIgnoreMode.Auto ? GitIgnoreMode.Off : GitIgnoreMode.Auto,
             List<string> list => list.Append("*.x").ToList(),
             _ => throw new NotSupportedException($"Add a changed value for {value?.GetType().Name ?? "null"}.")
         };

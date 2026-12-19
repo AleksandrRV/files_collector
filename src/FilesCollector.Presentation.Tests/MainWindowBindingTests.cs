@@ -142,6 +142,7 @@ public sealed partial class MainWindowBindingTests
 
     [Theory]
     [InlineData("C", "Control+Shift", "Export.CopyReportToClipboardCommand")]
+    [InlineData("E", "Control", "Export.ExportArchiveCommand")]
     [InlineData("S", "Control", "Presets.SaveCommand")]
     [InlineData("S", "Control+Shift", "Presets.SaveAsCommand")]
     [InlineData("F5", null, "ReloadCommand")]

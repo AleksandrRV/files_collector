@@ -15,4 +15,7 @@ public sealed record AppSettings
     /// "Create report". Off by default.
     /// </summary>
     public bool SaveFileWhenCopying { get; init; }
+
+    /// <summary>Whether the ZIP export also puts the Markdown report into the archive. Off by default.</summary>
+    public bool IncludeReportInArchive { get; init; }
 }

@@ -148,15 +148,20 @@ public sealed class ClipboardExportTests : IDisposable
     [Fact]
     public void Cancel_stops_copying_to_the_clipboard()
     {
-        using var host = new ViewModelTestHost(_testDirectory);
+        using var planner = new GatedPlanner();
+        using var host = new ViewModelTestHost(_testDirectory, planner: planner);
         var export = host.ViewModel.Export;
         export.CancelCommand.CanExecute(null).Should().BeFalse();
+        // A change whose plan is still being calculated: the copy waits for it.
+        planner.Close();
+        host.ViewModel.Filters.IncludeHidden = true;
 
         export.CopyReportToClipboardCommand.Execute(null);
         export.CancelCommand.CanExecute(null).Should().BeTrue();
         export.GenerateReportCommand.CanExecute(null).Should().BeFalse("one report at a time");
         export.CancelCommand.Execute(null);
         host.RunPostedCallbacksUntil(() => !export.IsGeneratingReport);
+        planner.Open();
 
         export.GenerationStatus.Should().Be("Report generation canceled.");
         host.Clipboard.Text.Should().BeNull();

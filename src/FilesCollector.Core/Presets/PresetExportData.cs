@@ -26,7 +26,14 @@ public sealed class PresetExportData
         Converters = { new JsonStringEnumConverter() }
     };
 
-    public const string CurrentSchema = "files-collector-preset-v1";
+    /// <summary>The tag written into new export files.</summary>
+    public const string CurrentSchema = "files-collector-preset-v2";
+
+    /// <summary>
+    /// Tags accepted on import. Version 1 has no <c>scan.gitIgnoreMode</c>: a file with
+    /// <c>gitIgnorePath</c> uses that file, a file without it the automatic mode.
+    /// </summary>
+    public static IReadOnlyList<string> SupportedSchemas { get; } = ["files-collector-preset-v1", CurrentSchema];
 
     /// <summary>Hand-edited files may contain comments and trailing commas.</summary>
     private static readonly JsonDocumentOptions DocumentOptions = new()
@@ -73,7 +80,8 @@ public sealed class PresetExportData
                 RedactRootPath = scanOptions.RedactRootPath,
                 IncludeFileMetadataBlocks = scanOptions.IncludeFileMetadataBlocks,
                 InventoryRefreshMinutes = Math.Clamp(scanOptions.InventoryRefreshMinutes, 0, PresetImportValidator.MaxInventoryRefreshMinutes),
-                GitIgnorePath = string.IsNullOrWhiteSpace(scanOptions.GitIgnorePath) ? null : scanOptions.GitIgnorePath,
+                GitIgnoreMode = scanOptions.GitIgnoreMode == GitIgnoreMode.Custom && string.IsNullOrWhiteSpace(scanOptions.GitIgnorePath) ? GitIgnoreMode.Auto : scanOptions.GitIgnoreMode,
+                GitIgnorePath = scanOptions.GitIgnoreMode == GitIgnoreMode.Custom && !string.IsNullOrWhiteSpace(scanOptions.GitIgnorePath) ? scanOptions.GitIgnorePath : null,
                 LegacyTextCodePage = LegacyTextEncodings.IsSupported(scanOptions.LegacyTextCodePage) ? scanOptions.LegacyTextCodePage : LegacyTextEncodings.SystemDefault
             },
             Extensions = preset.ExtensionRules
@@ -121,7 +129,8 @@ public sealed class PresetExportData
                 RedactRootPath = scan.RedactRootPath,
                 IncludeFileMetadataBlocks = scan.IncludeFileMetadataBlocks,
                 InventoryRefreshMinutes = Math.Clamp(scan.InventoryRefreshMinutes, 0, PresetImportValidator.MaxInventoryRefreshMinutes),
-                GitIgnorePath = string.IsNullOrWhiteSpace(scan.GitIgnorePath) ? string.Empty : scan.GitIgnorePath.Trim(),
+                GitIgnoreMode = ResolveGitIgnoreMode(scan),
+                GitIgnorePath = ResolveGitIgnoreMode(scan) == GitIgnoreMode.Custom ? scan.GitIgnorePath!.Trim() : string.Empty,
                 LegacyTextCodePage = LegacyTextEncodings.IsSupported(scan.LegacyTextCodePage) ? scan.LegacyTextCodePage : LegacyTextEncodings.SystemDefault
             },
             ScanRootPath = scanRootPath,
@@ -146,11 +155,11 @@ public sealed class PresetExportData
         try
         {
             using var document = JsonDocument.Parse(json, DocumentOptions);
-            if (!HasCurrentSchemaTag(document.RootElement))
+            if (!HasSupportedSchemaTag(document.RootElement))
             {
                 throw PresetImportException.Create(
                     $"The file is not a Files Collector preset export: the \"$schema\" tag is missing or unknown (expected \"{CurrentSchema}\").",
-                    [new PresetImportError("$.$schema", $"expected \"{CurrentSchema}\".")]);
+                    [new PresetImportError("$.$schema", $"expected \"{CurrentSchema}\" (or \"{SupportedSchemas[0]}\" for older exports).")]);
             }
 
             var errors = PresetImportValidator.Validate(document.RootElement);
@@ -183,6 +192,14 @@ public sealed class PresetExportData
         }
     }
 
+    /// <summary>The mode of the file; without one, a file with a path uses it (as in version 1) and a file without a path the automatic mode.</summary>
+    private static GitIgnoreMode ResolveGitIgnoreMode(ScanSection scan)
+    {
+        var hasPath = !string.IsNullOrWhiteSpace(scan.GitIgnorePath);
+        var mode = scan.GitIgnoreMode ?? (hasPath ? GitIgnoreMode.Custom : GitIgnoreMode.Auto);
+        return mode == GitIgnoreMode.Custom && !hasPath ? GitIgnoreMode.Auto : mode;
+    }
+
     private static List<string> CleanPatterns(List<string>? patterns)
     {
         return (patterns ?? [])
@@ -192,13 +209,13 @@ public sealed class PresetExportData
             .ToList();
     }
 
-    private static bool HasCurrentSchemaTag(JsonElement root)
+    private static bool HasSupportedSchemaTag(JsonElement root)
     {
         return root.ValueKind == JsonValueKind.Object &&
             root.EnumerateObject().Any(property =>
                 string.Equals(property.Name, "$schema", StringComparison.OrdinalIgnoreCase) &&
                 property.Value.ValueKind == JsonValueKind.String &&
-                string.Equals(property.Value.GetString(), CurrentSchema, StringComparison.OrdinalIgnoreCase));
+                SupportedSchemas.Contains(property.Value.GetString(), StringComparer.OrdinalIgnoreCase));
     }
 
     public sealed class ScanSection
@@ -227,8 +244,15 @@ public sealed class PresetExportData
         public int InventoryRefreshMinutes { get; set; }
 
         /// <summary>
-        /// Optional path of a .gitignore file whose rules hide matching files and
-        /// folders. Omitted from the export file when the option is not used.
+        /// Which ignore files apply: <c>Auto</c> (found in the scan root, its folders and
+        /// its repository), <c>Custom</c> (<see cref="GitIgnorePath"/>) or <c>Off</c>.
+        /// Missing: <c>Custom</c> when a path is given, otherwise <c>Auto</c>.
+        /// </summary>
+        public GitIgnoreMode? GitIgnoreMode { get; set; }
+
+        /// <summary>
+        /// For <c>Custom</c>: the file, relative to the scan root (or absolute). Omitted from
+        /// the export file in the other modes.
         /// </summary>
         public string? GitIgnorePath { get; set; }
 

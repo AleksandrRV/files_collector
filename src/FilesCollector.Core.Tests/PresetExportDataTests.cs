@@ -34,7 +34,8 @@ public sealed class PresetExportDataTests
                 RedactRootPath = true,
                 IncludeFileMetadataBlocks = false,
                 InventoryRefreshMinutes = 7,
-                GitIgnorePath = @"C:\roots\demo\.gitignore"
+                GitIgnoreMode = GitIgnoreMode.Custom,
+                GitIgnorePath = "tools/review.gitignore"
             }
         };
 
@@ -59,6 +60,48 @@ public sealed class PresetExportDataTests
         PresetExportData.Deserialize(json).ToPreset("Demo", @"C:\roots\demo").ScanOptions.GitIgnorePath.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("\"gitIgnorePath\": \"tools/.gitignore\"", GitIgnoreMode.Custom, "tools/.gitignore")]
+    [InlineData("\"gitIgnorePath\": null", GitIgnoreMode.Auto, "")]
+    [InlineData("\"includeHidden\": false", GitIgnoreMode.Auto, "")]
+    public void A_version_1_file_imports_with_the_matching_mode(string scanProperty, GitIgnoreMode mode, string path)
+    {
+        var json = $$"""{ "$schema": "files-collector-preset-v1", "name": "Old", "scan": { {{scanProperty}} } }""";
+
+        var options = PresetExportData.Deserialize(json).ToPreset("Old", @"C:\roots\demo").ScanOptions;
+
+        options.GitIgnoreMode.Should().Be(mode);
+        options.GitIgnorePath.Should().Be(path);
+    }
+
+    [Theory]
+    [InlineData(GitIgnoreMode.Auto)]
+    [InlineData(GitIgnoreMode.Off)]
+    public void Modes_without_a_file_round_trip_and_omit_the_path(GitIgnoreMode mode)
+    {
+        var json = PresetExportData.FromPreset(new Preset { Name = "Demo", ScanOptions = new ScanOptions { GitIgnoreMode = mode, GitIgnorePath = "left/over" } }).Serialize();
+
+        json.Should().Contain($"\"gitIgnoreMode\": \"{mode}\"").And.NotContain("gitIgnorePath");
+        PresetExportData.Deserialize(json).ToPreset("Demo", @"C:\roots\demo").ScanOptions.GitIgnoreMode.Should().Be(mode);
+    }
+
+    [Fact]
+    public void A_chosen_mode_needs_a_file()
+    {
+        var import = () => PresetExportData.Deserialize("""{ "$schema": "files-collector-preset-v2", "scan": { "gitIgnoreMode": "Custom" } }""");
+
+        import.Should().Throw<InvalidDataException>()
+            .Which.Message.Should().Contain("$.scan.gitIgnorePath").And.Contain("required when gitIgnoreMode is \"Custom\"");
+    }
+
+    [Fact]
+    public void An_unknown_mode_is_rejected()
+    {
+        var import = () => PresetExportData.Deserialize("""{ "$schema": "files-collector-preset-v2", "scan": { "gitIgnoreMode": "Sometimes" } }""");
+
+        import.Should().Throw<InvalidDataException>().Which.Message.Should().Contain("$.scan.gitIgnoreMode").And.Contain("\"Auto\", \"Custom\", \"Off\"");
+    }
+
     [Fact]
     public void Serialized_file_is_human_readable()
     {
@@ -70,7 +113,8 @@ public sealed class PresetExportDataTests
 
         var json = PresetExportData.FromPreset(preset).Serialize();
 
-        json.Should().Contain("\"$schema\": \"files-collector-preset-v1\"");
+        json.Should().Contain("\"$schema\": \"files-collector-preset-v2\"");
+        json.Should().Contain("\"gitIgnoreMode\": \"Auto\"");
         json.Should().Contain("\"defaultMode\": \"Full\"");
         json.Should().Contain("\"type\": \"Directory\"");
         json.Should().Contain("\"mode\": \"Excluded\"");

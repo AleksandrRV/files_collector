@@ -17,6 +17,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<SessionState>();
         services.AddSingleton<InventoryService>();
         services.AddSingleton<PlanService>();
+        services.AddSingleton<GitIgnoreService>();
         services.AddSingleton<ToastViewModel>();
         services.AddSingleton<ReportClipboard>();
         services.AddSingleton<PrefixPresetsViewModel>();

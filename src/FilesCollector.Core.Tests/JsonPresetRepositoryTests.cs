@@ -111,21 +111,47 @@ public sealed class JsonPresetRepositoryTests : IDisposable
     {
         var repository = CreateRepository();
         var now = DateTimeOffset.Now;
-        var gitIgnorePath = Path.Combine(_testDirectory, ".gitignore");
         var preset = new Preset
         {
             Id = Guid.NewGuid(),
             Name = "With gitignore",
             CreatedAt = now,
             UpdatedAt = now,
-            ScanOptions = new ScanOptions { GitIgnorePath = "  " + gitIgnorePath + "  " }
+            ScanOptions = new ScanOptions { GitIgnoreMode = GitIgnoreMode.Custom, GitIgnorePath = "  tools/.gitignore  " }
         };
 
         repository.Save(preset);
         var restored = CreateRepository().Get(preset.Id);
 
         restored.Should().NotBeNull();
-        restored!.ScanOptions.GitIgnorePath.Should().Be(gitIgnorePath);
+        restored!.ScanOptions.GitIgnoreMode.Should().Be(GitIgnoreMode.Custom);
+        restored.ScanOptions.GitIgnorePath.Should().Be("tools/.gitignore");
+    }
+
+    [Theory]
+    [InlineData(GitIgnoreMode.Auto)]
+    [InlineData(GitIgnoreMode.Off)]
+    public void Only_a_chosen_file_keeps_its_path(GitIgnoreMode mode)
+    {
+        var repository = CreateRepository();
+        var preset = new Preset { Id = Guid.NewGuid(), Name = "Mode " + mode, ScanOptions = new ScanOptions { GitIgnoreMode = mode, GitIgnorePath = "left/over" } };
+
+        repository.Save(preset);
+        var restored = CreateRepository().Get(preset.Id)!;
+
+        restored.ScanOptions.GitIgnoreMode.Should().Be(mode);
+        restored.ScanOptions.GitIgnorePath.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_chosen_mode_without_a_file_falls_back_to_auto()
+    {
+        var repository = CreateRepository();
+        var preset = new Preset { Id = Guid.NewGuid(), Name = "No file", ScanOptions = new ScanOptions { GitIgnoreMode = GitIgnoreMode.Custom } };
+
+        repository.Save(preset);
+
+        CreateRepository().Get(preset.Id)!.ScanOptions.GitIgnoreMode.Should().Be(GitIgnoreMode.Auto);
     }
 
     [Fact]
@@ -137,6 +163,7 @@ public sealed class JsonPresetRepositoryTests : IDisposable
 
         restored.Should().NotBeNull();
         restored!.ScanOptions.GitIgnorePath.Should().BeEmpty();
+        restored.ScanOptions.GitIgnoreMode.Should().Be(GitIgnoreMode.Auto, "new presets find the .gitignore files automatically");
     }
 
     private JsonPresetRepository CreateRepository()

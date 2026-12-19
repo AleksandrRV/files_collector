@@ -23,6 +23,7 @@ public sealed class ScanOptionsTests
             RedactRootPath = true,
             IncludeFileMetadataBlocks = false,
             InventoryRefreshMinutes = 30,
+            GitIgnoreMode = GitIgnoreMode.Custom,
             GitIgnorePath = @"C:\Project\.gitignore",
             LegacyTextCodePage = 1251
         };
@@ -56,6 +57,7 @@ public sealed class ScanOptionsTests
             nameof(ScanOptions.RedactRootPath),
             nameof(ScanOptions.IncludeFileMetadataBlocks),
             nameof(ScanOptions.InventoryRefreshMinutes),
+            nameof(ScanOptions.GitIgnoreMode),
             nameof(ScanOptions.GitIgnorePath),
             nameof(ScanOptions.LegacyTextCodePage));
         defaults.Clone().Should().BeEquivalentTo(defaults);

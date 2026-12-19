@@ -8,12 +8,23 @@ using Microsoft.Extensions.Logging;
 
 namespace FilesCollector.Infrastructure.Presets;
 
+/// <summary>
+/// Presets as JSON files in the presets folder (<c>{id}.json</c>) with an index of names.
+/// </summary>
+/// <remarks>
+/// A preset of an older schema version is migrated when it is read. On the first access
+/// the stored files of older versions are migrated too, after a copy of the whole folder
+/// has been made in <c>presets/backup-v{version}-{time}</c>; when the copy fails, the files
+/// stay as they are and are migrated in memory on every read.
+/// </remarks>
 public sealed class JsonPresetRepository : IPresetRepository
 {
     private const string IndexFileName = "index.json";
+    private const string BackupFolderPrefix = "backup-v";
     private readonly IAppPaths _appPaths;
     private readonly ILogger<JsonPresetRepository> _logger;
     private readonly object _syncRoot = new();
+    private bool _isMigrationChecked;
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
         WriteIndented = true,
@@ -100,7 +111,7 @@ public sealed class JsonPresetRepository : IPresetRepository
             normalized.ScanOptions ??= new ScanOptions();
             normalized.ScanOptions.IncludePatterns ??= [];
             normalized.ScanOptions.ExcludePatterns ??= [];
-            normalized.ScanOptions.GitIgnorePath = NormalizeGitIgnorePath(normalized.ScanOptions.GitIgnorePath);
+            PresetMigration.NormalizeGitIgnore(normalized.ScanOptions);
             normalized.PathRules = normalized.PathRules
                 .Select(rule => rule with { RelativePath = RuleSet.NormalizeRelativePath(rule.RelativePath) })
                 .ToList();
@@ -180,6 +191,96 @@ public sealed class JsonPresetRepository : IPresetRepository
     private void EnsureStorage()
     {
         Directory.CreateDirectory(_appPaths.PresetsDirectory);
+        MigrateStoredPresetsOnce();
+    }
+
+    /// <summary>
+    /// Rewrites the preset files of older schema versions in the current one, after copying
+    /// the folder to a backup. Runs once per instance.
+    /// </summary>
+    private void MigrateStoredPresetsOnce()
+    {
+        if (_isMigrationChecked)
+        {
+            return;
+        }
+
+        _isMigrationChecked = true;
+        try
+        {
+            var outdated = Directory.EnumerateFiles(_appPaths.PresetsDirectory, "*.json")
+                .Where(path => !string.Equals(Path.GetFileName(path), IndexFileName, StringComparison.OrdinalIgnoreCase))
+                .Select(path => (Path: path, Version: ReadSchemaVersion(path)))
+                .Where(file => file.Version is { } version && version < Preset.CurrentSchemaVersion)
+                .ToList();
+            if (outdated.Count == 0)
+            {
+                return;
+            }
+
+            var oldestVersion = outdated.Min(file => file.Version!.Value);
+            var backupDirectory = CreateBackup(oldestVersion);
+            var migratedCount = outdated.Count;
+            foreach (var file in outdated)
+            {
+                if (TryReadPreset(file.Path) is { } migrated)
+                {
+                    WriteJsonAtomically(file.Path, migrated);
+                }
+            }
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation(
+                    "{Count} preset(s) were migrated to schema version {Version}; the previous files are in {BackupDirectory}.",
+                    migratedCount,
+                    Preset.CurrentSchemaVersion,
+                    backupDirectory);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // The presets are still migrated in memory whenever they are read.
+            _logger.LogWarning(exception, "The preset files could not be migrated; they are migrated in memory on every read.");
+        }
+    }
+
+    /// <summary>Copies every file of the presets folder (presets and index) into a new backup folder.</summary>
+    private string CreateBackup(int fromVersion)
+    {
+        var stamp = DateTimeOffset.Now.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+        var backupDirectory = Path.Combine(_appPaths.PresetsDirectory, $"{BackupFolderPrefix}{fromVersion}-{stamp}");
+        var suffix = 1;
+        while (Directory.Exists(backupDirectory))
+        {
+            backupDirectory = Path.Combine(_appPaths.PresetsDirectory, $"{BackupFolderPrefix}{fromVersion}-{stamp}_{suffix++}");
+        }
+
+        Directory.CreateDirectory(backupDirectory);
+        foreach (var path in Directory.EnumerateFiles(_appPaths.PresetsDirectory, "*.json"))
+        {
+            File.Copy(path, Path.Combine(backupDirectory, Path.GetFileName(path)));
+        }
+
+        return backupDirectory;
+    }
+
+    /// <summary>The "SchemaVersion" of a preset file; null when the file cannot be read as a preset.</summary>
+    private static int? ReadSchemaVersion(string path)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            return document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty(nameof(Preset.SchemaVersion), out var version) &&
+                version.TryGetInt32(out var value)
+                    ? value
+                    : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private List<Preset> LoadPresetsWithoutInitialization()
@@ -267,13 +368,13 @@ public sealed class JsonPresetRepository : IPresetRepository
                 return null;
             }
 
-            preset.SchemaVersion = Preset.CurrentSchemaVersion;
             preset.ExtensionRules ??= [];
             preset.PathRules ??= [];
             preset.ScanOptions ??= new ScanOptions();
             preset.ScanOptions.IncludePatterns ??= [];
             preset.ScanOptions.ExcludePatterns ??= [];
-            preset.ScanOptions.GitIgnorePath = NormalizeGitIgnorePath(preset.ScanOptions.GitIgnorePath);
+            PresetMigration.MigrateToCurrent(preset);
+            PresetMigration.NormalizeGitIgnore(preset.ScanOptions);
             return preset;
         }
         catch (JsonException exception)
@@ -291,11 +392,6 @@ public sealed class JsonPresetRepository : IPresetRepository
             _logger.LogWarning(exception, "Access to the preset file {PresetPath} was denied.", path);
             return null;
         }
-    }
-
-    private static string NormalizeGitIgnorePath(string? gitIgnorePath)
-    {
-        return string.IsNullOrWhiteSpace(gitIgnorePath) ? string.Empty : gitIgnorePath.Trim();
     }
 
     private void WriteJsonAtomically<T>(string path, T value)

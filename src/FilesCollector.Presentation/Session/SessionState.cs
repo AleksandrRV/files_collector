@@ -15,7 +15,7 @@ namespace FilesCollector.Presentation.Session;
 /// writes it: <see cref="ActivePreset"/> and <see cref="Rules"/> (loading) belong to
 /// <see cref="PresetsViewModel"/>; <see cref="ScanRoot"/> and
 /// <see cref="ExcludedDirectories"/> to <see cref="MainWindowViewModel"/>;
-/// <see cref="GitIgnoreFilter"/> to <see cref="FiltersViewModel"/>. The others read them.
+/// <see cref="GitIgnoreFilter"/> to <see cref="GitIgnoreService"/>. The others read them.
 /// </remarks>
 public sealed partial class SessionState : ObservableObject
 {

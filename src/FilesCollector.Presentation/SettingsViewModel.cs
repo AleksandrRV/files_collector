@@ -24,6 +24,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings = store.LoadSettings();
         createManifest = _settings.CreateManifest;
         saveFileWhenCopying = _settings.SaveFileWhenCopying;
+        includeReportInArchive = _settings.IncludeReportInArchive;
     }
 
     /// <summary>
@@ -37,6 +38,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private bool saveFileWhenCopying;
 
+    /// <summary>Whether the ZIP export also puts the Markdown report into the archive. Off by default.</summary>
+    [ObservableProperty]
+    private bool includeReportInArchive;
+
     /// <summary>The settings as they apply now, saved or not.</summary>
     public AppSettings Current => _settings;
 
@@ -48,6 +53,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnSaveFileWhenCopyingChanged(bool value)
     {
         Save(_settings with { SaveFileWhenCopying = value });
+    }
+
+    partial void OnIncludeReportInArchiveChanged(bool value)
+    {
+        Save(_settings with { IncludeReportInArchive = value });
     }
 
     private void Save(AppSettings settings)

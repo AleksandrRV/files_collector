@@ -35,6 +35,9 @@ public static class ReasonCodes
     public const string SignatureExtractionFailed = "signature_extraction_failed";
     public const string SignatureSyntaxWarning = "signature_syntax_warning";
 
+    // Decided while the ZIP archive is written.
+    public const string InvalidPath = "invalid_path";
+
     // Directory listing errors (tree and inventory).
     public const string DirectoryNotFound = "directory_not_found";
     public const string DirectoryReadFailed = "directory_read_failed";
@@ -65,6 +68,7 @@ public static class ReasonCodes
             CollectionModeExcluded => UnknownCodeDescription,
             DirectoryNotFound => "The folder no longer exists.",
             DirectoryReadFailed => "The folder could not be read.",
+            InvalidPath => "The path cannot be stored safely in an archive.",
             _ => UnknownCodeDescription
         };
     }
