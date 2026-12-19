@@ -48,6 +48,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<JsonAppSessionStore>();
         services.AddSingleton<IAppSessionStore>(provider => provider.GetRequiredService<JsonAppSessionStore>());
         services.AddSingleton<IAppSettingsStore>(provider => provider.GetRequiredService<JsonAppSessionStore>());
+        services.AddSingleton<IQuickReportStore>(provider => provider.GetRequiredService<JsonAppSessionStore>());
         return services;
     }
 }

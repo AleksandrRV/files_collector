@@ -1,13 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FilesCollector.Core;
+using FilesCollector.Core.Rules;
 using FilesCollector.Core.Settings;
 
 namespace FilesCollector.Infrastructure.Settings;
 
 /// <summary>
-/// <c>settings.json</c> in the local data folder: the session (the last preset) and the
-/// application-wide settings.
+/// <c>settings.json</c> in the local data folder: the session (the last preset), the
+/// application-wide settings and the quick report.
 /// </summary>
 /// <remarks>
 /// Each change reads the file, changes its own values and writes everything back, so the
@@ -15,7 +16,7 @@ namespace FilesCollector.Infrastructure.Settings;
 /// version of the application survive a run of an older one. A file that cannot be read
 /// counts as empty. The file is replaced atomically (written under a temporary name first).
 /// </remarks>
-public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
+public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore, IQuickReportStore
 {
     private const string LastPresetIdKey = "LastPresetId";
     private const string CreateManifestKey = "CreateManifest";
@@ -26,6 +27,11 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
     private const string SearchMatchCaseKey = "SearchMatchCase";
     private const string SearchIncludeFoldersKey = "SearchIncludeFolders";
     private const string SearchShowAbsolutePathsKey = "SearchShowAbsolutePaths";
+    private const string QuickReportKey = "QuickReport";
+    private const string QuickReportTextKey = "Text";
+    private const string QuickReportModeKey = "Mode";
+    private const string QuickReportApplyFiltersKey = "ApplyPresetFilters";
+    private const string QuickReportPrefixKey = "Prefix";
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
     private readonly IAppPaths _appPaths;
@@ -103,6 +109,52 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
                 root[SearchShowAbsolutePathsKey] = settings.SearchShowAbsolutePaths;
             });
         }
+    }
+
+    public QuickReportState LoadQuickReport()
+    {
+        lock (_syncRoot)
+        {
+            if (Read()?[QuickReportKey] is not JsonObject quick)
+            {
+                return QuickReportState.Default;
+            }
+
+            var defaults = QuickReportState.Default;
+            return new QuickReportState
+            {
+                Text = quick[QuickReportTextKey] is JsonValue text && text.TryGetValue<string>(out var value) ? value : defaults.Text,
+                // Only the two modes a quick report offers; anything else is the default.
+                Mode = quick[QuickReportModeKey] is JsonValue mode && mode.TryGetValue<string>(out var modeName) &&
+                    Enum.TryParse<CollectionMode>(modeName, ignoreCase: true, out var parsed) && parsed is CollectionMode.Full or CollectionMode.Signatures
+                    ? parsed
+                    : defaults.Mode,
+                ApplyPresetFilters = quick[QuickReportApplyFiltersKey] is not JsonValue filters || !filters.TryGetValue<bool>(out var apply) || apply,
+                Prefix = quick[QuickReportPrefixKey] is JsonValue prefix && prefix.TryGetValue<string>(out var prefixValue) && IsValidPrefix(prefixValue)
+                    ? prefixValue
+                    : defaults.Prefix
+            };
+        }
+    }
+
+    public void SaveQuickReport(QuickReportState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        lock (_syncRoot)
+        {
+            Update(root => root[QuickReportKey] = new JsonObject
+            {
+                [QuickReportTextKey] = state.Text,
+                [QuickReportModeKey] = state.Mode.ToString(),
+                [QuickReportApplyFiltersKey] = state.ApplyPresetFilters,
+                [QuickReportPrefixKey] = state.Prefix
+            });
+        }
+    }
+
+    private static bool IsValidPrefix(string prefix)
+    {
+        return prefix is QuickReportState.SameAsMainWindowPrefix or QuickReportState.NoPrefix || Guid.TryParse(prefix, out _);
     }
 
     /// <summary>A setting that is on only when stored as <c>true</c>; anything else is the default (off).</summary>

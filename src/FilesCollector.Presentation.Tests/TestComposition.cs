@@ -64,6 +64,8 @@ public static class TestComposition
         services.AddSingleton(dependencies.AppSettingsStore
             ?? dependencies.AppSessionStore as IAppSettingsStore
             ?? throw new ArgumentException("No settings store: pass AppSettingsStore or a session store that also stores the settings.", nameof(dependencies)));
+        services.AddSingleton(dependencies.AppSessionStore as IQuickReportStore
+            ?? throw new ArgumentException("No quick report store: pass a session store that also keeps the quick report.", nameof(dependencies)));
         services.AddSingleton(dependencies.ReportTargets ?? new ReportTargetFactory(dependencies.AppPaths));
         services.AddSingleton(dependencies.ArchiveExporter ?? new ZipArchiveExporter(dependencies.AppPaths, new SystemClock(), dependencies.ReportWriter));
         services.AddSingleton(dependencies.GitIgnoreLoader ?? new GitIgnoreLoader(NullLogger<GitIgnoreLoader>.Instance));

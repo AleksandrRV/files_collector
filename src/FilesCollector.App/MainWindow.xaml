@@ -117,6 +117,7 @@
     <KeyBinding Key="C" Modifiers="Control+Shift" Command="{Binding Export.CopyReportToClipboardCommand}" />
     <KeyBinding Key="E" Modifiers="Control" Command="{Binding Export.ExportArchiveCommand}" />
     <KeyBinding Key="P" Modifiers="Control+Shift" Command="{Binding Export.ExportPdfCommand}" />
+    <KeyBinding Key="R" Modifiers="Control" Command="{Binding OpenQuickReportCommand}" />
   </Window.InputBindings>
 
   <Grid>
@@ -138,6 +139,7 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
@@ -179,29 +181,35 @@
                 ToolTip="Toggle light/dark theme">
           <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
         </Button>
-        <Button Grid.Column="3" Margin="0,0,8,0" MinWidth="110" Command="{Binding ShowAboutCommand}" Content="About" />
+        <Button Grid.Column="3" Margin="0,0,8,0" MinWidth="80" Command="{Binding ShowAboutCommand}" Content="About" />
         <Button Grid.Column="4"
+                Margin="0,0,8,0"
+                Padding="12,6"
+                Command="{Binding OpenQuickReportCommand}"
+                Content="Quick report..."
+                ToolTip="A report of the files and folders you list, one per line, without the rules of the preset (Ctrl+R)" />
+        <Button Grid.Column="5"
                 Margin="0,0,8,0"
                 MinWidth="140"
                 Padding="12,6"
                 Command="{Binding Export.CopyReportToClipboardCommand}"
                 Content="Copy to clipboard"
                 ToolTip="Create the report and put its text on the clipboard, ready to paste into a chat or an editor (Ctrl+Shift+C). The file is saved too only if Settings say so." />
-        <Button Grid.Column="5"
+        <Button Grid.Column="6"
                 Margin="0,0,8,0"
                 MinWidth="110"
                 Padding="12,6"
                 Command="{Binding Export.ExportArchiveCommand}"
                 Content="ZIP archive"
                 ToolTip="Copy the original files in Full and Signatures mode into a ZIP archive in the outputs folder, under a folder named after the scan root (Ctrl+E)." />
-        <Button Grid.Column="6"
+        <Button Grid.Column="7"
                 Margin="0,0,8,0"
                 MinWidth="70"
                 Padding="12,6"
                 Command="{Binding Export.ExportPdfCommand}"
                 Content="PDF"
                 ToolTip="Save the full text of the report as one PDF in the outputs folder; the font is made smaller until it fits into the page limit from Settings. The text stays text: it can be selected and copied (Ctrl+Shift+P)." />
-        <Button Grid.Column="7" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report" />
+        <Button Grid.Column="8" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report" />
       </Grid>
 
       <Border Grid.Row="1" Margin="0,14,0,12" Padding="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="8">

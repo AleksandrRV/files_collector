@@ -1,0 +1,180 @@
+<Window x:Class="FilesCollector.App.QuickReportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Quick report"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{DynamicResource InterfaceFont}"
+        Width="920"
+        Height="620"
+        MinWidth="680"
+        MinHeight="440"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+  <!-- DataContext: the main window's view model (QuickReport.…, Export.…). -->
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+  </Window.Resources>
+
+  <Window.InputBindings>
+    <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding QuickReport.CreateReportCommand}" />
+    <KeyBinding Key="C" Modifiers="Control+Shift" Command="{Binding QuickReport.CopyToClipboardCommand}" />
+    <KeyBinding Key="E" Modifiers="Control" Command="{Binding QuickReport.ExportArchiveCommand}" />
+  </Window.InputBindings>
+
+  <Grid Margin="16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <StackPanel Grid.Row="0" Margin="0,0,0,10">
+      <TextBlock TextWrapping="Wrap"
+                 Foreground="{DynamicResource TextSecondaryBrush}"
+                 Text="One file or folder per line: a path from the scan root or a full path inside it. / and \, quotes and ./ are accepted; empty lines and lines starting with # are skipped. A listed file is always taken; the files of a listed folder can go through the preset's filters." />
+      <TextBlock Margin="0,6,0,0" TextTrimming="CharacterEllipsis">
+        <Run Foreground="{DynamicResource TextSecondaryBrush}" Text="Scan root: " />
+        <Run FontWeight="SemiBold" Text="{Binding QuickReport.ScanRoot, Mode=OneWay}" />
+      </TextBlock>
+    </StackPanel>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MinWidth="220" />
+        <ColumnDefinition Width="10" />
+        <ColumnDefinition Width="*" MinWidth="220" />
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="LinesBox"
+               AutomationProperties.Name="Files and folders, one per line"
+               Text="{Binding QuickReport.Text, UpdateSourceTrigger=PropertyChanged}"
+               AcceptsReturn="True"
+               AcceptsTab="False"
+               TextWrapping="NoWrap"
+               VerticalContentAlignment="Stretch"
+               VerticalScrollBarVisibility="Auto"
+               HorizontalScrollBarVisibility="Auto"
+               FontFamily="{DynamicResource MonoFont}"
+               FontSize="13"
+               ToolTip="src/App.cs&#x0a;docs\&#x0a;&quot;C:\Projects\Demo\README.md&quot;&#x0a;# a comment">
+        <TextBox.InputBindings>
+          <!-- Enter makes a new line; Ctrl+Enter creates the report. -->
+          <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding QuickReport.CreateReportCommand}" />
+        </TextBox.InputBindings>
+      </TextBox>
+      <Border Grid.Column="2"
+              Background="{DynamicResource SurfaceBrush}"
+              BorderBrush="{DynamicResource SurfaceBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="6">
+        <ListBox ItemsSource="{Binding QuickReport.Lines}"
+                 AutomationProperties.Name="Check of each line"
+                 Margin="4"
+                 Background="Transparent"
+                 BorderThickness="0"
+                 Foreground="{DynamicResource TextPrimaryBrush}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingPanel.IsVirtualizing="True">
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <DockPanel>
+                <TextBlock Width="34"
+                           Margin="0,0,6,0"
+                           DockPanel.Dock="Left"
+                           TextAlignment="Right"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{Binding LineNumber, Mode=OneWay}" />
+                <TextBlock x:Name="Glyph"
+                           Width="18"
+                           DockPanel.Dock="Left"
+                           FontWeight="Bold"
+                           Text="{Binding Glyph, Mode=OneWay}" />
+                <TextBlock TextWrapping="Wrap">
+                  <Run Text="{Binding Path, Mode=OneWay}" />
+                  <Run Foreground="{DynamicResource TextSecondaryBrush}" Text="—" />
+                  <Run x:Name="Message" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Message, Mode=OneWay}" />
+                </TextBlock>
+              </DockPanel>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Severity, Mode=OneWay}" Value="Ok">
+                  <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Severity, Mode=OneWay}" Value="Warning">
+                  <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Severity, Mode=OneWay}" Value="Error">
+                  <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                  <Setter TargetName="Message" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Border>
+    </Grid>
+
+    <WrapPanel Grid.Row="2" Margin="0,12,0,0">
+      <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="Mode:" />
+      <RadioButton Margin="0,0,12,0"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
+                   GroupName="QuickReportMode"
+                   Content="Full"
+                   IsChecked="{Binding QuickReport.IsFullMode}"
+                   ToolTip="The whole content of every file" />
+      <RadioButton Margin="0,0,24,0"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
+                   GroupName="QuickReportMode"
+                   Content="Signatures"
+                   IsChecked="{Binding QuickReport.IsSignaturesMode}"
+                   ToolTip="Only the structure of code files (classes, functions, keys)" />
+      <CheckBox Margin="0,0,24,0"
+                VerticalAlignment="Center"
+                Content="Apply the preset's filters inside folders"
+                IsChecked="{Binding QuickReport.ApplyPresetFilters}"
+                ToolTip="The files of a listed folder go through the preset's filters: hidden and system files, patterns, extensions, .gitignore. A listed file is always taken." />
+      <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="Prefix:" />
+      <ComboBox Width="260"
+                VerticalAlignment="Center"
+                ItemsSource="{Binding QuickReport.PrefixChoices}"
+                DisplayMemberPath="Name"
+                SelectedItem="{Binding QuickReport.SelectedPrefix}" />
+    </WrapPanel>
+
+    <DockPanel Grid.Row="3" Margin="0,12,0,0">
+      <TextBlock DockPanel.Dock="Right"
+                 Foreground="{DynamicResource TextSecondaryBrush}"
+                 Text="Checking..."
+                 Visibility="{Binding QuickReport.IsValidating, Converter={StaticResource BooleanToVisibilityConverter}}" />
+      <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding QuickReport.Summary}" />
+    </DockPanel>
+
+    <Grid Grid.Row="4" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock MaxWidth="330"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   Text="{Binding Export.GenerationStatus}"
+                   TextTrimming="CharacterEllipsis"
+                   ToolTip="{Binding Export.GenerationStatus}" />
+        <Button Margin="10,0,0,0" Padding="8,2" Command="{Binding Export.CancelCommand}" Content="Cancel" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal">
+        <Button Margin="0,0,8,0" Padding="12,6" Command="{Binding QuickReport.ExportArchiveCommand}" Content="ZIP archive"
+                ToolTip="The listed files in Full and Signatures mode in a ZIP archive in the outputs folder (Ctrl+E)" />
+        <Button Margin="0,0,8,0" Padding="12,6" Command="{Binding QuickReport.CopyToClipboardCommand}" Content="Copy to clipboard"
+                ToolTip="The text of the report on the clipboard, ready to paste into a chat or an editor (Ctrl+Shift+C)" />
+        <Button Margin="0,0,8,0" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding QuickReport.CreateReportCommand}" Content="Create report"
+                ToolTip="The Markdown report in the outputs folder (Ctrl+Enter)" />
+        <Button Padding="12,6" Content="Close" IsCancel="True" Click="OnCloseClick" ToolTip="The list is kept for next time (Esc)" />
+      </StackPanel>
+    </Grid>
+  </Grid>
+</Window>

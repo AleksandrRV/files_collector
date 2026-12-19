@@ -26,6 +26,8 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<FormatsViewModel>();
         services.AddSingleton<TreeViewModel>();
         services.AddSingleton<SearchViewModel>();
+        services.AddSingleton<FilesCollector.Core.Planning.QuickReportPlanner>();
+        services.AddSingleton<QuickReportViewModel>();
         services.AddSingleton<PlanSummaryViewModel>();
         services.AddSingleton<HistoryViewModel>();
         services.AddSingleton<SettingsViewModel>();

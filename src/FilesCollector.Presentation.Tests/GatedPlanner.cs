@@ -17,6 +17,13 @@ public sealed class GatedPlanner : ICollectionPlanner, IDisposable
 {
     private readonly CollectionPlanner _planner = new(new WindowsFileSystem());
     private readonly ManualResetEventSlim _gate = new(initialState: true);
+    private readonly bool _honorCancellation;
+
+    /// <param name="honorCancellation">Whether a cancelled calculation stops (at the gate or after it) like a real one.</param>
+    public GatedPlanner(bool honorCancellation = false)
+    {
+        _honorCancellation = honorCancellation;
+    }
 
     /// <summary>Calculations started from now on wait until <see cref="Open"/>.</summary>
     public void Close() => _gate.Reset();
@@ -33,8 +40,9 @@ public sealed class GatedPlanner : ICollectionPlanner, IDisposable
         IFileContentProbe? contentProbe = null,
         CancellationToken cancellationToken = default)
     {
-        _gate.Wait(TimeSpan.FromSeconds(10), CancellationToken.None);
-        return _planner.CreatePlan(inventory, ruleSet, extensionRules, scanOptions, gitIgnore, defaultMode, contentProbe, CancellationToken.None);
+        var token = _honorCancellation ? cancellationToken : CancellationToken.None;
+        _gate.Wait(TimeSpan.FromSeconds(10), token);
+        return _planner.CreatePlan(inventory, ruleSet, extensionRules, scanOptions, gitIgnore, defaultMode, contentProbe, token);
     }
 
     public void Dispose()

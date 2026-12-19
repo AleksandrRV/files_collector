@@ -42,6 +42,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         FormatsViewModel formats,
         TreeViewModel tree,
         SearchViewModel search,
+        QuickReportViewModel quickReport,
         PlanSummaryViewModel planSummary,
         HistoryViewModel history,
         ExportViewModel export,
@@ -64,6 +65,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Formats = formats;
         Tree = tree;
         Search = search;
+        QuickReport = quickReport;
         Plan = planSummary;
         History = history;
         Export = export;
@@ -107,6 +109,12 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>The search of the "File tree" tab: a flat list instead of the tree while the field is not empty.</summary>
     public SearchViewModel Search { get; }
+
+    /// <summary>The "Quick report" window: a report of files and folders listed one per line.</summary>
+    public QuickReportViewModel QuickReport { get; }
+
+    /// <summary>Raised when the "Quick report" window must be shown (or brought to the front).</summary>
+    public event EventHandler? QuickReportRequested;
 
     public PlanSummaryViewModel Plan { get; }
 
@@ -227,6 +235,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         _isShutDown = true;
+        // The list of an open quick report window is kept like when the window closes.
+        if (QuickReport.IsOpen)
+        {
+            QuickReport.Save();
+        }
+
+        QuickReport.Dispose();
         Filters.GitIgnore.Dispose();
         _inventory.Dispose();
         _plan.Dispose();
@@ -235,6 +250,14 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         // A report still being written is abandoned; its target removes the partial file.
         Export.CancelCommand.Execute(null);
         Toast.Dispose();
+    }
+
+    /// <summary>Opens the "Quick report" window (Ctrl+R), or brings it to the front.</summary>
+    [RelayCommand]
+    private void OpenQuickReport()
+    {
+        QuickReport.Open();
+        QuickReportRequested?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand]

@@ -9,9 +9,26 @@ using Microsoft.Extensions.Logging;
 
 namespace FilesCollector.Presentation;
 
+/// <summary>What an export makes.</summary>
+public enum ExportKind
+{
+    /// <summary>The Markdown report in the outputs folder.</summary>
+    Report,
+
+    /// <summary>The text of the report on the clipboard.</summary>
+    Clipboard,
+
+    /// <summary>The original files in a ZIP archive.</summary>
+    Archive,
+
+    /// <summary>The text of the report as one PDF.</summary>
+    Pdf
+}
+
 /// <summary>
-/// Creating the report from the current plan — as a file or on the clipboard — and opening
-/// the result.
+/// Creating the report from the current plan — as a file, on the clipboard, as a ZIP archive
+/// or a PDF — and opening the result. The quick report uses the same exports with its own
+/// plan (<see cref="ExportAsync"/>).
 /// </summary>
 public sealed partial class ExportViewModel : ObservableObject
 {
@@ -31,6 +48,7 @@ public sealed partial class ExportViewModel : ObservableObject
     private readonly HistoryViewModel _history;
     private readonly UiServices _ui;
     private readonly ILogger<ExportViewModel> _logger;
+    private CancellationTokenSource? _externalCancellation;
 
     public ExportViewModel(
         IReportWriter reportWriter,
@@ -129,7 +147,42 @@ public sealed partial class ExportViewModel : ObservableObject
         return RunAsync(ExportPdfCoreAsync, cancellationToken);
     }
 
-    /// <summary>Cancels the report or archive that is being created, whichever command started it.</summary>
+    /// <summary>
+    /// Makes a report, a clipboard copy, an archive or a PDF of a request made elsewhere (the
+    /// quick report): one export at a time, with the same status, cancel and history as the
+    /// main window's. Does nothing while another export runs.
+    /// </summary>
+    /// <param name="kind">What to make.</param>
+    /// <param name="prepareRequest">Makes the request; null (with the reason in <see cref="GenerationStatus"/>) when there is none.</param>
+    public async Task ExportAsync(ExportKind kind, Func<CancellationToken, Task<ReportGenerationRequest?>> prepareRequest)
+    {
+        ArgumentNullException.ThrowIfNull(prepareRequest);
+        if (IsGeneratingReport)
+        {
+            return;
+        }
+
+        using var cancellation = new CancellationTokenSource();
+        _externalCancellation = cancellation;
+        try
+        {
+            Func<ReportGenerationRequest, CancellationToken, Task> body = kind switch
+            {
+                ExportKind.Report => GenerateReportCoreAsync,
+                ExportKind.Clipboard => CopyReportToClipboardCoreAsync,
+                ExportKind.Archive => ExportArchiveCoreAsync,
+                ExportKind.Pdf => ExportPdfCoreAsync,
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+            };
+            await RunAsync(body, cancellation.Token, prepareRequest);
+        }
+        finally
+        {
+            _externalCancellation = null;
+        }
+    }
+
+    /// <summary>Cancels the report or archive that is being created, whichever command or window started it.</summary>
     [RelayCommand(CanExecute = nameof(IsGeneratingReport))]
     private void Cancel()
     {
@@ -137,6 +190,7 @@ public sealed partial class ExportViewModel : ObservableObject
         CopyReportToClipboardCommand.Cancel();
         ExportArchiveCommand.Cancel();
         ExportPdfCommand.Cancel();
+        _externalCancellation?.Cancel();
     }
 
     /// <summary>The most skipped files listed in the message after an export; the rest are counted.</summary>
@@ -147,13 +201,17 @@ public sealed partial class ExportViewModel : ObservableObject
         return !IsGeneratingReport && _plan.Current is not null;
     }
 
-    private async Task RunAsync(Func<ReportGenerationRequest, CancellationToken, Task> body, CancellationToken cancellationToken)
+    private async Task RunAsync(
+        Func<ReportGenerationRequest, CancellationToken, Task> body,
+        CancellationToken cancellationToken,
+        Func<CancellationToken, Task<ReportGenerationRequest?>>? prepareRequest = null)
     {
         IsGeneratingReport = true;
         ReportGenerationRequest? request = null;
         try
         {
-            request = await PrepareRequestAsync(cancellationToken);
+            GenerationStatus = "Preparing report generation...";
+            request = await (prepareRequest ?? PrepareRequestAsync)(cancellationToken);
             if (request is not null)
             {
                 await body(request, cancellationToken);
@@ -195,7 +253,6 @@ public sealed partial class ExportViewModel : ObservableObject
     /// <summary>The request for the current plan; null (with the reason in the status) when there is none.</summary>
     private async Task<ReportGenerationRequest?> PrepareRequestAsync(CancellationToken cancellationToken)
     {
-        GenerationStatus = "Preparing report generation...";
         // The .gitignore files of the root may still be being searched; their rules decide
         // which files the plan contains.
         await _gitIgnore.WaitUntilLoadedAsync(cancellationToken);

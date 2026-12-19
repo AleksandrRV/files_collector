@@ -19,6 +19,7 @@ public partial class MainWindow : Window
 
     private readonly MainWindowViewModel _viewModel;
     private bool _closeConfirmed;
+    private QuickReportWindow? _quickReportWindow;
 
     public MainWindow(MainWindowViewModel viewModel)
     {
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
             }
         };
         Loaded += (_, _) => UpdateSortGlyphs();
+        _viewModel.QuickReportRequested += (_, _) => ShowQuickReportWindow();
         // Numeric fields apply their value when they lose the focus; a keyboard shortcut
         // (Ctrl+S, F5) leaves the focus where it is, so the value is applied first.
         PreviewKeyDown += (_, e) =>
@@ -133,6 +135,30 @@ public partial class MainWindow : Window
     private void OnResetLocalRuleMenuItemClick(object sender, RoutedEventArgs e)
     {
         _viewModel.Tree.ResetLocalRuleCommand.Execute(null);
+    }
+
+    /// <summary>The "Quick report" window: one at a time, beside the main window; a second request brings it to the front.</summary>
+    private void ShowQuickReportWindow()
+    {
+        if (_quickReportWindow is { } open)
+        {
+            if (open.WindowState == WindowState.Minimized)
+            {
+                open.WindowState = WindowState.Normal;
+            }
+
+            open.Activate();
+            return;
+        }
+
+        var window = new QuickReportWindow { Owner = this, DataContext = _viewModel };
+        window.Closed += (_, _) =>
+        {
+            _viewModel.QuickReport.Close();
+            _quickReportWindow = null;
+        };
+        _quickReportWindow = window;
+        window.Show();
     }
 
     /// <summary>Ctrl+F: the search field of the "File tree" tab, its text selected.</summary>

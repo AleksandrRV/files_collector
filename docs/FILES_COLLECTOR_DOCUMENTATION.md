@@ -92,6 +92,7 @@ files-collector/
 | `Copy to clipboard` / `Ctrl+Shift+C` | Создаёт отчёт и помещает его текст в буфер обмена — для вставки в чат LLM или редактор. Файл сохраняется, только если это включено на вкладке `Settings` (раздел 11, «Копирование в буфер обмена»). |
 | `ZIP archive` / `Ctrl+E` | Копирует оригиналы файлов в режимах `Full` и `Signatures` в ZIP-архив в `outputs` (раздел 11, «Экспорт в ZIP»). |
 | `PDF` / `Ctrl+Shift+P` | Сохраняет полный текст отчёта одним PDF-файлом в `outputs`, уменьшая шрифт, пока текст не уложится в заданное число страниц (раздел 11, «Экспорт в PDF»). |
+| `Quick report...` / `Ctrl+R` | Окно быстрого отчёта: отчёт, буфер обмена или ZIP-архив по списку файлов и папок, без правил пресета (раздел 11, «Быстрый отчёт»). |
 | Поле поиска / `Ctrl+F` | Список всех файлов, путь или имя которых содержит текст, вместо дерева; назначение правил нескольким файлам сразу (раздел 9). |
 | `Create report` | Генерирует Markdown (и manifest, если он включён на вкладке `Settings`). |
 | `Open result` | Открывает последний созданный отчёт, ZIP-архив или PDF ассоциированным приложением. |
@@ -203,7 +204,13 @@ files-collector/
   "PdfAllowColumns": true,
   "SearchMatchCase": false,
   "SearchIncludeFolders": false,
-  "SearchShowAbsolutePaths": false
+  "SearchShowAbsolutePaths": false,
+  "QuickReport": {
+    "Text": "src/App.cs\ndocs/",
+    "Mode": "Full",
+    "ApplyPresetFilters": true,
+    "Prefix": "main"
+  }
 }
 ```
 
@@ -569,6 +576,24 @@ public static class Program
 
 PDF создаётся собственным кодом программы (`FilesCollector.Infrastructure\Pdf`): сторонние библиотеки не нужны.
 
+### Быстрый отчёт
+
+`Quick report...` (`Ctrl+R`) открывает окно, в котором отчёт собирается по списку, а не по правилам пресета: одна строка — один файл или папка. Окно немодальное: главное окно остаётся доступным, повторный `Ctrl+R` выводит окно быстрого отчёта на передний план.
+
+- **Строки.** Путь от корня сканирования или полный путь внутри корня; `/` и `\` одинаковы. Принимаются кавычки (`"…"`, `'…'`), начальные `./` и `/` (`/src/App.cs` — файл корня). Пустые строки и строки, начинающиеся с `#`, пропускаются, поэтому в списке можно оставлять комментарии. Корень целиком — `.`.
+- **Проверка на лету.** Через 0,3 с после ввода каждая строка проверяется, результат показывается справа с номером строки:
+  - `✓ file, 2.1 KiB`;
+  - `✓ folder, 12 files, 85 KiB (3 left out by the filters)`;
+  - `! repeats line 2`, `! folder, no files`, `! file, listed without content: size_limit` — не мешают отчёту;
+  - `✗ not found`, `✗ outside the scan root`, `✗ a folder of Files Collector itself`, `✗ not a path (wildcards are not supported)` — отчёт создаётся только после исправления таких строк.
+  Внизу — итог: число файлов, размер и оценка токенов. Строки проверяются заново и при изменении инвентаря, фильтров или пресета.
+- **Файл, указанный в строке,** попадает в отчёт всегда — даже скрытый, исключённый паттерном или `.gitignore`. Как и в любом отчёте, слишком большой, бинарный файл или ссылка на файл попадает только в список, без содержимого. Метаданные Git (`.git/…`) в отчёт не попадают никогда.
+- **Файлы папки** с флажком `Apply the preset's filters inside folders` (включён по умолчанию) проходят фильтры пресета: скрытые и системные файлы, паттерны, расширения (выключенное или `Excluded` на вкладке `Formats`), `.gitignore`. Без флажка берутся все файлы папки.
+- **Режим** — `Full` (по умолчанию) или `Signatures` — один для всех файлов; режимы расширений на вкладке `Formats` и правила путей пресета здесь не действуют.
+- **Префикс:** `Same as the main window` (по умолчанию — выбранный в главном окне, включая несохранённые правки), `No prefix` или любой префикс-пресет.
+- **Кнопки** `Create report` (`Ctrl+Enter`), `Copy to clipboard` (`Ctrl+Shift+C`), `ZIP archive` (`Ctrl+E`) работают так же, как в главном окне, и с теми же настройками вкладки `Settings` (manifest, сохранение файла при копировании, отчёт в архиве). Файлы называются `…_Quick_report.md` / `.zip`, в метаданных отчёта `preset: "Quick report"`. Статус, `Cancel` и история — общие с главным окном: одновременно идёт один экспорт. Корень, скрытие пути корня, metadata blocks, предел размера, ссылки и кодировка берутся из активного пресета.
+- **Запоминание.** Список, режим, флажок и префикс сохраняются в `settings.json` (ключ `QuickReport`) при закрытии окна, перед каждым экспортом и при закрытии программы, и восстанавливаются при следующем открытии окна.
+
 ### Текст и бинарные файлы
 
 - Поддерживаются UTF-8, UTF-8 BOM, UTF-16 LE/BE (с BOM) и запасная кодировка из настройки `Encoding of non-UTF-8 text` (по умолчанию ANSI-кодировка Windows). В metadata block и manifest указывается фактически применённая кодировка, например `windows-1251`.
@@ -737,7 +762,7 @@ outputs/app-data/
 |---|---|
 | `FilesCollector.App` | WPF: окна, XAML, темы, реализации сервисов `Services\Wpf*` и DI composition root (`App.xaml.cs`). Логики окна здесь нет. |
 | `FilesCollector.Presentation` | ViewModel частей главного окна, общее состояние сеанса, инвентарь и план (`Session\`), политика необработанных исключений. Без WPF (`net10.0`). Регистрация в DI — `AddFilesCollectorPresentation()`. |
-| `FilesCollector.Core` | Модели, правила, планирование, reporting contracts, session contracts, коды причин (`ReasonCodes`), общие правила путей, имён и расширений файлов. |
+| `FilesCollector.Core` | Модели, правила, планирование (в том числе план быстрого отчёта — `QuickReportPlanner`), reporting contracts, session contracts, коды причин (`ReasonCodes`), общие правила путей, имён и расширений файлов. |
 | `FilesCollector.Infrastructure` | Файловая система, JSON repositories, генератор отчёта (классификатор, потоковый рендерер, manifest), цели экспорта (файл, ZIP, текст), экспорт оригиналов в ZIP (`ZipArchiveExporter`), экспорт в PDF (`PdfReportExporter`; разбор и подмножество шрифта TrueType, раскладка и запись PDF — `Pdf\`), логирование, paths, контроль единственного экземпляра. |
 | `FilesCollector.Extractors` | C#, JS/TS, Python, JSON/YAML signatures extractors. |
 | `FilesCollector.Core.Tests` | Тесты Core, Infrastructure и Extractors. Не зависят от Windows. |
@@ -776,6 +801,7 @@ outputs/app-data/
   | `FiltersViewModel` | Вкладка «Filters»: параметры сканирования, паттерны (применяются через 0,6 с после ввода), `.gitignore`, кодировка |
   | `FormatsViewModel` | Вкладка «Formats»: режим по умолчанию и строки расширений |
   | `TreeViewModel` | Вкладка «File tree» и панель правил под ней: дерево, фильтры вида, правила путей (одному элементу и нескольким сразу) |
+  | `QuickReportViewModel` | Окно «Quick report»: список строк, проверка в фоне (`QuickReportPlanner`), режим, фильтры, префикс, экспорт через `ExportViewModel.ExportAsync`, запоминание (`IQuickReportStore`) |
   | `SearchViewModel` | Поиск вкладки «File tree»: плоский список файлов и папок вместо дерева (`FileSearchIndex`, строки `SearchResultItem`), сортировка, выделение, правила выделенным строкам через `TreeViewModel`, копирование путей |
   | `PlanSummaryViewModel` | Счётчики и оценка размера, заметки о паттернах, вкладка «Preview» |
   | `HistoryViewModel` | Вкладка «History»: отчёты `.md`, ZIP-архивы и PDF, отметка о manifest |
@@ -793,7 +819,7 @@ outputs/app-data/
   | `GitIgnoreService` | Правила `.gitignore` активного пресета для текущего корня: быстрое чтение файлов корня и папок над ним, фоновый поиск вложенных (`IGitIgnoreLoader`), наблюдение за файлами (`IGitIgnoreWatcher`), строка состояния; при других правилах дерево перестраивается, а план пересчитывается |
   | `PlanService` | План сбора по текущему инвентарю и пресету. Считается только в фоновом потоке, через 0,15 с после изменения, по копиям входных данных; устаревший расчёт отменяется. Затем — проверка содержимого файлов в фоне. Дерево, статистика, Formats, Preview и создание отчёта показывают один и тот же план |
 
-  Части не ссылаются друг на друга (кроме `ExportViewModel` → `HistoryViewModel` после создания отчёта, `ExportViewModel` → `SettingsViewModel` за настройками manifest и сохранения файла, `SearchViewModel` → `TreeViewModel` для назначения правил и `SearchViewModel` → `SettingsViewModel` за настройками поиска, и обращений к `PrefixPresetsViewModel`). Изменение, касающееся других частей, — событие: `Filters.Changed`, `Formats.Changed`, `Tree.RulesChanged` → проверка несохранённых изменений и пересчёт плана; `PlanService.PlanChanged` → дерево, счётчики, Formats, Preview и доступность `Create report` и `Copy to clipboard`; активация пресета → Filters и Formats показывают его настройки, план пересчитывается;
+  Части не ссылаются друг на друга (кроме `ExportViewModel` → `HistoryViewModel` после создания отчёта, `ExportViewModel` → `SettingsViewModel` за настройками manifest и сохранения файла, `SearchViewModel` → `TreeViewModel` для назначения правил и `SearchViewModel` → `SettingsViewModel` за настройками поиска, `QuickReportViewModel` → `ExportViewModel` для экспорта, и обращений к `PrefixPresetsViewModel`). Изменение, касающееся других частей, — событие: `Filters.Changed`, `Formats.Changed`, `Tree.RulesChanged` → проверка несохранённых изменений и пересчёт плана; `PlanService.PlanChanged` → дерево, счётчики, Formats, Preview и доступность `Create report` и `Copy to clipboard`; активация пресета → Filters и Formats показывают его настройки, план пересчитывается;
 - коды причин исключения и пропуска содержимого — константы `ReasonCodes` (Core). Они входят в формат отчёта и manifest, поэтому значения не меняются;
 - сравнение путей (`FilePaths`), допустимые символы имён (`FileNames`) и вид расширений (`FileExtensions`) определены один раз в Core и используются планировщиком, инвентарём, валидаторами пресетов, генератором отчёта и ViewModel;
 - планировщик рассчитан на большие проекты:
@@ -884,7 +910,7 @@ artifacts/portable/FilesCollector-1.2.3-win-arm64.zip
 1. Убедитесь, что restore, Release build и tests проходят без предупреждений.
 2. Проверьте ZIP: в корне только EXE, `docs`, `src`, `outputs`.
 3. Проведите smoke test на чистых Windows 10 и Windows 11 без Python, Node.js и .NET Runtime: архив `win-x64` на 64-разрядных системах, `win-x86` на 32-разрядной Windows 10, `win-arm64` на устройстве с ARM (если есть).
-4. Проверьте создание `.md` (по умолчанию без manifest) и `.md` + `.manifest.json` при включённой настройке на вкладке `Settings`, `Copy to clipboard` (`Ctrl+Shift+C`) со вставкой в редактор и в чат LLM, `Copy content` в истории, `ZIP archive` (`Ctrl+E`) с открытием архива в Проводнике (кириллица и пробелы в именах), `PDF` (`Ctrl+Shift+P`) с пределом 50 и 2 страницы (открыть в браузере и Adobe Acrobat Reader, выделить всё и вставить в редактор: текст, кириллица и отступы совпадают с отчётом), поиск (`Ctrl+F`, `Aa`, `Include folders`, `Full paths`, сортировка по колонкам, выделение нескольких строк и клавиши `1`–`4` и `0`, `Esc` возвращает дерево с раскрытыми папками), `Full`, `Signatures`, `Listed`, `Excluded`, автоматический `.gitignore` (вложенные файлы, `Remove` после сохранения и перезапуска, правка `.gitignore` при открытой программе), перевод пресетов прежней версии с резервной копией, portable mode и восстановление последнего пресета.
+4. Проверьте создание `.md` (по умолчанию без manifest) и `.md` + `.manifest.json` при включённой настройке на вкладке `Settings`, `Copy to clipboard` (`Ctrl+Shift+C`) со вставкой в редактор и в чат LLM, `Copy content` в истории, `ZIP archive` (`Ctrl+E`) с открытием архива в Проводнике (кириллица и пробелы в именах), `PDF` (`Ctrl+Shift+P`) с пределом 50 и 2 страницы (открыть в браузере и Adobe Acrobat Reader, выделить всё и вставить в редактор: текст, кириллица и отступы совпадают с отчётом), поиск (`Ctrl+F`, `Aa`, `Include folders`, `Full paths`, сортировка по колонкам, выделение нескольких строк и клавиши `1`–`4` и `0`, `Esc` возвращает дерево с раскрытыми папками), быстрый отчёт (`Ctrl+R`: строки с ошибками, кавычками и полными путями, `Create report`, `Copy to clipboard`, `ZIP archive`, восстановление списка после перезапуска, тёмная тема), `Full`, `Signatures`, `Listed`, `Excluded`, автоматический `.gitignore` (вложенные файлы, `Remove` после сохранения и перезапуска, правка `.gitignore` при открытой программе), перевод пресетов прежней версии с резервной копией, portable mode и восстановление последнего пресета.
 5. Сверьте прямые и транзитивные зависимости командой:
 
 ```powershell

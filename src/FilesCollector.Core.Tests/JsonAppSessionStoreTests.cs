@@ -1,3 +1,4 @@
+using FilesCollector.Core.Rules;
 using FilesCollector.Core.Settings;
 using FilesCollector.Infrastructure;
 using FilesCollector.Infrastructure.Settings;
@@ -66,6 +67,46 @@ public sealed class JsonAppSessionStoreTests : IDisposable
 
         AppSettings.Default.Should().Match<AppSettings>(defaults => !defaults.SearchMatchCase && !defaults.SearchIncludeFolders && !defaults.SearchShowAbsolutePaths,
             "the search ignores case, lists files only and shows paths from the scan root by default");
+    }
+
+    [Fact]
+    public void The_quick_report_is_kept_beside_the_settings()
+    {
+        var store = CreateStore();
+        store.LoadQuickReport().Should().Be(QuickReportState.Default);
+        QuickReportState.Default.Should().Be(new QuickReportState
+        {
+            Text = string.Empty,
+            Mode = CollectionMode.Full,
+            ApplyPresetFilters = true,
+            Prefix = QuickReportState.SameAsMainWindowPrefix
+        });
+        var state = new QuickReportState
+        {
+            Text = "src/App.cs\r\n# \"quoted\" — Ünïcode\r\ndocs/",
+            Mode = CollectionMode.Signatures,
+            ApplyPresetFilters = false,
+            Prefix = Guid.NewGuid().ToString()
+        };
+
+        store.SaveSettings(new AppSettings { CreateManifest = true });
+        store.SaveQuickReport(state);
+        store.SetLastPresetId(Guid.Empty);
+
+        CreateStore().LoadQuickReport().Should().Be(state);
+        CreateStore().LoadSettings().CreateManifest.Should().BeTrue("each part keeps the others");
+    }
+
+    [Theory]
+    [InlineData("{\"QuickReport\":{\"Mode\":\"Listed\",\"Prefix\":\"someone\",\"Text\":42,\"ApplyPresetFilters\":\"no\"}}")]
+    [InlineData("{\"QuickReport\":\"not an object\"}")]
+    [InlineData("{\"QuickReport\":{\"Mode\":\"Excluded\"}}")]
+    public void A_quick_report_that_cannot_be_used_reads_as_the_default(string content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, content);
+
+        CreateStore().LoadQuickReport().Should().Be(QuickReportState.Default);
     }
 
     [Fact]

@@ -8,8 +8,8 @@ using Xunit;
 namespace FilesCollector.Presentation.Tests;
 
 /// <summary>
-/// Checks the bindings of <c>MainWindow.xaml</c> against the view models without starting
-/// WPF: every path must exist, and a binding that writes back (the default for
+/// Checks the bindings of <c>MainWindow.xaml</c> and <c>QuickReportWindow.xaml</c> (both bound
+/// to the main view model) against the view models without starting WPF: every path must exist, and a binding that writes back (the default for
 /// <c>TextBox.Text</c>, <c>CheckBox.IsChecked</c>, the selection of a combo box and an
 /// editable grid column) must target a property with a public setter. WPF reports either
 /// mistake only at run time; a read-only target even stops the window from opening.
@@ -24,15 +24,19 @@ public sealed partial class MainWindowBindingTests
         ("TextBox", "Text"),
         ("CheckBox", "IsChecked"),
         ("ToggleButton", "IsChecked"),
+        ("RadioButton", "IsChecked"),
+        ("Run", "Text"),
         ("ComboBox", "SelectedItem"),
         ("ComboBox", "SelectedValue"),
         ("ComboBox", "Text")
     ];
 
-    [Fact]
-    public void Every_binding_path_exists_and_every_two_way_binding_can_write()
+    [Theory]
+    [InlineData("MainWindow.xaml", 90)]
+    [InlineData("QuickReportWindow.xaml", 20)]
+    public void Every_binding_path_exists_and_every_two_way_binding_can_write(string fileName, int minimumBindings)
     {
-        var document = XDocument.Load(FindMainWindowXaml(), LoadOptions.SetLineInfo);
+        var document = XDocument.Load(FindXaml(fileName), LoadOptions.SetLineInfo);
         var problems = new List<string>();
         var checkedBindings = 0;
         foreach (var element in document.Descendants())
@@ -75,7 +79,7 @@ public sealed partial class MainWindowBindingTests
             }
         }
 
-        checkedBindings.Should().BeGreaterThan(90);
+        checkedBindings.Should().BeGreaterThan(minimumBindings);
         problems.Should().BeEmpty(string.Join(Environment.NewLine, problems));
     }
 
@@ -93,6 +97,10 @@ public sealed partial class MainWindowBindingTests
                 case "DataTemplate" when (string?)ancestor.Attribute(Xaml + "Key") == "PresetNameItemTemplate":
                     // Used for presets and prefix presets; both items have the same properties here.
                     return typeof(PresetListItem);
+                case "ListBox.ItemTemplate":
+                    return ((string?)ancestor.Parent?.Attribute("ItemsSource") ?? string.Empty).Contains("QuickReport.Lines", StringComparison.Ordinal)
+                        ? typeof(QuickReportLineItem)
+                        : throw new InvalidOperationException($"Unknown list: {ancestor.Parent}");
                 case "DataGrid.Columns":
                 case "DataGrid.RowStyle":
                     var itemsSource = (string?)ancestor.Parent?.Attribute("ItemsSource") ?? string.Empty;
@@ -154,31 +162,49 @@ public sealed partial class MainWindowBindingTests
     [InlineData("S", "Control", "Presets.SaveCommand")]
     [InlineData("S", "Control+Shift", "Presets.SaveAsCommand")]
     [InlineData("F5", null, "ReloadCommand")]
+    [InlineData("R", "Control", "OpenQuickReportCommand")]
     public void Keyboard_shortcuts_run_their_commands(string key, string? modifiers, string command)
     {
-        var document = XDocument.Load(FindMainWindowXaml());
-
-        var bindings = document.Descendants().Where(element => element.Name.LocalName == "KeyBinding"
-            && (string?)element.Attribute("Key") == key
-            && (string?)element.Attribute("Modifiers") == modifiers);
-
-        bindings.Should().ContainSingle().Which.Attribute("Command")!.Value.Should().Be($"{{Binding {command}}}");
+        KeyBindings("MainWindow.xaml", key, modifiers).Should().ContainSingle().Which.Attribute("Command")!.Value.Should().Be($"{{Binding {command}}}");
     }
 
-    private static string FindMainWindowXaml()
+    [Theory]
+    [InlineData("C", "Control+Shift", "QuickReport.CopyToClipboardCommand")]
+    [InlineData("E", "Control", "QuickReport.ExportArchiveCommand")]
+    public void The_quick_report_window_has_its_own_shortcuts(string key, string? modifiers, string command)
+    {
+        KeyBindings("QuickReportWindow.xaml", key, modifiers).Should().ContainSingle().Which.Attribute("Command")!.Value.Should().Be($"{{Binding {command}}}");
+    }
+
+    [Fact]
+    public void Ctrl_Enter_creates_the_quick_report_also_while_typing_in_the_list()
+    {
+        // The editor takes Enter for a new line; its own binding makes sure Ctrl+Enter reaches the command.
+        KeyBindings("QuickReportWindow.xaml", "Enter", "Control").Select(element => (element.Parent!.Name.LocalName, element.Attribute("Command")!.Value))
+            .Should().BeEquivalentTo([("Window.InputBindings", "{Binding QuickReport.CreateReportCommand}"), ("TextBox.InputBindings", "{Binding QuickReport.CreateReportCommand}")]);
+    }
+
+    private static List<XElement> KeyBindings(string fileName, string key, string? modifiers)
+    {
+        return XDocument.Load(FindXaml(fileName)).Descendants().Where(element => element.Name.LocalName == "KeyBinding"
+            && (string?)element.Attribute("Key") == key
+            && (string?)element.Attribute("Modifiers") == modifiers).ToList();
+    }
+
+    private static string FindXaml(string fileName)
     {
         // The test assembly lies in src\FilesCollector.Presentation.Tests\bin\<configuration>\<framework>.
         var start = Path.GetDirectoryName(typeof(MainWindowBindingTests).Assembly.Location) ?? AppContext.BaseDirectory;
         for (var directory = new DirectoryInfo(start); directory is not null; directory = directory.Parent)
         {
-            var candidate = Path.Combine(directory.FullName, "FilesCollector.App", "MainWindow.xaml");
+            var candidate = Path.Combine(directory.FullName, "FilesCollector.App", fileName);
             if (File.Exists(candidate))
             {
                 return candidate;
             }
         }
 
-        throw new FileNotFoundException("MainWindow.xaml was not found above the test output folder.");
+        throw new FileNotFoundException($"{fileName} was not found above the test output folder.");
     }
 
     [GeneratedRegex(@"^\{Binding(?:\s+(?:Path=)?(?<path>[^,}\s=]*))?(?<settings>[^}]*(?:\}[^}]*)*)\}$")]
