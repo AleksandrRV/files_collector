@@ -46,7 +46,26 @@ public sealed class JsonAppSessionStoreTests : IDisposable
         CreateStore().SaveSettings(new AppSettings { IncludeReportInArchive = true });
         CreateStore().LoadSettings().Should().Be(new AppSettings { IncludeReportInArchive = true });
         AppSettings.Default.IncludeReportInArchive.Should().BeFalse("the archive holds only the original files by default");
+
+        CreateStore().SaveSettings(new AppSettings { PdfMaxPages = 120, PdfAllowColumns = false });
+        CreateStore().LoadSettings().Should().Be(new AppSettings { PdfMaxPages = 120, PdfAllowColumns = false });
+        AppSettings.Default.PdfMaxPages.Should().Be(50);
+        AppSettings.Default.PdfAllowColumns.Should().BeTrue();
         AppSettings.Default.SaveFileWhenCopying.Should().BeFalse("copying to the clipboard saves no file by default");
+
+        foreach (var settings in new[]
+        {
+            new AppSettings { SearchMatchCase = true },
+            new AppSettings { SearchIncludeFolders = true },
+            new AppSettings { SearchShowAbsolutePaths = true }
+        })
+        {
+            CreateStore().SaveSettings(settings);
+            CreateStore().LoadSettings().Should().Be(settings);
+        }
+
+        AppSettings.Default.Should().Match<AppSettings>(defaults => !defaults.SearchMatchCase && !defaults.SearchIncludeFolders && !defaults.SearchShowAbsolutePaths,
+            "the search ignores case, lists files only and shows paths from the scan root by default");
     }
 
     [Fact]
@@ -77,6 +96,18 @@ public sealed class JsonAppSessionStoreTests : IDisposable
         ((string)json["LastPresetId"]!).Should().Be(presetId.ToString());
         ((bool)json["CreateManifest"]!).Should().BeTrue();
         CreateStore().GetLastPresetId().Should().Be(presetId, "the file of earlier versions is read as before");
+    }
+
+    [Theory]
+    [InlineData("{\"PdfMaxPages\":0}")]
+    [InlineData("{\"PdfMaxPages\":10001}")]
+    [InlineData("{\"PdfMaxPages\":\"many\",\"PdfAllowColumns\":\"no\"}")]
+    public void A_page_limit_out_of_range_reads_as_the_default(string content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, content);
+
+        CreateStore().LoadSettings().Should().Be(AppSettings.Default);
     }
 
     [Theory]

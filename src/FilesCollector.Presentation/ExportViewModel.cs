@@ -18,6 +18,7 @@ public sealed partial class ExportViewModel : ObservableObject
     private readonly IReportWriter _reportWriter;
     private readonly IReportTargetFactory _reportTargets;
     private readonly IArchiveExporter _archiveExporter;
+    private readonly IPdfReportExporter _pdfExporter;
     private readonly SettingsViewModel _settings;
     private readonly ReportClipboard _clipboard;
     private readonly ToastViewModel _toast;
@@ -35,6 +36,7 @@ public sealed partial class ExportViewModel : ObservableObject
         IReportWriter reportWriter,
         IReportTargetFactory reportTargets,
         IArchiveExporter archiveExporter,
+        IPdfReportExporter pdfExporter,
         SettingsViewModel settings,
         ReportClipboard clipboard,
         ToastViewModel toast,
@@ -51,6 +53,7 @@ public sealed partial class ExportViewModel : ObservableObject
         _reportWriter = reportWriter;
         _reportTargets = reportTargets;
         _archiveExporter = archiveExporter;
+        _pdfExporter = pdfExporter;
         _settings = settings;
         _clipboard = clipboard;
         _toast = toast;
@@ -68,16 +71,18 @@ public sealed partial class ExportViewModel : ObservableObject
             GenerateReportCommand.NotifyCanExecuteChanged();
             CopyReportToClipboardCommand.NotifyCanExecuteChanged();
             ExportArchiveCommand.NotifyCanExecuteChanged();
+            ExportPdfCommand.NotifyCanExecuteChanged();
         };
         // A report missing from the history may be the last one.
         _history.Items.CollectionChanged += (_, _) => OpenOutputCommand.NotifyCanExecuteChanged();
     }
 
-    /// <summary>A report or an archive is being created (file, clipboard, ZIP); one at a time.</summary>
+    /// <summary>A report or an archive is being created (file, clipboard, ZIP, PDF); one at a time.</summary>
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GenerateReportCommand))]
     [NotifyCanExecuteChangedFor(nameof(CopyReportToClipboardCommand))]
     [NotifyCanExecuteChangedFor(nameof(ExportArchiveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportPdfCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     private bool isGeneratingReport;
 
@@ -114,6 +119,16 @@ public sealed partial class ExportViewModel : ObservableObject
         return RunAsync(ExportArchiveCoreAsync, cancellationToken);
     }
 
+    /// <summary>
+    /// Saves the full text of the report as one PDF in the outputs folder (Ctrl+Shift+P),
+    /// with the font made smaller until it fits into the page limit of the settings.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanGenerateReport), IncludeCancelCommand = true)]
+    private Task ExportPdf(CancellationToken cancellationToken)
+    {
+        return RunAsync(ExportPdfCoreAsync, cancellationToken);
+    }
+
     /// <summary>Cancels the report or archive that is being created, whichever command started it.</summary>
     [RelayCommand(CanExecute = nameof(IsGeneratingReport))]
     private void Cancel()
@@ -121,6 +136,7 @@ public sealed partial class ExportViewModel : ObservableObject
         GenerateReportCommand.Cancel();
         CopyReportToClipboardCommand.Cancel();
         ExportArchiveCommand.Cancel();
+        ExportPdfCommand.Cancel();
     }
 
     /// <summary>The most skipped files listed in the message after an export; the rest are counted.</summary>
@@ -150,6 +166,10 @@ public sealed partial class ExportViewModel : ObservableObject
         catch (ReportTooLargeException exception)
         {
             GenerationStatus = $"The report is larger than {DisplayFormat.Size(exception.LimitBytes)}, too large for the clipboard. Use Create report instead.";
+        }
+        catch (PdfPageLimitException exception)
+        {
+            GenerationStatus = $"The report does not fit into {exception.MaxPages} page(s) even at {exception.MinimumFontSize} pt (it needs {exception.RequiredPages}). Raise the page limit in Settings or collect fewer files.";
         }
         catch (IOException exception)
         {
@@ -213,7 +233,12 @@ public sealed partial class ExportViewModel : ObservableObject
     {
         return new Progress<ReportGenerationProgress>(value =>
         {
-            var action = value.Stage == ExportStage.Archive ? "Archiving" : "Processing";
+            var action = value.Stage switch
+            {
+                ExportStage.Archive => "Archiving",
+                ExportStage.Pdf => "Writing PDF page",
+                _ => "Processing"
+            };
             GenerationStatus = $"{action} {value.CompletedFiles}/{value.TotalFiles}: {value.CurrentPath}";
         });
     }
@@ -295,6 +320,29 @@ public sealed partial class ExportViewModel : ObservableObject
         GenerationStatus = $"ZIP archive created: {name} ({summary}); {DisplayFormat.Files(result.Skipped.Count)} skipped.";
         _toast.Show($"ZIP archive created: {summary}; {result.Skipped.Count} skipped");
         _ui.Dialogs.ShowMessage("Some files were not archived", DescribeSkipped(name, result.Skipped));
+    }
+
+    private async Task ExportPdfCoreAsync(ReportGenerationRequest request, CancellationToken cancellationToken)
+    {
+        var progress = CreateProgress();
+        var options = new PdfExportOptions(_settings.Current.PdfMaxPages, _settings.Current.PdfAllowColumns);
+        PdfExportResult result;
+        try
+        {
+            result = await Task.Run(() => _pdfExporter.Export(request, options, progress, cancellationToken), cancellationToken);
+        }
+        catch (ReportTooLargeException exception)
+        {
+            GenerationStatus = $"The report is larger than {DisplayFormat.Size(exception.LimitBytes)}, too large for a PDF. Use Create report instead.";
+            return;
+        }
+
+        LastOutputPath = result.PdfPath;
+        _history.Load();
+        var columns = result.Columns > 1 ? $", {result.Columns} columns" : string.Empty;
+        var summary = $"{result.PageCount} page(s), {result.FontSize.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture)} pt{columns}";
+        GenerationStatus = $"PDF created: {Path.GetFileName(result.PdfPath)} ({summary}, {DisplayFormat.Files(result.FileCount)}).";
+        _toast.Show($"PDF created: {summary}");
     }
 
     private static string DescribeSkipped(string archiveName, IReadOnlyList<ArchiveSkippedFile> skipped)

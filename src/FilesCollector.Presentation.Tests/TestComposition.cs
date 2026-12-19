@@ -35,7 +35,8 @@ public sealed record PresentationDependencies(
     IReportTargetFactory? ReportTargets = null,
     IArchiveExporter? ArchiveExporter = null,
     IGitIgnoreLoader? GitIgnoreLoader = null,
-    IGitIgnoreWatcher? GitIgnoreWatcher = null);
+    IGitIgnoreWatcher? GitIgnoreWatcher = null,
+    IPdfReportExporter? PdfExporter = null);
 
 /// <summary>
 /// Puts the view models together the way the application does
@@ -66,6 +67,7 @@ public static class TestComposition
         services.AddSingleton(dependencies.ReportTargets ?? new ReportTargetFactory(dependencies.AppPaths));
         services.AddSingleton(dependencies.ArchiveExporter ?? new ZipArchiveExporter(dependencies.AppPaths, new SystemClock(), dependencies.ReportWriter));
         services.AddSingleton(dependencies.GitIgnoreLoader ?? new GitIgnoreLoader(NullLogger<GitIgnoreLoader>.Instance));
+        services.AddSingleton(dependencies.PdfExporter ?? new PdfReportExporter(dependencies.AppPaths, new SystemClock(), dependencies.ReportWriter, new FilesCollector.Infrastructure.Pdf.MonospaceFontLocator()));
         services.AddSingleton(dependencies.GitIgnoreWatcher ?? new GitIgnoreWatcher());
         services.AddSingleton(dependencies.PrefixPresetRepository);
         services.AddSingleton(dependencies.ContentProbe);

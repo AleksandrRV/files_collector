@@ -2,36 +2,34 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Rules;
-using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 
 namespace FilesCollector.Presentation;
 
 /// <summary>
 /// The "File tree" tab and the rule panel under it: the lazily loaded folder tree of the
-/// scan root, its search and view filters, and the path rules set on its items.
+/// scan root, its view filters, and the path rules set on its items (also for the search
+/// list, see <see cref="SearchViewModel"/>).
 /// </summary>
 /// <remarks>
 /// Every node shows the rule that applies to it and, for a file in the plan, the plan's
-/// mode and reason, so the tree agrees with the statistics and the report.
+/// mode and reason, so the tree agrees with the statistics and the report. The search does
+/// not filter the tree: while it is active a flat list replaces the tree, which keeps its
+/// expanded folders for when the search is cleared.
 /// </remarks>
-public sealed partial class TreeViewModel : ObservableObject, IDisposable
+public sealed partial class TreeViewModel : ObservableObject
 {
     private const string NoSelectionDetails = "Select a file or folder to view details.";
-    private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(250);
 
     private readonly IFileSystem _fileSystem;
     private readonly SessionState _session;
     private readonly PlanService _plan;
-    private readonly IUiDispatcher _dispatcher;
-    private Timer? _searchTimer;
 
-    public TreeViewModel(IFileSystem fileSystem, SessionState session, PlanService plan, IUiDispatcher dispatcher)
+    public TreeViewModel(IFileSystem fileSystem, SessionState session, PlanService plan)
     {
         _fileSystem = fileSystem;
         _session = session;
         _plan = plan;
-        _dispatcher = dispatcher;
         _plan.PlanChanged += (_, _) => RefreshRulePresentation();
     }
 
@@ -41,9 +39,6 @@ public sealed partial class TreeViewModel : ObservableObject, IDisposable
     public ObservableCollection<FileTreeNode> RootNodes { get; } = [];
 
     public int RuleCount => _session.Rules.Rules.Count;
-
-    [ObservableProperty]
-    private string searchText = string.Empty;
 
     [ObservableProperty]
     private bool showFiles = true;
@@ -167,6 +162,64 @@ public sealed partial class TreeViewModel : ObservableObject, IDisposable
             : $"File rule applied: {node.DisplayName} → {GetModeText(mode)}";
     }
 
+    /// <summary>
+    /// Sets one rule on several items (the selection of the search list). Folders come first,
+    /// outer before inner: a folder rule replaces the rules inside the folder, but not the
+    /// rules set on the selected items inside it, which are set after it.
+    /// </summary>
+    /// <returns>The number of items that got the rule.</returns>
+    public int ApplyMode(IReadOnlyCollection<RuleTarget> targets, CollectionMode mode)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        var ordered = targets
+            .Where(target => target.RelativePath.Length > 0)
+            .DistinctBy(target => (target.IsDirectory, Path: target.RelativePath.ToUpperInvariant()))
+            .OrderBy(target => target.IsDirectory ? 0 : 1)
+            .ThenBy(target => target.RelativePath.Count(character => character == '/'))
+            .ToList();
+        if (ordered.Count == 0)
+        {
+            return 0;
+        }
+
+        foreach (var target in ordered)
+        {
+            var kind = target.IsDirectory ? PathRuleKind.Directory : PathRuleKind.File;
+            if (target.IsDirectory)
+            {
+                _session.Rules.RemoveDescendantRules(target.RelativePath);
+            }
+
+            _session.Rules.SetRule(target.RelativePath, kind, mode);
+        }
+
+        SelectedMode = mode;
+        OnRulesChanged();
+        return ordered.Count;
+    }
+
+    /// <summary>Removes the rules set on these items themselves (inherited rules stay).</summary>
+    /// <returns>The number of rules removed.</returns>
+    public int ResetRules(IReadOnlyCollection<RuleTarget> targets)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+        var removed = 0;
+        foreach (var target in targets)
+        {
+            if (_session.Rules.RemoveRule(target.RelativePath, target.IsDirectory ? PathRuleKind.Directory : PathRuleKind.File))
+            {
+                removed++;
+            }
+        }
+
+        if (removed > 0)
+        {
+            OnRulesChanged();
+        }
+
+        return removed;
+    }
+
     /// <summary>The rule set was replaced (another preset): counters and commands follow.</summary>
     public void OnRulesReplaced()
     {
@@ -183,11 +236,6 @@ public sealed partial class TreeViewModel : ObservableObject, IDisposable
         }
 
         ApplyFilter();
-    }
-
-    public void Dispose()
-    {
-        _searchTimer?.Dispose();
     }
 
     [RelayCommand(CanExecute = nameof(CanApplyRule))]
@@ -229,15 +277,6 @@ public sealed partial class TreeViewModel : ObservableObject, IDisposable
         RefreshRulePresentation();
         OnRulesReplaced();
         RulesChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    partial void OnSearchTextChanged(string value)
-    {
-        _searchTimer?.Dispose();
-        _searchTimer = new Timer(_ =>
-        {
-            _dispatcher.Post(ApplyFilter);
-        }, null, SearchDelay, Timeout.InfiniteTimeSpan);
     }
 
     partial void OnShowFilesChanged(bool value) => ApplyFilter();
@@ -287,13 +326,10 @@ public sealed partial class TreeViewModel : ObservableObject, IDisposable
             childMatches |= ApplyFilter(child);
         }
 
-        var matchesText = string.IsNullOrWhiteSpace(SearchText) ||
-            node.DisplayName.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
-            node.RelativePath.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
         var matchesKind = node.IsDirectory ? ShowFolders : ShowFiles;
         var matchesRule = !ShowLocalRulesOnly || node.HasLocalRule;
         var matchesMode = !ShowExcludedOnly || node.EffectiveMode == CollectionMode.Excluded;
-        node.IsVisible = (matchesText && matchesKind && matchesRule && matchesMode) || childMatches;
+        node.IsVisible = (matchesKind && matchesRule && matchesMode) || childMatches;
         return node.IsVisible;
     }
 

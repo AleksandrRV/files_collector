@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FilesCollector.Core.Settings;
 using FilesCollector.Presentation.Session;
@@ -9,8 +10,14 @@ namespace FilesCollector.Presentation;
 /// The "Settings" tab: application-wide settings. They apply to every preset, are saved
 /// as soon as they change and never make a preset dirty.
 /// </summary>
-public sealed partial class SettingsViewModel : ObservableObject
+/// <remarks>
+/// A number out of range is shown as an error next to its field and not applied: the last
+/// valid value stays in use and stored.
+/// </remarks>
+public sealed partial class SettingsViewModel : ObservableValidator
 {
+    public const int PdfMaxPagesLimit = AppSettings.MaxPdfMaxPages;
+
     private readonly IAppSettingsStore _store;
     private readonly SessionState _session;
     private readonly ILogger<SettingsViewModel> _logger;
@@ -25,7 +32,21 @@ public sealed partial class SettingsViewModel : ObservableObject
         createManifest = _settings.CreateManifest;
         saveFileWhenCopying = _settings.SaveFileWhenCopying;
         includeReportInArchive = _settings.IncludeReportInArchive;
+        pdfMaxPages = _settings.PdfMaxPages;
+        pdfAllowColumns = _settings.PdfAllowColumns;
+        searchMatchCase = _settings.SearchMatchCase;
+        searchIncludeFolders = _settings.SearchIncludeFolders;
+        searchShowAbsolutePaths = _settings.SearchShowAbsolutePaths;
     }
+
+    /// <summary>The most pages of a PDF export (50 by default); the text is made smaller until it fits.</summary>
+    [ObservableProperty]
+    [Range(1, PdfMaxPagesLimit, ErrorMessage = "Enter a whole number from 1 to 10000 (pages).")]
+    private int pdfMaxPages;
+
+    /// <summary>Whether a PDF page may be split into columns when the text gets small. On by default.</summary>
+    [ObservableProperty]
+    private bool pdfAllowColumns;
 
     /// <summary>
     /// Whether a <c>manifest.json</c> (the list of files with sizes, modes and SHA-256) is
@@ -41,6 +62,18 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Whether the ZIP export also puts the Markdown report into the archive. Off by default.</summary>
     [ObservableProperty]
     private bool includeReportInArchive;
+
+    /// <summary>Whether the file search tells upper and lower case apart ("Aa" next to the search field). Off by default.</summary>
+    [ObservableProperty]
+    private bool searchMatchCase;
+
+    /// <summary>Whether the search list shows folders as well as files. Off by default.</summary>
+    [ObservableProperty]
+    private bool searchIncludeFolders;
+
+    /// <summary>Whether the search list shows full paths instead of paths from the scan root. Off by default.</summary>
+    [ObservableProperty]
+    private bool searchShowAbsolutePaths;
 
     /// <summary>The settings as they apply now, saved or not.</summary>
     public AppSettings Current => _settings;
@@ -58,6 +91,35 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnIncludeReportInArchiveChanged(bool value)
     {
         Save(_settings with { IncludeReportInArchive = value });
+    }
+
+    partial void OnPdfMaxPagesChanged(int value)
+    {
+        ValidateProperty(value, nameof(PdfMaxPages));
+        if (!GetErrors(nameof(PdfMaxPages)).Any())
+        {
+            Save(_settings with { PdfMaxPages = value });
+        }
+    }
+
+    partial void OnPdfAllowColumnsChanged(bool value)
+    {
+        Save(_settings with { PdfAllowColumns = value });
+    }
+
+    partial void OnSearchMatchCaseChanged(bool value)
+    {
+        Save(_settings with { SearchMatchCase = value });
+    }
+
+    partial void OnSearchIncludeFoldersChanged(bool value)
+    {
+        Save(_settings with { SearchIncludeFolders = value });
+    }
+
+    partial void OnSearchShowAbsolutePathsChanged(bool value)
+    {
+        Save(_settings with { SearchShowAbsolutePaths = value });
     }
 
     private void Save(AppSettings settings)

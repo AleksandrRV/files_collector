@@ -221,7 +221,7 @@ public sealed class ViewModelTestHost : IDisposable
             return string.Equals(rootPath, _snapshot.RootPath, StringComparison.OrdinalIgnoreCase) ? _snapshot : null;
         }
 
-        public FileInventorySnapshot Refresh(string rootPath, IReadOnlyCollection<string>? excludedDirectories, bool followReparsePoints, IProgress<InventoryRefreshProgress>? progress, CancellationToken cancellationToken)
+        public virtual FileInventorySnapshot Refresh(string rootPath, IReadOnlyCollection<string>? excludedDirectories, bool followReparsePoints, IProgress<InventoryRefreshProgress>? progress, CancellationToken cancellationToken)
         {
             RefreshedRoots.Enqueue(rootPath);
             RefreshFollowArguments.Enqueue(followReparsePoints);

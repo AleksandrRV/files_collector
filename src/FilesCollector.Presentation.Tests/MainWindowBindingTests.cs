@@ -23,6 +23,7 @@ public sealed partial class MainWindowBindingTests
     [
         ("TextBox", "Text"),
         ("CheckBox", "IsChecked"),
+        ("ToggleButton", "IsChecked"),
         ("ComboBox", "SelectedItem"),
         ("ComboBox", "SelectedValue"),
         ("ComboBox", "Text")
@@ -93,8 +94,14 @@ public sealed partial class MainWindowBindingTests
                     // Used for presets and prefix presets; both items have the same properties here.
                     return typeof(PresetListItem);
                 case "DataGrid.Columns":
+                case "DataGrid.RowStyle":
                     var itemsSource = (string?)ancestor.Parent?.Attribute("ItemsSource") ?? string.Empty;
-                    return itemsSource.Contains("Formats.Items", StringComparison.Ordinal) ? typeof(ExtensionRuleItem) : typeof(ReportHistoryItem);
+                    return itemsSource switch
+                    {
+                        _ when itemsSource.Contains("Formats.Items", StringComparison.Ordinal) => typeof(ExtensionRuleItem),
+                        _ when itemsSource.Contains("Search.Results", StringComparison.Ordinal) => typeof(SearchResultItem),
+                        _ => typeof(ReportHistoryItem)
+                    };
             }
         }
 
@@ -142,6 +149,7 @@ public sealed partial class MainWindowBindingTests
 
     [Theory]
     [InlineData("C", "Control+Shift", "Export.CopyReportToClipboardCommand")]
+    [InlineData("P", "Control+Shift", "Export.ExportPdfCommand")]
     [InlineData("E", "Control", "Export.ExportArchiveCommand")]
     [InlineData("S", "Control", "Presets.SaveCommand")]
     [InlineData("S", "Control+Shift", "Presets.SaveAsCommand")]

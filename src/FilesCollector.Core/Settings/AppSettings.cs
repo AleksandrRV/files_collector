@@ -18,4 +18,26 @@ public sealed record AppSettings
 
     /// <summary>Whether the ZIP export also puts the Markdown report into the archive. Off by default.</summary>
     public bool IncludeReportInArchive { get; init; }
+
+    public const int DefaultPdfMaxPages = 50;
+
+    public const int MaxPdfMaxPages = 10_000;
+
+    /// <summary>The most pages of a PDF export; the text is made smaller until it fits. 50 by default.</summary>
+    public int PdfMaxPages { get; init; } = DefaultPdfMaxPages;
+
+    /// <summary>
+    /// Whether a PDF page may be split into columns when the text would otherwise get small
+    /// (short lines then fill the width and the font stays larger). On by default.
+    /// </summary>
+    public bool PdfAllowColumns { get; init; } = true;
+
+    /// <summary>Whether the search of the file tree tells upper and lower case apart (the "Aa" button). Off by default.</summary>
+    public bool SearchMatchCase { get; init; }
+
+    /// <summary>Whether the search list shows folders as well as files. Off by default.</summary>
+    public bool SearchIncludeFolders { get; init; }
+
+    /// <summary>Whether the search list shows full paths instead of paths from the scan root. Off by default.</summary>
+    public bool SearchShowAbsolutePaths { get; init; }
 }

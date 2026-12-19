@@ -41,6 +41,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         FiltersViewModel filters,
         FormatsViewModel formats,
         TreeViewModel tree,
+        SearchViewModel search,
         PlanSummaryViewModel planSummary,
         HistoryViewModel history,
         ExportViewModel export,
@@ -62,6 +63,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Filters = filters;
         Formats = formats;
         Tree = tree;
+        Search = search;
         Plan = planSummary;
         History = history;
         Export = export;
@@ -102,6 +104,9 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public FormatsViewModel Formats { get; }
 
     public TreeViewModel Tree { get; }
+
+    /// <summary>The search of the "File tree" tab: a flat list instead of the tree while the field is not empty.</summary>
+    public SearchViewModel Search { get; }
 
     public PlanSummaryViewModel Plan { get; }
 
@@ -225,7 +230,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Filters.GitIgnore.Dispose();
         _inventory.Dispose();
         _plan.Dispose();
-        Tree.Dispose();
+        Search.Dispose();
         Filters.Dispose();
         // A report still being written is abandoned; its target removes the partial file.
         Export.CancelCommand.Execute(null);

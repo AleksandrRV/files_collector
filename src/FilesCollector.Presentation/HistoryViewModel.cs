@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FilesCollector.Presentation;
 
-/// <summary>The "History" tab: reports and ZIP archives in the outputs folder, newest first.</summary>
+/// <summary>The "History" tab: reports, ZIP archives and PDFs in the outputs folder, newest first.</summary>
 /// <remarks>
 /// A report is a <c>.md</c> file; its <c>.manifest.json</c>, written only when the setting
 /// is on, is shown as a mark of the report, never as an entry of its own. A manifest whose
@@ -45,16 +45,18 @@ public sealed partial class HistoryViewModel
             Directory.CreateDirectory(_appPaths.OutputsDirectory);
             var paths = Directory.EnumerateFiles(_appPaths.OutputsDirectory, "*.md")
                 .Concat(Directory.EnumerateFiles(_appPaths.OutputsDirectory, "*.zip"))
-                // "*.md" also matches longer extensions on Windows (8.3 names); keep the exact ones.
-                .Where(path => Path.GetExtension(path).Equals(".md", StringComparison.OrdinalIgnoreCase) || Path.GetExtension(path).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                .Concat(Directory.EnumerateFiles(_appPaths.OutputsDirectory, "*.pdf"))
+                // A three-letter pattern also matches longer extensions on Windows (8.3 names); keep the exact ones.
+                .Where(path => Path.GetExtension(path).ToUpperInvariant() is ".MD" or ".ZIP" or ".PDF")
                 .OrderByDescending(File.GetLastWriteTime);
             foreach (var path in paths)
             {
                 var info = new FileInfo(path);
-                if (Path.GetExtension(path).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                var extension = Path.GetExtension(path).ToUpperInvariant();
+                if (extension is ".ZIP" or ".PDF")
                 {
-                    // The archive and the report of one moment share the base name: show the extension.
-                    Items.Add(new ReportHistoryItem(path, info.Name, $"{info.LastWriteTime:yyyy-MM-dd HH:mm} | {DisplayFormat.Size(info.Length)} | ZIP"));
+                    // The archive, the PDF and the report of one moment share the base name: show the extension.
+                    Items.Add(new ReportHistoryItem(path, info.Name, $"{info.LastWriteTime:yyyy-MM-dd HH:mm} | {DisplayFormat.Size(info.Length)} | {extension[1..]}"));
                     continue;
                 }
 
@@ -150,10 +152,10 @@ public sealed partial class HistoryViewModel
         _toast.Show($"Copied: {description}");
     }
 
-    /// <summary>A ZIP archive has no text to copy.</summary>
+    /// <summary>Only the Markdown report has text to copy (not a ZIP archive or a PDF).</summary>
     private static bool CanCopyReportContent(ReportHistoryItem? item)
     {
-        return item is { IsArchive: false };
+        return item is { IsMarkdown: true };
     }
 
     /// <summary>

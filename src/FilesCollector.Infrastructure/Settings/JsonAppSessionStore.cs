@@ -21,6 +21,11 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
     private const string CreateManifestKey = "CreateManifest";
     private const string SaveFileWhenCopyingKey = "SaveFileWhenCopying";
     private const string IncludeReportInArchiveKey = "IncludeReportInArchive";
+    private const string PdfMaxPagesKey = "PdfMaxPages";
+    private const string PdfAllowColumnsKey = "PdfAllowColumns";
+    private const string SearchMatchCaseKey = "SearchMatchCase";
+    private const string SearchIncludeFoldersKey = "SearchIncludeFolders";
+    private const string SearchShowAbsolutePathsKey = "SearchShowAbsolutePaths";
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
     private readonly IAppPaths _appPaths;
@@ -68,7 +73,15 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
             {
                 CreateManifest = ReadFlag(root, CreateManifestKey),
                 SaveFileWhenCopying = ReadFlag(root, SaveFileWhenCopyingKey),
-                IncludeReportInArchive = ReadFlag(root, IncludeReportInArchiveKey)
+                IncludeReportInArchive = ReadFlag(root, IncludeReportInArchiveKey),
+                PdfMaxPages = root?[PdfMaxPagesKey] is JsonValue pages && pages.TryGetValue<int>(out var value) && value is >= 1 and <= AppSettings.MaxPdfMaxPages
+                    ? value
+                    : AppSettings.DefaultPdfMaxPages,
+                // On unless stored as false.
+                PdfAllowColumns = root?[PdfAllowColumnsKey] is not JsonValue columns || !columns.TryGetValue<bool>(out var allowColumns) || allowColumns,
+                SearchMatchCase = ReadFlag(root, SearchMatchCaseKey),
+                SearchIncludeFolders = ReadFlag(root, SearchIncludeFoldersKey),
+                SearchShowAbsolutePaths = ReadFlag(root, SearchShowAbsolutePathsKey)
             };
         }
     }
@@ -83,6 +96,11 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore
                 root[CreateManifestKey] = settings.CreateManifest;
                 root[SaveFileWhenCopyingKey] = settings.SaveFileWhenCopying;
                 root[IncludeReportInArchiveKey] = settings.IncludeReportInArchive;
+                root[PdfMaxPagesKey] = settings.PdfMaxPages;
+                root[PdfAllowColumnsKey] = settings.PdfAllowColumns;
+                root[SearchMatchCaseKey] = settings.SearchMatchCase;
+                root[SearchIncludeFoldersKey] = settings.SearchIncludeFolders;
+                root[SearchShowAbsolutePathsKey] = settings.SearchShowAbsolutePaths;
             });
         }
     }

@@ -9,6 +9,7 @@ using FilesCollector.Core.Reporting;
 using FilesCollector.Core.Settings;
 using FilesCollector.Infrastructure.FileSystem;
 using FilesCollector.Infrastructure.Ignore;
+using FilesCollector.Infrastructure.Pdf;
 using FilesCollector.Infrastructure.Inventory;
 using FilesCollector.Infrastructure.Settings;
 using FilesCollector.Infrastructure.Prefixes;
@@ -36,6 +37,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IReportWriter, MarkdownReportWriter>();
         services.AddSingleton<IReportTargetFactory, ReportTargetFactory>();
         services.AddSingleton<IArchiveExporter, ZipArchiveExporter>();
+        services.AddSingleton<MonospaceFontLocator>();
+        services.AddSingleton<IPdfReportExporter, PdfReportExporter>();
         services.AddSingleton<IFileContentProbe, SampledFileContentProbe>();
         services.AddSingleton<IGitIgnoreLoader, GitIgnoreLoader>();
         services.AddSingleton<IGitIgnoreWatcher, GitIgnoreWatcher>();

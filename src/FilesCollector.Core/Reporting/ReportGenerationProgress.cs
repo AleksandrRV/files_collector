@@ -10,5 +10,8 @@ public enum ExportStage
     Report,
 
     /// <summary>Original files are copied into a ZIP archive.</summary>
-    Archive
+    Archive,
+
+    /// <summary>The pages of a PDF are written (the "files" are pages).</summary>
+    Pdf
 }

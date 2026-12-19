@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:app="clr-namespace:FilesCollector.App"
         xmlns:presentation="clr-namespace:FilesCollector.Presentation;assembly=FilesCollector.Presentation"
+        xmlns:rules="clr-namespace:FilesCollector.Core.Rules;assembly=FilesCollector.Core"
         Title="Files Collector"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
@@ -104,12 +105,18 @@
     </HierarchicalDataTemplate>
   </Window.Resources>
 
+  <Window.CommandBindings>
+    <!-- Ctrl+F: the search field of the "File tree" tab -->
+    <CommandBinding Command="ApplicationCommands.Find" Executed="OnFindExecuted" />
+  </Window.CommandBindings>
+
   <Window.InputBindings>
     <KeyBinding Key="S" Modifiers="Control" Command="{Binding Presets.SaveCommand}" />
     <KeyBinding Key="S" Modifiers="Control+Shift" Command="{Binding Presets.SaveAsCommand}" />
     <KeyBinding Key="F5" Command="{Binding ReloadCommand}" />
     <KeyBinding Key="C" Modifiers="Control+Shift" Command="{Binding Export.CopyReportToClipboardCommand}" />
     <KeyBinding Key="E" Modifiers="Control" Command="{Binding Export.ExportArchiveCommand}" />
+    <KeyBinding Key="P" Modifiers="Control+Shift" Command="{Binding Export.ExportPdfCommand}" />
   </Window.InputBindings>
 
   <Grid>
@@ -131,6 +138,7 @@
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
@@ -186,7 +194,14 @@
                 Command="{Binding Export.ExportArchiveCommand}"
                 Content="ZIP archive"
                 ToolTip="Copy the original files in Full and Signatures mode into a ZIP archive in the outputs folder, under a folder named after the scan root (Ctrl+E)." />
-        <Button Grid.Column="6" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report" />
+        <Button Grid.Column="6"
+                Margin="0,0,8,0"
+                MinWidth="70"
+                Padding="12,6"
+                Command="{Binding Export.ExportPdfCommand}"
+                Content="PDF"
+                ToolTip="Save the full text of the report as one PDF in the outputs folder; the font is made smaller until it fits into the page limit from Settings. The text stays text: it can be selected and copied (Ctrl+Shift+P)." />
+        <Button Grid.Column="7" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report" />
       </Grid>
 
       <Border Grid.Row="1" Margin="0,14,0,12" Padding="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="8">
@@ -369,7 +384,7 @@
         </TabControl>
 
         <TabControl Grid.Column="2">
-          <TabItem Header="File tree">
+          <TabItem x:Name="FileTreeTab" Header="File tree">
             <DockPanel>
             <Border DockPanel.Dock="Top"
                     Margin="8"
@@ -379,17 +394,51 @@
                     BorderThickness="1"
                     CornerRadius="8">
               <StackPanel>
-                <TextBox Text="{Binding Tree.SearchText, UpdateSourceTrigger=PropertyChanged}"
-                         ToolTip="Filter the tree by name" />
-                <WrapPanel Margin="0,8,0,0">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox x:Name="SearchBox"
+                           AutomationProperties.Name="Search files"
+                           Text="{Binding Search.Text, UpdateSourceTrigger=PropertyChanged}"
+                           PreviewKeyDown="OnSearchBoxPreviewKeyDown"
+                           ToolTip="Find files by a part of the name or path; / and \ are the same. The list replaces the tree until the field is cleared (Esc). Ctrl+F comes back here, ↓ or Enter goes to the list." />
+                  <ToggleButton Grid.Column="1"
+                                Margin="6,0,0,0"
+                                Style="{StaticResource ToggleChipStyle}"
+                                Content="Aa"
+                                AutomationProperties.Name="Match case"
+                                IsChecked="{Binding Settings.SearchMatchCase}"
+                                ToolTip="Match case: tell upper and lower case apart (remembered)" />
+                  <TextBlock Grid.Column="2"
+                             Margin="10,0,0,0"
+                             VerticalAlignment="Center"
+                             Foreground="{DynamicResource TextSecondaryBrush}"
+                             Text="{Binding Search.Summary}" />
+                </Grid>
+                <WrapPanel Margin="0,8,0,0" Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
                   <CheckBox Margin="0,0,14,0" Content="Files" IsChecked="{Binding Tree.ShowFiles}" />
                   <CheckBox Margin="0,0,14,0" Content="Folders" IsChecked="{Binding Tree.ShowFolders}" />
                   <CheckBox Margin="0,0,14,0" Content="Local rules only" IsChecked="{Binding Tree.ShowLocalRulesOnly}" />
                   <CheckBox Content="Excluded only" IsChecked="{Binding Tree.ShowExcludedOnly}" />
                 </WrapPanel>
+                <WrapPanel Margin="0,8,0,0" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}">
+                  <CheckBox Margin="0,0,14,0" VerticalAlignment="Center" Content="Include folders" IsChecked="{Binding Settings.SearchIncludeFolders}" ToolTip="Also list the folders whose path contains the text (remembered)" />
+                  <CheckBox Margin="0,0,18,0" VerticalAlignment="Center" Content="Full paths" IsChecked="{Binding Settings.SearchShowAbsolutePaths}" ToolTip="Show full paths instead of paths from the scan root (remembered)" />
+                  <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Rule for selected:" />
+                  <Button Margin="0,0,4,0" Padding="8,2" Content="1 Full" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" ToolTip="Full (key 1)" />
+                  <Button Margin="0,0,4,0" Padding="8,2" Content="2 Signatures" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" ToolTip="Signatures (key 2)" />
+                  <Button Margin="0,0,4,0" Padding="8,2" Content="3 Listed" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" ToolTip="Listed (key 3)" />
+                  <Button Margin="0,0,4,0" Padding="8,2" Content="4 Excluded" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" ToolTip="Excluded (key 4)" />
+                  <Button Padding="8,2" Content="0 Reset rule" Command="{Binding Search.ResetRulesCommand}" ToolTip="Remove the rules set on the selected items themselves (key 0)" />
+                </WrapPanel>
               </StackPanel>
             </Border>
-            <TreeView ItemsSource="{Binding Tree.RootNodes}"
+            <Grid>
+            <TreeView Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+                      ItemsSource="{Binding Tree.RootNodes}"
                       SelectedItemChanged="OnSelectedItemChanged"
                       TreeViewItem.Expanded="OnTreeViewItemExpanded"
                       PreviewMouseRightButtonDown="OnTreeViewPreviewMouseRightButtonDown">
@@ -415,6 +464,112 @@
                 </Style>
               </TreeView.ItemContainerStyle>
             </TreeView>
+            <!-- The search list: replaces the tree while the search field is not empty; the
+                 tree stays as it was (expanded folders) for when the search is cleared. -->
+            <DataGrid x:Name="SearchResultsGrid"
+                      AutomationProperties.Name="Search results"
+                      Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}"
+                      ItemsSource="{Binding Search.Results}"
+                      ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
+                      IsReadOnly="True"
+                      SelectionMode="Extended"
+                      SelectionUnit="FullRow"
+                      ClipboardCopyMode="None"
+                      CanUserReorderColumns="False"
+                      CanUserSortColumns="True"
+                      EnableRowVirtualization="True"
+                      EnableColumnVirtualization="True"
+                      VirtualizingPanel.IsVirtualizing="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling"
+                      Sorting="OnSearchResultsSorting"
+                      SelectionChanged="OnSearchResultsSelectionChanged"
+                      PreviewKeyDown="OnSearchResultsPreviewKeyDown">
+              <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                  <Setter Property="ToolTip" Value="{Binding ToolTipText, Mode=OneWay}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding EffectiveMode, Mode=OneWay}" Value="Excluded">
+                      <Setter Property="Opacity" Value="0.6" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsDirectory, Mode=OneWay}" Value="True">
+                      <Setter Property="FontWeight" Value="SemiBold" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </DataGrid.RowStyle>
+              <DataGrid.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="Full" InputGestureText="1" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" />
+                  <MenuItem Header="Signatures" InputGestureText="2" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" />
+                  <MenuItem Header="Listed" InputGestureText="3" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" />
+                  <MenuItem Header="Excluded" InputGestureText="4" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" />
+                  <Separator />
+                  <MenuItem Header="Reset rule" InputGestureText="0" Command="{Binding Search.ResetRulesCommand}" />
+                  <Separator />
+                  <MenuItem Header="Copy path" InputGestureText="Ctrl+C" Command="{Binding Search.CopyPathsCommand}" />
+                </ContextMenu>
+              </DataGrid.ContextMenu>
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="Name" SortMemberPath="Name" Width="2*" Binding="{Binding DisplayName, Mode=OneWay}" />
+                <DataGridTextColumn Header="Path" SortMemberPath="Path" Width="4*" Binding="{Binding DisplayPath, Mode=OneWay}" />
+                <DataGridTemplateColumn Header="Mode" SortMemberPath="Mode" Width="96">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <TextBlock x:Name="ModeText" Margin="4,0" Text="{Binding ModeText, Mode=OneWay}" />
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding EffectiveMode, Mode=OneWay}" Value="Full">
+                          <Setter TargetName="ModeText" Property="Foreground" Value="{DynamicResource ModeFullBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding EffectiveMode, Mode=OneWay}" Value="Signatures">
+                          <Setter TargetName="ModeText" Property="Foreground" Value="{DynamicResource ModeSignaturesBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding EffectiveMode, Mode=OneWay}" Value="Listed">
+                          <Setter TargetName="ModeText" Property="Foreground" Value="{DynamicResource ModeListedBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding EffectiveMode, Mode=OneWay}" Value="Excluded">
+                          <Setter TargetName="ModeText" Property="Foreground" Value="{DynamicResource ModeExcludedBrush}" />
+                          <Setter TargetName="ModeText" Property="TextDecorations" Value="Strikethrough" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Header="Source / reason" SortMemberPath="Source" Width="1.5*">
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <TextBlock x:Name="SourceText" Margin="4,0" Text="{Binding SourceText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding RuleSource, Mode=OneWay}" Value="Local">
+                          <Setter TargetName="SourceText" Property="Foreground" Value="{DynamicResource AccentBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding RuleSource, Mode=OneWay}" Value="System">
+                          <Setter TargetName="SourceText" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsDecidedByFilter, Mode=OneWay}" Value="True">
+                          <Setter TargetName="SourceText" Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                          <Setter TargetName="SourceText" Property="FontStyle" Value="Italic" />
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Size" SortMemberPath="Size" Width="90" Binding="{Binding SizeText, Mode=OneWay}">
+                  <DataGridTextColumn.ElementStyle>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="HorizontalAlignment" Value="Right" />
+                      <Setter Property="Margin" Value="0,0,6,0" />
+                    </Style>
+                  </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+              </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Margin="16"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Top"
+                       Foreground="{DynamicResource TextSecondaryBrush}"
+                       Text="{Binding Search.EmptyMessage}"
+                       Visibility="{Binding Search.HasEmptyMessage, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            </Grid>
             </DockPanel>
           </TabItem>
           <TabItem Header="Preview">
@@ -449,7 +604,7 @@
                       <DataTemplate>
                         <StackPanel Orientation="Horizontal">
                           <Button Margin="0,0,6,0" Padding="8,2" Content="Open" Command="{Binding DataContext.History.OpenReportCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
-                          <Button Margin="0,0,6,0" Padding="8,2" Content="Copy content" ToolTip="Put the text of the report on the clipboard (not available for ZIP archives)" Command="{Binding DataContext.History.CopyReportContentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                          <Button Margin="0,0,6,0" Padding="8,2" Content="Copy content" ToolTip="Put the text of the report on the clipboard (only for Markdown reports)" Command="{Binding DataContext.History.CopyReportContentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
                           <Button Padding="8,2" Content="Copy path" Command="{Binding DataContext.History.CopyReportPathCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
                         </StackPanel>
                       </DataTemplate>
@@ -493,6 +648,20 @@
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            Text="Off: the archive holds only the original files in Full and Signatures mode."
                            TextWrapping="Wrap" />
+                <TextBlock Margin="0,14,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="PDF: maximum number of pages (1–10000):" />
+                <TextBox x:Name="PdfMaxPagesBox"
+                         Style="{StaticResource NumericTextBoxStyle}"
+                         app:InputBehaviors.CommitOnEnter="True"
+                         Text="{Binding Settings.PdfMaxPages, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}"
+                         ToolTip="The PDF never has more pages: the font is made smaller (down to 1 pt) until the whole report fits. A shorter report keeps 10 pt and takes fewer pages." />
+                <TextBlock Style="{StaticResource FieldErrorTextStyle}"
+                           DataContext="{Binding ElementName=PdfMaxPagesBox}"
+                           Text="{Binding (Validation.Errors)/ErrorContent}"
+                           Visibility="{Binding (Validation.HasError), Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <CheckBox Margin="0,8,0,0"
+                          Content="PDF: use columns when the text gets small"
+                          IsChecked="{Binding Settings.PdfAllowColumns}"
+                          ToolTip="Short lines then fill the width of the page and the font stays larger. Columns are read top to bottom, left to right, so copied text keeps its order." />
               </StackPanel>
             </ScrollViewer>
           </TabItem>
@@ -555,8 +724,11 @@
           </Grid.ColumnDefinitions>
           <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Collection mode:" />
           <ComboBox Grid.Column="1" Margin="12,0" MinWidth="150" HorizontalAlignment="Left" ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding Tree.SelectedMode}" />
-          <Button Grid.Column="2" Padding="12,5" Command="{Binding Tree.ApplySelectedModeCommand}" Content="Apply" />
-          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Tree.ResetLocalRuleCommand}" Content="Reset local rule" />
+          <!-- The same panel acts on the tree item, or on the rows selected in the search list. -->
+          <Button Grid.Column="2" Padding="12,5" Command="{Binding Tree.ApplySelectedModeCommand}" Content="Apply" Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+          <Button Grid.Column="2" Padding="12,5" Command="{Binding Search.ApplySelectedModeCommand}" Content="Apply" ToolTip="Set the mode on the items selected in the search list" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
+          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Tree.ResetLocalRuleCommand}" Content="Reset local rule" Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Search.ResetRulesCommand}" Content="Reset local rule" ToolTip="Remove the rules set on the items selected in the search list" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
           <StackPanel Grid.Column="4" Margin="16,0,0,0" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal">
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="Folder rules apply recursively. Rules: " />
@@ -565,7 +737,7 @@
             <StackPanel Orientation="Horizontal">
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Export.GenerationStatus}" TextTrimming="CharacterEllipsis" />
               <Button Margin="12,0,0,0" Padding="8,2" Command="{Binding Export.CancelCommand}" Content="Cancel" />
-              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputCommand}" Content="Open result" ToolTip="Open the last report or ZIP archive created" />
+              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputCommand}" Content="Open result" ToolTip="Open the last report, ZIP archive or PDF created" />
               <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputsCommand}" Content="Open outputs" />
             </StackPanel>
           </StackPanel>

@@ -25,6 +25,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddSingleton<FiltersViewModel>();
         services.AddSingleton<FormatsViewModel>();
         services.AddSingleton<TreeViewModel>();
+        services.AddSingleton<SearchViewModel>();
         services.AddSingleton<PlanSummaryViewModel>();
         services.AddSingleton<HistoryViewModel>();
         services.AddSingleton<SettingsViewModel>();

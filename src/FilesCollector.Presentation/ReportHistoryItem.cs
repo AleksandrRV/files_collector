@@ -8,4 +8,10 @@ public sealed record ReportHistoryItem(string FilePath, string DisplayName, stri
 
     /// <summary>A ZIP archive of the original files rather than a Markdown report.</summary>
     public bool IsArchive => FilePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A PDF of the report rather than the Markdown file.</summary>
+    public bool IsPdf => FilePath.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The Markdown report itself, whose text can be copied.</summary>
+    public bool IsMarkdown => FilePath.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
 }
