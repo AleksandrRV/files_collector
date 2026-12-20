@@ -14,7 +14,7 @@ public sealed class AdditionalSignatureExtractorTests
         var result = extractor.Extract("service.ts", "export interface Service { }\nexport async function run(value: string) { return value; }", SignatureOptions.Default);
 
         result.IsSuccessful.Should().BeTrue();
-        result.ExtractorId.Should().Be("javascript-typescript-lexical-v1");
+        result.ExtractorId.Should().Be(JavaScriptTypeScriptSignatureExtractor.ExtractorId);
         result.Content.Should().Contain("export interface Service");
         result.Content.Should().Contain("export async function run(value: string)");
     }

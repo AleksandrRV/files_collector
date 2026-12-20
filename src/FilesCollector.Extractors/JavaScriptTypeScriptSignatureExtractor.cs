@@ -1,18 +1,42 @@
-using FilesCollector.Core.Signatures;
 using FilesCollector.Core;
+using FilesCollector.Core.Signatures;
+using FilesCollector.Extractors.JavaScript;
 
 namespace FilesCollector.Extractors;
 
+/// <summary>
+/// Signatures of JavaScript and TypeScript files (.js, .cjs, .mjs, .jsx, .ts, .mts, .cts, .tsx,
+/// .d.ts): imports and exports, functions and overloads, classes with their members (methods
+/// indented inside the class), arrow functions with their parameters, interfaces, types,
+/// enums, namespaces, decorators, <c>module.exports</c> and Express-like routes — without
+/// bodies.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Built on an own lexer (<see cref="JsLexer"/>): strings, template literals, regular
+/// expressions, comments and JSX are single tokens, so nothing inside them is taken for
+/// code. Only the top level, namespaces and class bodies are read; locals of functions never
+/// reach the output.
+/// </para>
+/// <para>
+/// TypeScript <c>private</c> members and <c>#private</c> members are left out unless
+/// <see cref="SignatureOptions.IncludePrivateMembers"/> is set, as for C#.
+/// </para>
+/// <para>
+/// Malformed code never fails the extraction: what can be read is shown, with
+/// <see cref="ReasonCodes.SignatureSyntaxWarning"/> when a string, comment or template does
+/// not end or a bracket has no pair. A file that declares nothing is
+/// <see cref="ReasonCodes.SignatureEmpty"/>.
+/// </para>
+/// </remarks>
 public sealed class JavaScriptTypeScriptSignatureExtractor : ISignatureExtractor
 {
+    public const string ExtractorId = "javascript-typescript-v2";
+
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".js", ".cjs", ".mjs", ".ts", ".mts", ".cts", ".tsx", ".jsx"
     };
-
-    private static readonly Regex ImportPattern = new("""^\s*(?:import\s+.+?\s+from\s+['"].+?['"]|import\s+['"].+?['"]|export\s+.+?\s+from\s+['"].+?['"])""", RegexOptions.Multiline | RegexOptions.CultureInvariant);
-    private static readonly Regex DeclarationPattern = new("""^\s*(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:async\s+)?(?:function|class|interface|type|enum|const|let|var)\s+[A-Za-z_$][\w$]*(?:<[^>{}()]*>)?[^\n{=;]*(?=\{|=>|=|;|$)""", RegexOptions.Multiline | RegexOptions.CultureInvariant);
-    private static readonly Regex MemberPattern = new("""^\s*(?:public|protected|readonly|static|async|get|set)\s+[A-Za-z_$][\w$]*(?:<[^>{}()]*>)?\s*\([^\n{}]*\)(?:\s*:\s*[^\n{=]+)?(?=\s*\{|\s*=>|$)""", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
     public bool CanHandle(string extension)
     {
@@ -21,44 +45,26 @@ public sealed class JavaScriptTypeScriptSignatureExtractor : ISignatureExtractor
 
     public SignatureExtractionResult Extract(string path, string source, SignatureOptions options)
     {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(options);
         try
         {
-            var cleaned = RemoveComments(source);
-            var lines = new List<string>();
-            AddMatches(lines, ImportPattern, cleaned);
-            AddMatches(lines, DeclarationPattern, cleaned);
-            AddMatches(lines, MemberPattern, cleaned);
-            var result = lines.Distinct(StringComparer.Ordinal).ToArray();
-            return result.Length == 0
-                ? new SignatureExtractionResult(false, null, "javascript-typescript-lexical-v1", ReasonCodes.SignatureExtractionFailed)
-                : new SignatureExtractionResult(true, string.Join("\n", result) + "\n", "javascript-typescript-lexical-v1", null);
-        }
-        catch (Exception)
-        {
-            return new SignatureExtractionResult(false, null, "javascript-typescript-lexical-v1", ReasonCodes.SignatureExtractionFailed);
-        }
-    }
-
-    private static void AddMatches(List<string> lines, Regex pattern, string source)
-    {
-        foreach (Match match in pattern.Matches(source))
-        {
-            var value = Normalize(match.Value).TrimEnd('=', ';');
-            if (!string.IsNullOrWhiteSpace(value))
+            var extension = Path.GetExtension(path ?? string.Empty);
+            var isTypeScript = extension.ToLowerInvariant() is ".ts" or ".mts" or ".cts" or ".tsx";
+            // In .ts files "<T>x" is a type assertion, never JSX.
+            var allowJsx = extension.ToLowerInvariant() is not (".ts" or ".mts" or ".cts");
+            var (tokens, lexerErrors) = JsLexer.Tokenize(source, allowJsx, isTypeScript);
+            var (content, unbalanced) = JsOutlineParser.Parse(tokens, options.IncludePrivateMembers);
+            if (content.Length == 0)
             {
-                lines.Add(value);
+                return new SignatureExtractionResult(false, null, ExtractorId, ReasonCodes.SignatureEmpty);
             }
+
+            return new SignatureExtractionResult(true, content, ExtractorId, lexerErrors || unbalanced ? ReasonCodes.SignatureSyntaxWarning : null);
         }
-    }
-
-    private static string RemoveComments(string value)
-    {
-        var withoutBlockComments = Regex.Replace(value, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
-        return Regex.Replace(withoutBlockComments, @"//[^\r\n]*", string.Empty);
-    }
-
-    private static string Normalize(string value)
-    {
-        return string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            return new SignatureExtractionResult(false, null, ExtractorId, ReasonCodes.SignatureExtractionFailed);
+        }
     }
 }

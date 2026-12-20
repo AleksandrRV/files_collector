@@ -46,9 +46,13 @@
     <_PackageDocFile Include="$(DocsRoot)**/*" />
     <_PackageSourceFile Include="$(SourceRoot)**/*"
                         Exclude="$(SourceRoot)**/bin/**;$(SourceRoot)**/obj/**;$(SourceRoot)**/.vs/**;$(SourceRoot)**/.idea/**;$(SourceRoot)**/TestResults/**;$(SourceRoot)**/publish/**;$(SourceRoot).artifacts/**;$(SourceRoot)**/*.user;$(SourceRoot)**/*.suo" />
+
+    <!-- Projects whose build output of $(Configuration) is removed before publishing. -->
+    <_SourceProject Include="$(SourceRoot)**/*.csproj"
+                    Exclude="$(SourceRoot)**/bin/**;$(SourceRoot)**/obj/**" />
   </ItemGroup>
 
-  <Target Name="Package" DependsOnTargets="_ValidateInputs;_ResolveVersion;_PackageRuntime">
+  <Target Name="Package" DependsOnTargets="_ValidateInputs;_ResolveVersion;_CleanBuildOutput;_PackageRuntime">
     <Message Importance="high" Text="Portable packages: $(PackagesRoot)" />
   </Target>
 
@@ -88,6 +92,24 @@
     <Message Importance="high" Text="Version: $(PackageVersionValue)" />
   </Target>
 
+  <!--
+    Full rebuild: files unpacked from an update archive can carry timestamps older than the
+    previous build output (a zip file stores local time without a time zone), and an
+    incremental build would then package outdated assemblies. The output of
+    $(Configuration) of every project is removed once, before the first runtime is
+    published; obj\project.assets.json (the restore result) and the Debug output stay.
+    ("dotnet publish", unlike "dotnet build", has no option for a full rebuild: such an
+    option is passed on to MSBuild, which stops with MSB1001 "unknown switch".)
+  -->
+  <Target Name="_CleanBuildOutput">
+    <ItemGroup>
+      <_StaleOutputDir Include="@(_SourceProject->'%(RootDir)%(Directory)bin/$(Configuration)')" />
+      <_StaleOutputDir Include="@(_SourceProject->'%(RootDir)%(Directory)obj/$(Configuration)')" />
+    </ItemGroup>
+    <Message Importance="high" Text="Removing the $(Configuration) build output of @(_SourceProject->Count()) projects (full rebuild)..." />
+    <RemoveDir Directories="@(_StaleOutputDir)" />
+  </Target>
+
   <!-- Runs once for every runtime identifier. -->
   <Target Name="_PackageRuntime" Outputs="%(PortableRuntime.Identity)">
     <PropertyGroup>
@@ -106,12 +128,8 @@
     <RemoveDir Directories="$(_PublishDir);$(_PackageDir)" />
     <Delete Files="$(_ZipPath);$(_ZipPath).sha256" />
 
-    <!--
-      Full rebuild (no incremental build): files unpacked from an update archive can carry
-      timestamps older than the previous build output (a zip file stores local time without
-      a time zone), and an incremental build would then package outdated assemblies.
-    -->
-    <Exec Command="dotnet publish &quot;$(AppProject)&quot; -nologo --no-incremental --configuration $(Configuration) --runtime $(_Rid) --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:PublishTrimmed=false -p:Version=$(PackageVersionValue) --output &quot;$(_PublishDirArgument)&quot;"
+    <!-- The build output was removed by _CleanBuildOutput: the first runtime builds everything anew. -->
+    <Exec Command="dotnet publish &quot;$(AppProject)&quot; --nologo --configuration $(Configuration) --runtime $(_Rid) --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:PublishTrimmed=false -p:Version=$(PackageVersionValue) --output &quot;$(_PublishDirArgument)&quot;"
           StandardOutputImportance="high"
           EnvironmentVariables="DOTNET_NOLOGO=1;DOTNET_CLI_TELEMETRY_OPTOUT=1" />
 
