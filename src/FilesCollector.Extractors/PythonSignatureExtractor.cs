@@ -1,46 +1,59 @@
-using FilesCollector.Core.Signatures;
 using FilesCollector.Core;
+using FilesCollector.Core.Signatures;
+using FilesCollector.Extractors.Python;
 
 namespace FilesCollector.Extractors;
 
+/// <summary>
+/// Signatures of Python files (.py, .pyi, .pyw) in the form of a stub: imports (multi-line
+/// ones on one line), classes with their methods nested inside, functions with decorators,
+/// <c>async def</c> and multi-line signatures, module and class attributes — without bodies,
+/// in source order.
+/// </summary>
+/// <remarks>
+/// <para>
+/// Built on an own lexer (<see cref="PyLexer"/>): strings (triple-quoted, f-strings with
+/// their fields), comments and line continuations are read as Python reads them, blocks
+/// follow indentation. Function bodies are never read: nested functions and locals do not
+/// reach the output.
+/// </para>
+/// <para>
+/// Names starting with <c>_</c> (not dunders: <c>__init__</c> is shown) are left out unless
+/// <see cref="SignatureOptions.IncludePrivateMembers"/> is set, as for C# and TypeScript.
+/// </para>
+/// <para>
+/// Malformed code never fails the extraction: what can be read is shown, with
+/// <see cref="ReasonCodes.SignatureSyntaxWarning"/> when a string does not end or a bracket
+/// has no pair. A file that declares nothing it shows is <see cref="ReasonCodes.SignatureEmpty"/>.
+/// </para>
+/// </remarks>
 public sealed class PythonSignatureExtractor : ISignatureExtractor
 {
-    private static readonly Regex ImportPattern = new("""^(?:from\s+[\w.]+\s+import\s+.+|import\s+.+)$""", RegexOptions.Multiline | RegexOptions.CultureInvariant);
-    private static readonly Regex ClassPattern = new("""^class\s+[A-Za-z_]\w*(?:\([^\r\n]*\))?\s*:""", RegexOptions.Multiline | RegexOptions.CultureInvariant);
-    private static readonly Regex FunctionPattern = new("""^(?:async\s+)?def\s+(?!_)[A-Za-z_]\w*\([^\r\n]*\)(?:\s*->\s*[^:]+)?\s*:""", RegexOptions.Multiline | RegexOptions.CultureInvariant);
-    private static readonly Regex MethodPattern = new("""^\s+(?:async\s+)?def\s+(?!_)[A-Za-z_]\w*\([^\r\n]*\)(?:\s*->\s*[^:]+)?\s*:""", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+    public const string ExtractorId = "python-v2";
 
     public bool CanHandle(string extension)
     {
-        return string.Equals(extension, ".py", StringComparison.OrdinalIgnoreCase);
+        return extension.ToLowerInvariant() is ".py" or ".pyi" or ".pyw";
     }
 
     public SignatureExtractionResult Extract(string path, string source, SignatureOptions options)
     {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(options);
         try
         {
-            var lines = new List<string>();
-            AddMatches(lines, ImportPattern, source, 0);
-            AddMatches(lines, ClassPattern, source, 0);
-            AddMatches(lines, FunctionPattern, source, 0);
-            AddMatches(lines, MethodPattern, source, 1);
-            var result = lines.Distinct(StringComparer.Ordinal).ToArray();
-            return result.Length == 0
-                ? new SignatureExtractionResult(false, null, "python-lexical-v1", ReasonCodes.SignatureExtractionFailed)
-                : new SignatureExtractionResult(true, string.Join("\n", result) + "\n", "python-lexical-v1", null);
-        }
-        catch (Exception)
-        {
-            return new SignatureExtractionResult(false, null, "python-lexical-v1", ReasonCodes.SignatureExtractionFailed);
-        }
-    }
+            var (lines, hasErrors) = PyLexer.Tokenize(source);
+            var content = PyOutlineParser.Parse(lines, options.IncludePrivateMembers);
+            if (content.Length == 0)
+            {
+                return new SignatureExtractionResult(false, null, ExtractorId, ReasonCodes.SignatureEmpty);
+            }
 
-    private static void AddMatches(List<string> lines, Regex pattern, string source, int indent)
-    {
-        foreach (Match match in pattern.Matches(source))
+            return new SignatureExtractionResult(true, content, ExtractorId, hasErrors ? ReasonCodes.SignatureSyntaxWarning : null);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
         {
-            var value = string.Join(" ", match.Value.Trim().TrimEnd(':').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
-            lines.Add(new string(' ', indent * 4) + value);
+            return new SignatureExtractionResult(false, null, ExtractorId, ReasonCodes.SignatureExtractionFailed);
         }
     }
 }

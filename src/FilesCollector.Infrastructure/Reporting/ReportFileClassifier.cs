@@ -78,7 +78,7 @@ internal sealed class ReportFileClassifier
                 }
 
                 return new ClassifiedContent(
-                    new ClassifiedFile(item, CollectionMode.Signatures, decoded.EncodingName, extraction.ErrorCode, bytes.LongLength, hash, extraction.ExtractorId),
+                    new ClassifiedFile(item, CollectionMode.Signatures, decoded.EncodingName, extraction.ErrorCode, bytes.LongLength, hash, extraction.ExtractorId, extraction.Language),
                     MarkdownReportRenderer.NormalizeLineEndings(extraction.Content));
             }
 
@@ -149,6 +149,7 @@ internal sealed class ReportFileClassifier
 /// <param name="Reason">Why the content is missing, or a note of the extractor; null for a plain read.</param>
 /// <param name="ActualSizeBytes">The size seen when the file was read or checked; null when it was not.</param>
 /// <param name="Hash">SHA-256 of the file bytes; null when the file was not read or no hash was asked for.</param>
+/// <param name="ContentLanguage">The language of the code block when it is not the file's (signatures of JSON and YAML are <c>text</c>).</param>
 internal sealed record ClassifiedFile(
     CollectionPlanItem Item,
     CollectionMode Mode,
@@ -156,7 +157,8 @@ internal sealed record ClassifiedFile(
     string? Reason,
     long? ActualSizeBytes,
     string? Hash = null,
-    string? ExtractorId = null)
+    string? ExtractorId = null,
+    string? ContentLanguage = null)
 {
     /// <summary>
     /// The size shown in the index, the metadata block and the manifest alike: the actual

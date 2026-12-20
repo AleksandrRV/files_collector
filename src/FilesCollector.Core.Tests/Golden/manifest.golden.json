@@ -5,7 +5,7 @@
   "PresetName": "Golden",
   "PrefixPresetName": "Golden prefix",
   "ReportFileName": "2026.09.25_18.00.00_Golden.md",
-  "ReportSha256": "15c25754c41718465e20903778e83748bf05a8897b5c3ceba64ee2ca6cf9d921",
+  "ReportSha256": "074087b7f48f327be1e2d193b2eb7ed33badf1a9db94224f804ed1744f4184c0",
   "FullCount": 6,
   "SignaturesCount": 1,
   "ListedCount": 3,
@@ -48,7 +48,7 @@
       "Status": "read",
       "Encoding": "utf-8",
       "Sha256": "235a8768724eb534d9948f3b69e06afb1226984d4148a8a86ce3a38e569ee192",
-      "Extractor": "json-structure-v1",
+      "Extractor": "json-structure-v2",
       "Reason": null
     },
     {

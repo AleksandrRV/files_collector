@@ -85,7 +85,7 @@ internal static class MarkdownReportRenderer
         {
             writer.WriteLine();
             var fence = GetCodeFence(content);
-            writer.WriteLine($"{fence}{GetLanguage(file.Item.RelativePath)}");
+            writer.WriteLine($"{fence}{file.ContentLanguage ?? GetLanguage(file.Item.RelativePath)}");
             writer.Write(content);
             if (!content.EndsWith('\n'))
             {
@@ -112,9 +112,11 @@ internal static class MarkdownReportRenderer
         {
             ".cs" => "csharp",
             ".json" => "json",
-            ".js" or ".mjs" or ".cjs" => "javascript",
-            ".ts" or ".tsx" => "typescript",
-            ".py" => "python",
+            ".jsonc" => "jsonc",
+            ".json5" => "json5",
+            ".js" or ".mjs" or ".cjs" or ".jsx" => "javascript",
+            ".ts" or ".tsx" or ".mts" or ".cts" => "typescript",
+            ".py" or ".pyi" or ".pyw" => "python",
             ".md" => "markdown",
             ".html" => "html",
             ".css" => "css",

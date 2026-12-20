@@ -321,7 +321,7 @@
                 <CheckBox Margin="0,6,0,0"
                           Content="Signatures: include private members"
                           IsChecked="{Binding Filters.SignaturesIncludePrivateMembers}"
-                          ToolTip="Off: signatures show what other code can use — public, protected and internal declarations (a member without an access modifier counts by the language's defaults). On: private members too, including TypeScript private and #private members." />
+                          ToolTip="Off: signatures show what other code can use — public, protected and internal declarations (a member without an access modifier counts by the language's defaults). On: private members too, including TypeScript private and #private members and Python names starting with an underscore." />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text=".gitignore:" />
                 <TextBlock Foreground="{DynamicResource TextPrimaryBrush}"
                            Text="{Binding Filters.GitIgnoreModeText}"

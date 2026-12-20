@@ -53,10 +53,10 @@ mode: Signatures
 bytes: 83
 encoding: utf-8
 sha256: 235a8768724eb534d9948f3b69e06afb1226984d4148a8a86ce3a38e569ee192
-extractor: json-structure-v1
+extractor: json-structure-v2
 ```
 
-```json
+```text
 name : string
 ports []
   [item] : number
