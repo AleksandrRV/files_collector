@@ -157,6 +157,7 @@ files-collector/
 - режим бинарных файлов;
 - настройку маскирования Scan Root;
 - настройку per-file YAML metadata blocks;
+- настройку `Signatures: include private members`;
 - путь выбранного `.gitignore` файла.
 
 Доступные команды:
@@ -267,6 +268,7 @@ files-collector/
 | `.gitignore` | Какие `.gitignore` скрывают файлы и папки: «Авто» (по умолчанию), свой файл или «Выкл.». Кнопки `Remove`, `Restore auto`, `Choose another...` (см. ниже). |
 | `Redact root path in output` | Заменяет абсолютный root на `<redacted>` в Markdown и manifest. |
 | `Include per-file YAML metadata blocks` | Включает/выключает YAML-блок перед каждым файлом Markdown. |
+| `Signatures: include private members` | Выключено (по умолчанию): сигнатуры показывают то, чем может пользоваться другой код, — `public`, `protected`, `internal` (раздел 13). Включено: и закрытые члены. Сейчас действует для C#. |
 | `Periodic inventory refresh, minutes` | Период дополнительного полного обхода. По умолчанию `0` — выключено: изменения файлов отслеживаются автоматически (раздел 8). Минимальный период — 5 минут; значения от 1 до 4 работают как 5. Допустимо от 0 до 1440. |
 
 Числовые поля применяются по `Enter` или при уходе фокуса, а не после каждой цифры. Значение вне диапазона или не число отмечается красной рамкой и сообщением под полем; пресет при этом сохраняет последнее допустимое значение. Значение, набранное, но ещё не применённое, учитывается при `Ctrl+S`, `F5` и закрытии окна.
@@ -642,6 +644,7 @@ Manifest содержит:
 | `signature_extractor_unavailable` | Нет extractor-а для формата. |
 | `signature_extraction_failed` | Extractor не смог получить структуру. |
 | `signature_syntax_warning` | Структура получена из файла с синтаксическими ошибками. |
+| `signature_empty` | В файле нет объявлений, которые показывают сигнатуры (например, программа из одних инструкций без endpoints или файл из одних закрытых членов вложенного типа); файл выводится как `Listed`. |
 | `vcs_metadata` | Служебные данные VCS (`.git`, `.svn`, `.hg`, `.bzr`), исключены всегда. |
 | `binary_extension` | Известное бинарное расширение; режим задаётся `Binary file mode`. |
 | `file_unavailable` | Файл был недоступен при построении inventory. |
@@ -657,7 +660,7 @@ Extractors не исполняют пользовательский код.
 
 | Форматы | Extractor | Представление |
 |---|---|---|
-| `.cs` | `csharp-roslyn-v1` | using, namespaces, visible types, visible members, enum members без тел. |
+| `.cs` | `csharp-roslyn-v2` | usings, namespaces, типы и члены без тел (подробно ниже). |
 | `.ts`, `.tsx`, `.js`, `.mjs`, `.cjs`, `.mts`, `.cts`, `.jsx` | `javascript-typescript-lexical-v1` | imports/exports и декларации. |
 | `.py` | `python-lexical-v1` | imports, classes, public functions и methods. |
 | `.json` | `json-structure-v1` | ключи и типы значений без строковых значений. |
@@ -666,6 +669,39 @@ Extractors не исполняют пользовательский код.
 Для неподдерживаемых форматов `Signatures` превращается в `Listed / signature_extractor_unavailable`. Полное содержимое не подставляется как fallback.
 
 Roslyn для C# выполняет синтаксический анализ. JavaScript/TypeScript и Python используют безопасный declaration-oriented lexical extraction и не являются полноценной семантической компиляцией языков.
+
+### C#
+
+Каждое объявление собирается из узлов синтаксического дерева Roslyn, а не вырезается из текста, поэтому `{` в атрибуте (`[HttpGet("{id}")]`, `[Route("api/users/{id:int}")]`) или в значении по умолчанию (`string template = "{0}"`) не обрезает сигнатуру.
+
+- **Что остаётся:**
+  - атрибуты (каждый список — отдельной строкой), модификаторы, обобщённые параметры и их ограничения (`where`), параметры со значениями по умолчанию;
+  - базовые типы, primary constructors классов и record (`public record Person(string Name);`), record struct, enum со значениями элементов, делегаты, вложенные типы, операторы и преобразования, индексаторы;
+  - у свойств, индексаторов и событий — аксессоры без тел, как объявлены (`{ get; private set; }`, `{ add; remove; }`); свойство вида `=> выражение` показывается как `{ get; }`;
+  - у полей значение остаётся только у констант (`public const int Max = 10;`).
+- **Что убирается:** тела методов, конструкторов (вместе с `: base(...)`), аксессоров, операторов; инициализаторы полей, свойств и событий; комментарии, XML-документация, `#region`, `#if` и другие директивы. Код в неактивных ветках `#if` не виден. Результат отформатирован одинаково, как бы ни был отформатирован исходный файл.
+- **Видимость.** Действует правило языка: член без модификатора доступа получает значение по умолчанию своего места.
+  - члены интерфейса и элементы enum — публичные;
+  - тип в пространстве имён — `internal`;
+  - вложенный тип и члены класса, структуры, record — `private`.
+  По умолчанию показывается всё, что не `private`: `public`, `protected`, `internal`, `protected internal`, `private protected` (последний виден наследникам). Явные реализации интерфейсов (`void IDisposable.Dispose()`) показываются: они доступны через интерфейс. Закрытые члены, file-local типы (`file class`), статические конструкторы и финализаторы показываются только с настройкой пресета `Signatures: include private members`. Члены, которые создают генераторы исходного кода (например, свойства из `[ObservableProperty]`), в исходном файле отсутствуют и в сигнатуры не попадают.
+- **Программа из инструкций верхнего уровня (minimal API).** Остаются endpoints — вызовы `Map…` (`MapGet`, `MapPost`, `MapGroup`, …) вместе с цепочками (`.WithName(...)`, `.RequireAuthorization()`), тела обработчиков заменяются на `…`: `app.MapGet("/users/{id:int}", async (int id, IUserStore store) => …)`. Локальные функции остаются без тел. Прочие инструкции не выводятся.
+- **Файл с синтаксическими ошибками.** Выводится то, что Roslyn смог разобрать, с причиной `signature_syntax_warning` в индексе отчёта.
+- **Пустой результат.** Если показывать нечего, файл выводится как `Listed / signature_empty`.
+
+Пример (контроллер ASP.NET Core):
+
+```csharp
+[ApiController]
+[Route("api/users/{id:int}")]
+public class UsersController : ControllerBase
+{
+    public UsersController(IRepository repository);
+    [HttpGet("{id}")]
+    public IActionResult Get(int id);
+    public string Format(string template = "{0}");
+}
+```
 
 ---
 
@@ -1052,6 +1088,7 @@ jobs:
     ],
     "redactRootPath": false,
     "includeFileMetadataBlocks": true,
+    "signaturesIncludePrivateMembers": false,
     "inventoryRefreshMinutes": 0,
     "gitIgnoreMode": "Custom",
     "gitIgnorePath": "tools/review.gitignore",

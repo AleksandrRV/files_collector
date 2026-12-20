@@ -37,6 +37,7 @@ public sealed class ReasonCodesTests
             [nameof(ReasonCodes.SignatureExtractorUnavailable)] = "signature_extractor_unavailable",
             [nameof(ReasonCodes.SignatureExtractionFailed)] = "signature_extraction_failed",
             [nameof(ReasonCodes.SignatureSyntaxWarning)] = "signature_syntax_warning",
+            [nameof(ReasonCodes.SignatureEmpty)] = "signature_empty",
             [nameof(ReasonCodes.DirectoryNotFound)] = "directory_not_found",
             [nameof(ReasonCodes.DirectoryReadFailed)] = "directory_read_failed",
             [nameof(ReasonCodes.InvalidPath)] = "invalid_path",

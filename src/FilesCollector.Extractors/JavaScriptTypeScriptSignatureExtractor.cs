@@ -19,7 +19,7 @@ public sealed class JavaScriptTypeScriptSignatureExtractor : ISignatureExtractor
         return Extensions.Contains(extension);
     }
 
-    public SignatureExtractionResult Extract(string path, string source)
+    public SignatureExtractionResult Extract(string path, string source, SignatureOptions options)
     {
         try
         {

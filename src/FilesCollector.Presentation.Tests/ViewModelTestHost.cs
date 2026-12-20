@@ -50,7 +50,8 @@ public sealed class ViewModelTestHost : IDisposable
         ICollectionPlanner? planner = null,
         TimeSpan? planDelay = null,
         FilesCollector.Core.Ignore.IGitIgnoreLoader? gitIgnoreLoader = null,
-        FilesCollector.Core.Ignore.IGitIgnoreWatcher? gitIgnoreWatcher = null)
+        FilesCollector.Core.Ignore.IGitIgnoreWatcher? gitIgnoreWatcher = null,
+        IReadOnlyList<ISignatureExtractor>? signatureExtractors = null)
     {
         _previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(_context);
@@ -71,7 +72,7 @@ public sealed class ViewModelTestHost : IDisposable
             AppPaths,
             fileSystem,
             Inventory,
-            new MarkdownReportWriter(AppPaths, new SystemClock(), Array.Empty<ISignatureExtractor>()),
+            new MarkdownReportWriter(AppPaths, new SystemClock(), signatureExtractors ?? Array.Empty<ISignatureExtractor>()),
             PresetRepository,
             new JsonAppSessionStore(AppPaths),
             new JsonPrefixPresetRepository(AppPaths, NullLogger<JsonPrefixPresetRepository>.Instance),
@@ -84,6 +85,7 @@ public sealed class ViewModelTestHost : IDisposable
             planDelay);
         ViewModel = _services.GetRequiredService<MainWindowViewModel>();
         PlanService = _services.GetRequiredService<FilesCollector.Presentation.Session.PlanService>();
+        Session = _services.GetRequiredService<FilesCollector.Presentation.Session.SessionState>();
         if (waitForInventoryCache)
         {
             RunPostedCallbacksUntil(() => !ViewModel.Inventory.IsLoadingCache);
@@ -115,6 +117,8 @@ public sealed class ViewModelTestHost : IDisposable
     public MainWindowViewModel ViewModel { get; }
 
     public FilesCollector.Presentation.Session.PlanService PlanService { get; }
+
+    public FilesCollector.Presentation.Session.SessionState Session { get; }
 
     /// <summary>The thread that plays the UI thread: the one that created the host.</summary>
     public int UiThreadId { get; } = Environment.CurrentManagedThreadId;

@@ -5,6 +5,7 @@ using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Prefixes;
 using FilesCollector.Core.Reporting;
+using FilesCollector.Core.Signatures;
 using FilesCollector.Core.Rules;
 using FilesCollector.Core.Settings;
 using FilesCollector.Presentation.Services;
@@ -363,7 +364,10 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
             options.MaxFileSizeBytes,
             options.FollowReparsePoints,
             options.LegacyTextCodePage,
-            _settings.Current.CreateManifest);
+            _settings.Current.CreateManifest)
+        {
+            Signatures = new SignatureOptions(options.SignaturesIncludePrivateMembers)
+        };
     }
 
     /// <summary>The name and text of the chosen prefix; a deleted prefix preset counts as none.</summary>

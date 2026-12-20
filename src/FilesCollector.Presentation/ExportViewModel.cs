@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core;
 using FilesCollector.Core.Reporting;
+using FilesCollector.Core.Signatures;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 using Microsoft.Extensions.Logging;
@@ -283,7 +284,10 @@ public sealed partial class ExportViewModel : ObservableObject
             preset.ScanOptions.MaxFileSizeBytes,
             preset.ScanOptions.FollowReparsePoints,
             preset.ScanOptions.LegacyTextCodePage,
-            _settings.Current.CreateManifest);
+            _settings.Current.CreateManifest)
+        {
+            Signatures = new SignatureOptions(preset.ScanOptions.SignaturesIncludePrivateMembers)
+        };
     }
 
     private Progress<ReportGenerationProgress> CreateProgress()

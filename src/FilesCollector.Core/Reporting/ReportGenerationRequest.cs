@@ -1,5 +1,6 @@
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Presets;
+using FilesCollector.Core.Signatures;
 
 namespace FilesCollector.Core.Reporting;
 
@@ -27,4 +28,8 @@ public sealed record ReportGenerationRequest(
     long MaxFileSizeBytes = long.MaxValue,
     bool FollowReparsePoints = false,
     int LegacyTextCodePage = LegacyTextEncodings.SystemDefault,
-    bool CreateManifest = false);
+    bool CreateManifest = false)
+{
+    /// <summary>How signatures are extracted (the preset's "include private members").</summary>
+    public SignatureOptions Signatures { get; init; } = SignatureOptions.Default;
+}

@@ -91,6 +91,10 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
     [ObservableProperty]
     private bool includeFileMetadataBlocks = true;
 
+    /// <summary>Whether the signatures (Signatures mode) show private members too.</summary>
+    [ObservableProperty]
+    private bool signaturesIncludePrivateMembers;
+
     [ObservableProperty]
     [Range(0, InventoryRefreshMinutesLimit, ErrorMessage = "Enter a whole number from 0 to 1440 (minutes).")]
     private int inventoryRefreshMinutes;
@@ -137,6 +141,7 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
             BinaryFileMode = options.BinaryFileMode;
             RedactRootPath = options.RedactRootPath;
             IncludeFileMetadataBlocks = options.IncludeFileMetadataBlocks;
+            SignaturesIncludePrivateMembers = options.SignaturesIncludePrivateMembers;
             InventoryRefreshMinutes = options.InventoryRefreshMinutes;
             GitIgnoreMode = options.GitIgnoreMode;
             GitIgnorePath = options.GitIgnoreMode == GitIgnoreMode.Custom ? options.GitIgnorePath ?? string.Empty : string.Empty;
@@ -242,6 +247,8 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
 
     partial void OnIncludeFileMetadataBlocksChanged(bool value) => ApplyChanges();
 
+    partial void OnSignaturesIncludePrivateMembersChanged(bool value) => ApplyChanges();
+
     partial void OnLegacyTextCodePageChanged(int value) => ApplyChanges();
 
     partial void OnIncludePatternsTextChanged(string value) => ScheduleChanges();
@@ -325,6 +332,7 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
         options.BinaryFileMode = BinaryFileMode;
         options.RedactRootPath = RedactRootPath;
         options.IncludeFileMetadataBlocks = IncludeFileMetadataBlocks;
+        options.SignaturesIncludePrivateMembers = SignaturesIncludePrivateMembers;
         if (!GetErrors(nameof(InventoryRefreshMinutes)).Any())
         {
             options.InventoryRefreshMinutes = InventoryRefreshMinutes;

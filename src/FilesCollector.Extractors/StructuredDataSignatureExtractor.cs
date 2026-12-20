@@ -14,7 +14,7 @@ public sealed class StructuredDataSignatureExtractor : ISignatureExtractor
             extension.Equals(".yml", StringComparison.OrdinalIgnoreCase);
     }
 
-    public SignatureExtractionResult Extract(string path, string source)
+    public SignatureExtractionResult Extract(string path, string source, SignatureOptions options)
     {
         var extension = Path.GetExtension(path);
         return extension.Equals(".json", StringComparison.OrdinalIgnoreCase)

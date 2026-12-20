@@ -15,7 +15,7 @@ public sealed class PythonSignatureExtractor : ISignatureExtractor
         return string.Equals(extension, ".py", StringComparison.OrdinalIgnoreCase);
     }
 
-    public SignatureExtractionResult Extract(string path, string source)
+    public SignatureExtractionResult Extract(string path, string source, SignatureOptions options)
     {
         try
         {

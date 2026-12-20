@@ -69,7 +69,7 @@ internal sealed class ReportFileClassifier
                     return new ClassifiedContent(new ClassifiedFile(item, CollectionMode.Listed, null, ReasonCodes.SignatureExtractorUnavailable, bytes.LongLength, hash), null);
                 }
 
-                var extraction = extractor.Extract(item.FullPath, normalizedContent);
+                var extraction = extractor.Extract(item.FullPath, normalizedContent, request.Signatures);
                 if (!extraction.IsSuccessful || string.IsNullOrWhiteSpace(extraction.Content))
                 {
                     return new ClassifiedContent(

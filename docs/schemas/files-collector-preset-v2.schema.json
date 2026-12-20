@@ -48,6 +48,11 @@
         "excludePatterns": { "$ref": "#/$defs/patterns" },
         "redactRootPath": { "type": "boolean", "default": false },
         "includeFileMetadataBlocks": { "type": "boolean", "default": true },
+        "signaturesIncludePrivateMembers": {
+          "description": "Whether the signatures (Signatures mode) show private members too. Off: public, protected and internal declarations, by the language's defaults.",
+          "type": "boolean",
+          "default": false
+        },
         "inventoryRefreshMinutes": {
           "description": "Background inventory refresh period in minutes; 0 disables it. Values from 1 to 4 act as 5. Changes are detected automatically, so the refresh is only a safety net.",
           "type": "integer",

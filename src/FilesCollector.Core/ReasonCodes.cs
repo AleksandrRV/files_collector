@@ -34,6 +34,7 @@ public static class ReasonCodes
     public const string SignatureExtractorUnavailable = "signature_extractor_unavailable";
     public const string SignatureExtractionFailed = "signature_extraction_failed";
     public const string SignatureSyntaxWarning = "signature_syntax_warning";
+    public const string SignatureEmpty = "signature_empty";
 
     // Decided while the ZIP archive is written.
     public const string InvalidPath = "invalid_path";
@@ -60,6 +61,7 @@ public static class ReasonCodes
             SignatureExtractorUnavailable => "No signature extractor is available for this file.",
             SignatureExtractionFailed => "The signature extractor could not process the file.",
             SignatureSyntaxWarning => "Signatures were extracted from a file with syntax errors.",
+            SignatureEmpty => "The file declares nothing the signatures show (no visible declarations).",
             VcsMetadata => "Version-control metadata (.git, .svn, .hg, .bzr) is always excluded.",
             FileUnavailable => "The file was not accessible when the inventory was built.",
             FileLink => "The file is a symbolic link or another reparse point; its content is read only when following reparse points is enabled.",

@@ -79,6 +79,7 @@ public sealed class PresetExportData
                 ExcludePatterns = [.. scanOptions.ExcludePatterns],
                 RedactRootPath = scanOptions.RedactRootPath,
                 IncludeFileMetadataBlocks = scanOptions.IncludeFileMetadataBlocks,
+                SignaturesIncludePrivateMembers = scanOptions.SignaturesIncludePrivateMembers,
                 InventoryRefreshMinutes = Math.Clamp(scanOptions.InventoryRefreshMinutes, 0, PresetImportValidator.MaxInventoryRefreshMinutes),
                 GitIgnoreMode = scanOptions.GitIgnoreMode == GitIgnoreMode.Custom && string.IsNullOrWhiteSpace(scanOptions.GitIgnorePath) ? GitIgnoreMode.Auto : scanOptions.GitIgnoreMode,
                 GitIgnorePath = scanOptions.GitIgnoreMode == GitIgnoreMode.Custom && !string.IsNullOrWhiteSpace(scanOptions.GitIgnorePath) ? scanOptions.GitIgnorePath : null,
@@ -128,6 +129,7 @@ public sealed class PresetExportData
                 ExcludePatterns = CleanPatterns(scan.ExcludePatterns),
                 RedactRootPath = scan.RedactRootPath,
                 IncludeFileMetadataBlocks = scan.IncludeFileMetadataBlocks,
+                SignaturesIncludePrivateMembers = scan.SignaturesIncludePrivateMembers,
                 InventoryRefreshMinutes = Math.Clamp(scan.InventoryRefreshMinutes, 0, PresetImportValidator.MaxInventoryRefreshMinutes),
                 GitIgnoreMode = ResolveGitIgnoreMode(scan),
                 GitIgnorePath = ResolveGitIgnoreMode(scan) == GitIgnoreMode.Custom ? scan.GitIgnorePath!.Trim() : string.Empty,
@@ -240,6 +242,9 @@ public sealed class PresetExportData
         public bool RedactRootPath { get; set; }
 
         public bool IncludeFileMetadataBlocks { get; set; } = true;
+
+        /// <summary>Whether signatures show private members too. Missing: off.</summary>
+        public bool SignaturesIncludePrivateMembers { get; set; }
 
         public int InventoryRefreshMinutes { get; set; }
 

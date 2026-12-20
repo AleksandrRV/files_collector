@@ -22,6 +22,7 @@ internal sealed record PresetWorkingState(
     CollectionMode BinaryFileMode,
     bool RedactRootPath,
     bool IncludeFileMetadataBlocks,
+    bool SignaturesIncludePrivateMembers,
     int InventoryRefreshMinutes,
     GitIgnoreMode GitIgnoreMode,
     string GitIgnorePath,
@@ -46,6 +47,7 @@ internal sealed record PresetWorkingState(
             options.BinaryFileMode,
             options.RedactRootPath,
             options.IncludeFileMetadataBlocks,
+            options.SignaturesIncludePrivateMembers,
             options.InventoryRefreshMinutes,
             options.GitIgnoreMode,
             options.GitIgnoreMode == GitIgnoreMode.Custom ? options.GitIgnorePath ?? string.Empty : string.Empty,
@@ -72,6 +74,7 @@ internal sealed record PresetWorkingState(
             BinaryFileMode == other.BinaryFileMode &&
             RedactRootPath == other.RedactRootPath &&
             IncludeFileMetadataBlocks == other.IncludeFileMetadataBlocks &&
+            SignaturesIncludePrivateMembers == other.SignaturesIncludePrivateMembers &&
             InventoryRefreshMinutes == other.InventoryRefreshMinutes &&
             GitIgnoreMode == other.GitIgnoreMode &&
             string.Equals(GitIgnorePath, other.GitIgnorePath, StringComparison.OrdinalIgnoreCase) &&

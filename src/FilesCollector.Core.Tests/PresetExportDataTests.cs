@@ -33,6 +33,7 @@ public sealed class PresetExportDataTests
                 ExcludePatterns = ["**/node_modules/**"],
                 RedactRootPath = true,
                 IncludeFileMetadataBlocks = false,
+                SignaturesIncludePrivateMembers = true,
                 InventoryRefreshMinutes = 7,
                 GitIgnoreMode = GitIgnoreMode.Custom,
                 GitIgnorePath = "tools/review.gitignore"
@@ -49,6 +50,17 @@ public sealed class PresetExportDataTests
         restored.ExtensionRules.Should().BeEquivalentTo(preset.ExtensionRules);
         restored.PathRules.Should().BeEquivalentTo(preset.PathRules);
         restored.ScanOptions.Should().BeEquivalentTo(preset.ScanOptions);
+    }
+
+    [Fact]
+    public void A_file_without_the_private_members_option_imports_with_it_off()
+    {
+        // Files exported before the option existed.
+        const string json = """{ "$schema": "files-collector-preset-v2", "name": "Old", "scan": { "includeHidden": true } }""";
+
+        PresetExportData.Deserialize(json).ToPreset("Old", @"C:\roots\demo").ScanOptions.SignaturesIncludePrivateMembers.Should().BeFalse();
+        PresetExportData.FromPreset(new Preset { Name = "Demo", ScanOptions = new ScanOptions { SignaturesIncludePrivateMembers = true } }).Serialize()
+            .Should().Contain("\"signaturesIncludePrivateMembers\": true");
     }
 
     [Fact]

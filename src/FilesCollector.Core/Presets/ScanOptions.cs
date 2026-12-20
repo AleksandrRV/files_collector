@@ -25,6 +25,12 @@ public sealed class ScanOptions
     public bool IncludeFileMetadataBlocks { get; set; } = true;
 
     /// <summary>
+    /// Whether the signatures of a file show its private members too. Off by default: they
+    /// show what other code can use (see <see cref="Signatures.SignatureOptions"/>).
+    /// </summary>
+    public bool SignaturesIncludePrivateMembers { get; set; }
+
+    /// <summary>
     /// Shortest period of the background inventory refresh. Changes are detected by the file
     /// system watcher, so the periodic refresh is only a safety net and must stay rare.
     /// </summary>

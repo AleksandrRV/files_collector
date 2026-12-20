@@ -134,7 +134,7 @@ public sealed class ReportFormatTests : IDisposable
 
         public bool CanHandle(string extension) => extension == ".cnt";
 
-        public SignatureExtractionResult Extract(string path, string source)
+        public SignatureExtractionResult Extract(string path, string source, SignatureOptions options)
         {
             Calls++;
             return new SignatureExtractionResult(true, source, "counting", null);
