@@ -11,16 +11,25 @@ using Microsoft.Extensions.Logging;
 namespace FilesCollector.Presentation.Session;
 
 /// <summary>
-/// The file inventory of the scan root: the cache loaded when a root opens, refreshes
-/// (manual, after file changes, periodic) and the status line describing them.
+/// The file inventory of the scan root: the cache loaded when a root opens, file changes
+/// applied path by path as the watcher reports them, walks of the whole root (on command,
+/// when changes were lost, periodically if the preset asks) and the status line describing them.
 /// </summary>
 /// <remarks>
-/// Members are called on the UI thread. Walks and cache reads run on worker threads; their
-/// results come back through the synchronization context of the caller, always in a later
-/// callback (never inside the call that started them, even when the work finished at once),
-/// so a caller such as a scan root change completes before any result arrives. Every refresh gets
-/// a generation number: only the latest one may publish its snapshot, progress or status,
-/// so a replaced refresh finishes silently.
+/// <para>
+/// Members are called on the UI thread. Walks, updates and cache reads run on worker threads;
+/// their results come back through the synchronization context of the caller, always in a
+/// later callback (never inside the call that started them, even when the work finished at
+/// once), so a caller such as a scan root change completes before any result arrives. Every
+/// walk gets a generation number: only the latest one may publish its snapshot, progress or
+/// status, so a replaced walk finishes silently.
+/// </para>
+/// <para>
+/// Snapshots are never modified: an update produces a new one, so a plan being calculated on
+/// the previous one is not disturbed. An update computed on a snapshot that has been replaced
+/// meanwhile (by a walk) is applied again to the new one. The cache is written a few seconds
+/// after the last change, and at once when the window closes.
+/// </para>
 /// </remarks>
 public sealed partial class InventoryService : ObservableObject, IDisposable
 {
@@ -37,10 +46,17 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<InventoryService> _logger;
     private readonly InventoryMonitor _monitor;
+    private readonly InventoryCacheWriter _cacheWriter;
+
+    // Changed paths not applied yet: they wait while the cache loads, a walk runs or another
+    // batch is applied.
+    private readonly HashSet<string> _pendingChanges = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _refreshCancellation;
+    private CancellationTokenSource? _changesCancellation;
     private int _refreshGeneration;
     private int _rootGeneration;
     private bool _hasRefreshStartedForRoot;
+    private bool _isApplyingChanges;
     private bool _isDisposed;
 
     public InventoryService(
@@ -59,6 +75,8 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         _logger = logger;
         _monitor = new InventoryMonitor(logger);
         _monitor.RefreshRequested += OnAutomaticRefreshRequested;
+        _monitor.ChangesDetected += OnChangesDetected;
+        _cacheWriter = new InventoryCacheWriter(store, logger);
     }
 
     /// <summary>Raised on the UI thread when a new snapshot of the current root is published.</summary>
@@ -189,6 +207,9 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         var stopwatch = Stopwatch.StartNew();
         _hasRefreshStartedForRoot = true;
         _monitor.NotifyRefreshStarted();
+
+        // The walk sees every change made before it starts.
+        _pendingChanges.Clear();
         IsRefreshing = true;
         Status = "Refreshing inventory...";
         var excludedDirectories = _session.ExcludedDirectories;
@@ -209,9 +230,7 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
                 .ConfigureAwait(ResumeLater);
             if (generation == _refreshGeneration && _session.IsCurrentRoot(rootPath))
             {
-                Snapshot = snapshot;
-                Status = $"Inventory updated: {snapshot.Files.Count} files";
-                SnapshotChanged?.Invoke(this, EventArgs.Empty);
+                Publish(snapshot);
             }
         }
         catch (OperationCanceledException)
@@ -250,15 +269,125 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
 
             cancellation.Dispose();
         }
+
+        // Changes that came during the walk may not be in it.
+        ProcessPendingChanges();
     }
 
-    /// <summary>Stops watching and refreshing; called when the window closes. Calling it again does nothing more.</summary>
+    /// <summary>Stops watching and refreshing and writes a cache write still waiting; called when the window closes. Calling it again does nothing more.</summary>
     public void Dispose()
     {
+        if (_isDisposed)
+        {
+            return;
+        }
+
         _isDisposed = true;
         _rootGeneration++;
         CancelRefresh();
+        CancelChanges();
         _monitor.Dispose();
+        _cacheWriter.Flush();
+        _cacheWriter.Dispose();
+    }
+
+    /// <summary>The snapshot becomes the inventory of the root; the cache follows after a pause.</summary>
+    private void Publish(FileInventorySnapshot snapshot)
+    {
+        Snapshot = snapshot;
+        Status = $"Inventory updated: {snapshot.Files.Count} files";
+        SnapshotChanged?.Invoke(this, EventArgs.Empty);
+        _cacheWriter.Schedule(snapshot);
+    }
+
+    private void OnChangesDetected(object? sender, InventoryChangesEventArgs e)
+    {
+        // Raised on a timer thread.
+        _dispatcher.Post(() =>
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _pendingChanges.UnionWith(e.Paths);
+            ProcessPendingChanges();
+        });
+    }
+
+    /// <summary>
+    /// Applies the changed paths to the snapshot in the background, unless they must wait: for
+    /// the cache, for a walk (which publishes a newer snapshot first) or for the batch being applied.
+    /// </summary>
+    private void ProcessPendingChanges()
+    {
+        if (_isDisposed || _isApplyingChanges || IsRefreshing || IsLoadingCache || _pendingChanges.Count == 0 || !TryGetCurrentSnapshot(out var snapshot))
+        {
+            return;
+        }
+
+        var paths = _pendingChanges.ToArray();
+        _pendingChanges.Clear();
+        _ = ApplyChangesAsync(snapshot, paths);
+    }
+
+    private async Task ApplyChangesAsync(FileInventorySnapshot snapshot, string[] paths)
+    {
+        _isApplyingChanges = true;
+        var rootGeneration = _rootGeneration;
+        var cancellation = new CancellationTokenSource();
+        _changesCancellation = cancellation;
+        var excludedDirectories = _session.ExcludedDirectories;
+        FileInventorySnapshot? updated = null;
+        try
+        {
+            updated = await Task.Run(() => _store.ApplyChanges(snapshot, paths, excludedDirectories, cancellation.Token), cancellation.Token)
+                .ConfigureAwait(ResumeLater);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Changes under {RootPath} could not be applied to the inventory; it will be walked.", snapshot.RootPath);
+        }
+        finally
+        {
+            cancellation.Dispose();
+        }
+
+        if (rootGeneration != _rootGeneration)
+        {
+            // Another root (or the window closed); its state is not ours to touch.
+            return;
+        }
+
+        _isApplyingChanges = false;
+        _changesCancellation = null;
+        if (!ReferenceEquals(Snapshot, snapshot))
+        {
+            // A walk published a newer snapshot meanwhile: the paths are applied to it again.
+            _pendingChanges.UnionWith(paths);
+        }
+        else if (updated is null)
+        {
+            StartRefresh();
+            return;
+        }
+        else if (!ReferenceEquals(updated, snapshot))
+        {
+            Publish(updated);
+        }
+
+        ProcessPendingChanges();
+    }
+
+    private void CancelChanges()
+    {
+        _changesCancellation?.Cancel();
+        _changesCancellation = null;
+        _isApplyingChanges = false;
+        _pendingChanges.Clear();
     }
 
     /// <summary>
@@ -272,6 +401,7 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         _hasRefreshStartedForRoot = false;
         IsLoadingCache = false;
         CancelRefresh();
+        CancelChanges();
         IsRefreshing = false;
         _monitor.Stop();
         Snapshot = null;
@@ -319,6 +449,10 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         if (!_hasRefreshStartedForRoot)
         {
             StartRefresh();
+        }
+        else
+        {
+            ProcessPendingChanges();
         }
     }
 

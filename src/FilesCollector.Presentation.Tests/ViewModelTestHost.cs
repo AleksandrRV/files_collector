@@ -219,10 +219,28 @@ public sealed class ViewModelTestHost : IDisposable
         /// <summary>The followReparsePoints argument of every Refresh call (called on a worker thread).</summary>
         public System.Collections.Concurrent.ConcurrentQueue<bool> RefreshFollowArguments { get; } = new();
 
+        /// <summary>The paths of every ApplyChanges call (called on a worker thread).</summary>
+        public System.Collections.Concurrent.ConcurrentQueue<IReadOnlyCollection<string>> AppliedChanges { get; } = new();
+
+        /// <summary>Snapshots passed to Save (called on a timer or the closing thread).</summary>
+        public System.Collections.Concurrent.ConcurrentQueue<FileInventorySnapshot> SavedSnapshots { get; } = new();
+
         public virtual FileInventorySnapshot? Load(string rootPath)
         {
             LoadedRoots.Enqueue(rootPath);
             return string.Equals(rootPath, _snapshot.RootPath, StringComparison.OrdinalIgnoreCase) ? _snapshot : null;
+        }
+
+        public virtual void Save(FileInventorySnapshot snapshot)
+        {
+            SavedSnapshots.Enqueue(snapshot);
+        }
+
+        /// <summary>Records the paths; the snapshot stays as it is.</summary>
+        public virtual FileInventorySnapshot ApplyChanges(FileInventorySnapshot snapshot, IReadOnlyCollection<string> changedPaths, IReadOnlyCollection<string>? excludedDirectories, CancellationToken cancellationToken)
+        {
+            AppliedChanges.Enqueue(changedPaths);
+            return snapshot;
         }
 
         public virtual FileInventorySnapshot Refresh(string rootPath, IReadOnlyCollection<string>? excludedDirectories, bool followReparsePoints, IProgress<InventoryRefreshProgress>? progress, CancellationToken cancellationToken)

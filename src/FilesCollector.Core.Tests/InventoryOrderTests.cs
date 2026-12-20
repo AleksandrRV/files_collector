@@ -27,6 +27,7 @@ public sealed class InventoryOrderTests : IDisposable
         var store = new JsonFileInventoryStore(paths, new WindowsFileSystem());
 
         var refreshed = store.Refresh(root, null, followReparsePoints: false, progress: null, CancellationToken.None);
+        store.Save(refreshed);
         var loaded = store.Load(root);
 
         string[] expected = ["a-c/y.txt", "a/b/w.txt", "a/z.txt", "B.txt", "b/x.txt"];

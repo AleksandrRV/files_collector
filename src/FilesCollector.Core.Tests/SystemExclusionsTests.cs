@@ -122,11 +122,11 @@ public sealed class SystemExclusionsTests : IDisposable
         var root = Path.Combine(_testDirectory, "inventory-schema");
         WriteFile(root, "a.txt", "a");
         var store = CreateInventoryStore();
-        store.Refresh(root, null, false, null, CancellationToken.None);
+        store.Save(store.Refresh(root, null, false, null, CancellationToken.None));
         var cachePath = Directory.EnumerateFiles(Path.Combine(_testDirectory, "local", "FilesCollector", "cache"), "inventory-*.json").Single();
         File.WriteAllText(cachePath, File.ReadAllText(cachePath).Replace(
-            $"\"SchemaVersion\":{FileInventorySnapshot.CurrentSchemaVersion}",
-            "\"SchemaVersion\":1",
+            $"\"schema\":{FileInventorySnapshot.CurrentSchemaVersion}",
+            "\"schema\":1",
             StringComparison.Ordinal));
 
         store.Load(root).Should().BeNull("version 1 caches did not inherit hidden attributes and listed .git contents");

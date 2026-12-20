@@ -263,10 +263,10 @@ public sealed class InventoryRefreshSchedulerTests : IDisposable
 
 public sealed class InventoryMonitorTests : IDisposable
 {
-    private static readonly TimeSpan NoRequestWindow = TimeSpan.FromSeconds(1.5);
-    private static readonly TimeSpan RequestWaitLimit = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan NoEventWindow = TimeSpan.FromSeconds(1.5);
+    private static readonly TimeSpan EventWaitLimit = TimeSpan.FromSeconds(10);
 
-    // Fast timing; the logic itself is covered by InventoryRefreshSchedulerTests.
+    // Fast timing; the logic itself is covered by InventoryRefreshSchedulerTests and the batch tests below.
     private static readonly InventoryRefreshSchedulerOptions FastOptions = new()
     {
         QuietPeriod = TimeSpan.FromMilliseconds(200),
@@ -275,21 +275,39 @@ public sealed class InventoryMonitorTests : IDisposable
         CooldownFactor = 0
     };
 
+    private static readonly InventoryChangeBatchOptions FastBatches = new()
+    {
+        QuietPeriod = TimeSpan.FromMilliseconds(100),
+        MaxDelay = TimeSpan.FromMilliseconds(500)
+    };
+
     private readonly string _profile = Path.Combine(Path.GetTempPath(), "FilesCollectorTests", Guid.NewGuid().ToString("N"), "profile");
-    private readonly SemaphoreSlim _requests = new(0);
+    private readonly SemaphoreSlim _walks = new(0);
+    private readonly SemaphoreSlim _batches = new(0);
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _changedPaths = new();
     private readonly InventoryMonitor _monitor;
 
     public InventoryMonitorTests()
     {
         Directory.CreateDirectory(_profile);
-        _monitor = new InventoryMonitor(new RecordingLogger(), FastOptions);
-        _monitor.RefreshRequested += (_, _) => _requests.Release();
+        _monitor = new InventoryMonitor(new RecordingLogger(), FastOptions, batchOptions: FastBatches);
+        _monitor.RefreshRequested += (_, _) => _walks.Release();
+        _monitor.ChangesDetected += (_, e) =>
+        {
+            foreach (var path in e.Paths)
+            {
+                _changedPaths.Enqueue(path);
+            }
+
+            _batches.Release();
+        };
     }
 
     public void Dispose()
     {
         _monitor.Dispose();
-        _requests.Dispose();
+        _walks.Dispose();
+        _batches.Dispose();
         var testRoot = Path.GetDirectoryName(_profile)!;
         if (Directory.Exists(testRoot))
         {
@@ -298,7 +316,7 @@ public sealed class InventoryMonitorTests : IDisposable
     }
 
     [Fact]
-    public void Writing_the_cache_does_not_start_a_new_walk_when_the_root_is_the_user_profile()
+    public void Writing_the_cache_changes_nothing_when_the_root_is_the_user_profile()
     {
         // The normal (not portable) layout: the data directory is inside the profile.
         var applicationDirectory = Path.Combine(_profile, "Downloads", "files-collector");
@@ -316,6 +334,7 @@ public sealed class InventoryMonitorTests : IDisposable
         {
             _monitor.NotifyRefreshStarted();
             var snapshot = store.Refresh(_profile, [paths.ApplicationDirectory], false, null, CancellationToken.None);
+            store.Save(snapshot);
             _monitor.NotifyRefreshCompleted(TimeSpan.FromMilliseconds(50));
             snapshot.Files.Should().Contain(file => file.RelativePath == "source/project/Program.cs");
         }
@@ -324,10 +343,14 @@ public sealed class InventoryMonitorTests : IDisposable
         File.AppendAllText(Path.Combine(paths.LogsDirectory, "files-collector-2026-12-14.log"), "record");
         Directory.EnumerateFiles(paths.CacheDirectory).Should().NotBeEmpty("the cache was written inside the watched root");
 
-        _requests.Wait(NoRequestWindow).Should().BeFalse("writing the cache must not start another walk");
+        _batches.Wait(NoEventWindow).Should().BeFalse("writing the cache is no change of the inventory");
+        _walks.CurrentCount.Should().Be(0, "nor does it start a walk");
 
-        File.WriteAllText(Path.Combine(project, "Added.cs"), "class Added { }");
-        _requests.Wait(RequestWaitLimit).Should().BeTrue("a real change still refreshes the inventory");
+        var added = Path.Combine(project, "Added.cs");
+        File.WriteAllText(added, "class Added { }");
+        _batches.Wait(EventWaitLimit).Should().BeTrue("a real change is reported");
+        _changedPaths.Should().Contain(added);
+        _walks.Wait(NoEventWindow).Should().BeFalse("a change is applied at its path, without a walk");
     }
 
     [Fact]
@@ -339,27 +362,43 @@ public sealed class InventoryMonitorTests : IDisposable
 
         File.WriteAllText(Path.Combine(git, "index"), "git");
         File.WriteAllText(Path.Combine(vs, "state.suo"), "vs");
-        _requests.Wait(NoRequestWindow).Should().BeFalse();
+        _batches.Wait(NoEventWindow).Should().BeFalse();
 
         File.WriteAllText(Path.Combine(_profile, "README.md"), "changed");
-        _requests.Wait(RequestWaitLimit).Should().BeTrue();
+        _batches.Wait(EventWaitLimit).Should().BeTrue();
+        _changedPaths.Should().OnlyContain(path => Path.GetFileName(path) == "README.md");
     }
 
     [Fact]
-    public void Moving_a_file_out_of_an_ignored_folder_counts()
+    public void Moving_a_file_out_of_an_ignored_folder_reports_where_it_arrived()
     {
         var vs = Directory.CreateDirectory(Path.Combine(_profile, ".vs")).FullName;
         var source = Path.Combine(vs, "moved.txt");
         File.WriteAllText(source, "content");
         _monitor.Start(_profile, [], periodicInterval: null).Should().BeTrue();
 
-        File.Move(source, Path.Combine(_profile, "moved.txt"));
+        var destination = Path.Combine(_profile, "moved.txt");
+        File.Move(source, destination);
 
-        _requests.Wait(RequestWaitLimit).Should().BeTrue();
+        _batches.Wait(EventWaitLimit).Should().BeTrue();
+        _changedPaths.Should().Contain(destination).And.NotContain(source);
     }
 
     [Fact]
-    public void Stopped_monitor_requests_nothing()
+    public void Renaming_reports_both_paths()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_profile, "old-name")).FullName;
+        File.WriteAllText(Path.Combine(folder, "file.txt"), "content");
+        _monitor.Start(_profile, [], periodicInterval: null).Should().BeTrue();
+
+        var renamed = Path.Combine(_profile, "new-name");
+        Directory.Move(folder, renamed);
+
+        SpinWait.SpinUntil(() => _changedPaths.Contains(folder) && _changedPaths.Contains(renamed), EventWaitLimit).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Stopped_monitor_reports_nothing()
     {
         _monitor.Start(_profile, [], periodicInterval: null).Should().BeTrue();
         _monitor.IsWatching.Should().BeTrue();
@@ -368,7 +407,8 @@ public sealed class InventoryMonitorTests : IDisposable
         File.WriteAllText(Path.Combine(_profile, "after-stop.txt"), "changed");
 
         _monitor.IsWatching.Should().BeFalse();
-        _requests.Wait(NoRequestWindow).Should().BeFalse();
+        _batches.Wait(NoEventWindow).Should().BeFalse();
+        _walks.CurrentCount.Should().Be(0);
     }
 
     [Fact]
@@ -380,10 +420,11 @@ public sealed class InventoryMonitorTests : IDisposable
 
         _monitor.Start(second, [], periodicInterval: null).Should().BeTrue();
         File.WriteAllText(Path.Combine(first, "old-root.txt"), "changed");
-        _requests.Wait(NoRequestWindow).Should().BeFalse();
+        _batches.Wait(NoEventWindow).Should().BeFalse();
 
         File.WriteAllText(Path.Combine(second, "new-root.txt"), "changed");
-        _requests.Wait(RequestWaitLimit).Should().BeTrue();
+        _batches.Wait(EventWaitLimit).Should().BeTrue();
+        _changedPaths.Should().OnlyContain(path => path.StartsWith(second, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -394,6 +435,116 @@ public sealed class InventoryMonitorTests : IDisposable
         _monitor.Start(missing, [], periodicInterval: null).Should().BeFalse();
 
         _monitor.IsWatching.Should().BeFalse();
+    }
+}
+
+/// <summary>How the monitor batches changed paths and when it asks for a walk instead (on a manual clock).</summary>
+public sealed class InventoryChangeBatchTests : IDisposable
+{
+    private static readonly InventoryRefreshSchedulerOptions ImmediateWalks = new()
+    {
+        QuietPeriod = TimeSpan.FromMilliseconds(1),
+        MaxDelay = TimeSpan.FromMilliseconds(1),
+        MinimumCooldown = TimeSpan.Zero,
+        CooldownFactor = 0
+    };
+
+    private readonly ManualTimeProvider _time = new();
+    private readonly InventoryMonitor _monitor;
+    private readonly List<IReadOnlyList<string>> _batches = [];
+    private int _walks;
+
+    public InventoryChangeBatchTests()
+    {
+        _monitor = new InventoryMonitor(new RecordingLogger(), ImmediateWalks, _time, new InventoryChangeBatchOptions { MaxPaths = 5 });
+        _monitor.ChangesDetected += (_, e) => _batches.Add(e.Paths);
+        _monitor.RefreshRequested += (_, _) => _walks++;
+    }
+
+    public void Dispose()
+    {
+        _monitor.Dispose();
+    }
+
+    [Fact]
+    public void Changes_are_handed_over_after_a_quiet_period()
+    {
+        _monitor.AddChange("/root/a.txt");
+        _time.Advance(TimeSpan.FromMilliseconds(200));
+        _monitor.AddChange("/root/b.txt");
+        _time.Advance(TimeSpan.FromMilliseconds(299));
+        _batches.Should().BeEmpty("changes are still coming");
+
+        _time.Advance(TimeSpan.FromMilliseconds(1));
+
+        _batches.Should().ContainSingle().Which.Should().BeEquivalentTo("/root/a.txt", "/root/b.txt");
+        _walks.Should().Be(0);
+    }
+
+    [Fact]
+    public void Changes_that_never_pause_are_handed_over_after_a_second()
+    {
+        for (var step = 0; step < 4; step++)
+        {
+            _monitor.AddChange($"/root/{step}.txt");
+            _time.Advance(TimeSpan.FromMilliseconds(250));
+        }
+
+        _batches.Should().ContainSingle("a second after the first change the batch goes, though changes keep coming");
+        _batches[0].Should().HaveCount(4);
+    }
+
+    [Fact]
+    public void A_path_changed_twice_is_handed_over_once()
+    {
+        _monitor.AddChange("/root/a.txt");
+        _monitor.AddChange("/root/A.TXT");
+        _monitor.AddChange("/root/a.txt");
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        _batches.Should().ContainSingle().Which.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Too_many_changes_at_once_lead_to_a_walk_instead()
+    {
+        for (var index = 0; index < 6; index++)
+        {
+            _monitor.AddChange($"/root/{index}.txt");
+        }
+
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        _batches.Should().BeEmpty();
+        _walks.Should().Be(1);
+    }
+
+    [Fact]
+    public void Lost_changes_lead_to_a_walk_and_drop_the_collected_paths()
+    {
+        _monitor.AddChange("/root/a.txt");
+        _monitor.ReportLostChanges();
+        _monitor.AddChange("/root/b.txt");
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        _batches.Should().BeEmpty("the walk sees every change made before it starts");
+        _walks.Should().Be(1);
+
+        _monitor.NotifyRefreshStarted();
+        _monitor.NotifyRefreshCompleted(TimeSpan.FromMilliseconds(10));
+        _monitor.AddChange("/root/c.txt");
+        _time.Advance(TimeSpan.FromSeconds(1));
+        _batches.Should().ContainSingle().Which.Should().Equal("/root/c.txt");
+    }
+
+    [Fact]
+    public void A_walk_that_starts_covers_the_changes_collected_before()
+    {
+        _monitor.AddChange("/root/a.txt");
+        _monitor.NotifyRefreshStarted();
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        _batches.Should().BeEmpty();
     }
 }
 
