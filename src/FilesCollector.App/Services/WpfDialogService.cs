@@ -1,34 +1,38 @@
 using System.Windows;
+using FilesCollector.Core.Secrets;
 using FilesCollector.Presentation.Services;
 
 namespace FilesCollector.App.Services;
 
-/// <summary>Message boxes and the text input dialog, owned by the active window.</summary>
+/// <summary>
+/// Messages and questions (<see cref="MessageDialog"/>, in the colors of the theme), the text
+/// input dialog and the secrets warning, owned by the active window.
+/// </summary>
 internal sealed class WpfDialogService : IDialogService
 {
     public void ShowMessage(string title, string message, DialogSeverity severity = DialogSeverity.Warning)
     {
-        Show(message, title, MessageBoxButton.OK, ToImage(severity));
+        MessageDialog.Show(title, message, MessageDialogButtons.Ok, severity);
     }
 
     public bool Confirm(string title, string message, DialogSeverity severity = DialogSeverity.Question)
     {
-        return Show(message, title, MessageBoxButton.YesNo, ToImage(severity)) == MessageBoxResult.Yes;
+        return MessageDialog.Show(title, message, MessageDialogButtons.YesNo, severity) == MessageDialogResult.Primary;
     }
 
     public UnsavedChangesDecision AskToSaveChanges(string title, string message)
     {
-        return Show(message, title, MessageBoxButton.YesNoCancel, MessageBoxImage.Warning) switch
+        return MessageDialog.Show(title, message, MessageDialogButtons.SaveDiscardCancel, DialogSeverity.Warning) switch
         {
-            MessageBoxResult.Yes => UnsavedChangesDecision.Save,
-            MessageBoxResult.No => UnsavedChangesDecision.Discard,
+            MessageDialogResult.Primary => UnsavedChangesDecision.Save,
+            MessageDialogResult.Secondary => UnsavedChangesDecision.Discard,
             _ => UnsavedChangesDecision.Cancel
         };
     }
 
-    public string? PromptForText(string title, string prompt, string initialValue)
+    public string? PromptForText(string title, string prompt, string initialValue, Func<string, string?>? validate = null)
     {
-        var dialog = new TextInputDialog(title, prompt, initialValue);
+        var dialog = new TextInputDialog(title, prompt, initialValue, validate);
         if (DialogOwner.Find() is { } owner)
         {
             dialog.Owner = owner;
@@ -41,21 +45,18 @@ internal sealed class WpfDialogService : IDialogService
         return dialog.ShowDialog() == true ? dialog.Value : null;
     }
 
-    private static MessageBoxResult Show(string message, string title, MessageBoxButton buttons, MessageBoxImage image)
+    public SecretsDecision AskAboutSecrets(IReadOnlyList<SecretFinding> findings, bool excludeAddsRules)
     {
-        return DialogOwner.Find() is { } owner
-            ? MessageBox.Show(owner, message, title, buttons, image)
-            : MessageBox.Show(message, title, buttons, image);
-    }
-
-    private static MessageBoxImage ToImage(DialogSeverity severity)
-    {
-        return severity switch
+        var dialog = new SecretsWarningWindow(findings, excludeAddsRules);
+        if (DialogOwner.Find() is { } owner)
         {
-            DialogSeverity.Information => MessageBoxImage.Information,
-            DialogSeverity.Question => MessageBoxImage.Question,
-            DialogSeverity.Error => MessageBoxImage.Error,
-            _ => MessageBoxImage.Warning
-        };
+            dialog.Owner = owner;
+        }
+        else
+        {
+            dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        }
+
+        return dialog.ShowDialog() == true ? dialog.Decision : SecretsDecision.Cancel;
     }
 }

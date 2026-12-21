@@ -26,7 +26,8 @@ namespace FilesCollector.Presentation.Session;
 /// </para>
 /// <para>
 /// Snapshots are never modified: an update produces a new one, so a plan being calculated on
-/// the previous one is not disturbed. An update computed on a snapshot that has been replaced
+/// the previous one is not disturbed. Each snapshot comes with its folder index
+/// (<see cref="InventoryTree"/>), built on the same worker thread, from which the tree is read. An update computed on a snapshot that has been replaced
 /// meanwhile (by a walk) is applied again to the new one. The cache is written a few seconds
 /// after the last change, and at once when the window closes.
 /// </para>
@@ -85,6 +86,9 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
     /// <summary>The latest snapshot; it may still describe a previous root (see <see cref="TryGetCurrentSnapshot"/>).</summary>
     public FileInventorySnapshot? Snapshot { get; private set; }
 
+    /// <summary>The folders of <see cref="Snapshot"/> with their children (see <see cref="TryGetCurrentTree"/>).</summary>
+    public InventoryTree? Tree { get; private set; }
+
     [ObservableProperty]
     private bool isRefreshing;
 
@@ -101,6 +105,13 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         _session.HasScanRoot &&
         Directory.Exists(_session.ScanRoot) &&
         !_scanRootProvider.IsProgramDirectory(_session.ScanRoot);
+
+    /// <summary>The folder index of the snapshot, if the snapshot describes the current scan root.</summary>
+    public bool TryGetCurrentTree([NotNullWhen(true)] out InventoryTree? tree)
+    {
+        tree = TryGetCurrentSnapshot(out var snapshot) && ReferenceEquals(Tree?.Snapshot, snapshot) ? Tree : null;
+        return tree is not null;
+    }
 
     /// <summary>The snapshot, if it describes the current scan root.</summary>
     public bool TryGetCurrentSnapshot([NotNullWhen(true)] out FileInventorySnapshot? snapshot)
@@ -224,13 +235,13 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
 
         try
         {
-            var snapshot = await Task.Run(
-                    () => _store.Refresh(rootPath, excludedDirectories, followReparsePoints, progress, token),
+            var tree = await Task.Run(
+                    () => InventoryTree.Build(_store.Refresh(rootPath, excludedDirectories, followReparsePoints, progress, token)),
                     token)
                 .ConfigureAwait(ResumeLater);
             if (generation == _refreshGeneration && _session.IsCurrentRoot(rootPath))
             {
-                Publish(snapshot);
+                Publish(tree);
             }
         }
         catch (OperationCanceledException)
@@ -292,9 +303,11 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
     }
 
     /// <summary>The snapshot becomes the inventory of the root; the cache follows after a pause.</summary>
-    private void Publish(FileInventorySnapshot snapshot)
+    private void Publish(InventoryTree tree)
     {
+        var snapshot = tree.Snapshot;
         Snapshot = snapshot;
+        Tree = tree;
         Status = $"Inventory updated: {snapshot.Files.Count} files";
         SnapshotChanged?.Invoke(this, EventArgs.Empty);
         _cacheWriter.Schedule(snapshot);
@@ -339,9 +352,16 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         _changesCancellation = cancellation;
         var excludedDirectories = _session.ExcludedDirectories;
         FileInventorySnapshot? updated = null;
+        InventoryTree? updatedTree = null;
         try
         {
-            updated = await Task.Run(() => _store.ApplyChanges(snapshot, paths, excludedDirectories, cancellation.Token), cancellation.Token)
+            (updated, updatedTree) = await Task.Run(
+                    () =>
+                    {
+                        var result = _store.ApplyChanges(snapshot, paths, excludedDirectories, cancellation.Token);
+                        return (result, ReferenceEquals(result, snapshot) ? null : InventoryTree.Build(result));
+                    },
+                    cancellation.Token)
                 .ConfigureAwait(ResumeLater);
         }
         catch (OperationCanceledException)
@@ -374,9 +394,9 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
             StartRefresh();
             return;
         }
-        else if (!ReferenceEquals(updated, snapshot))
+        else if (updatedTree is not null)
         {
-            Publish(updated);
+            Publish(updatedTree);
         }
 
         ProcessPendingChanges();
@@ -405,6 +425,7 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         IsRefreshing = false;
         _monitor.Stop();
         Snapshot = null;
+        Tree = null;
     }
 
     private void CancelRefresh()
@@ -418,10 +439,10 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
     {
         IsLoadingCache = true;
         Status = "Loading inventory cache...";
-        FileInventorySnapshot? cachedSnapshot = null;
+        InventoryTree? cachedTree = null;
         try
         {
-            cachedSnapshot = await Task.Run(() => _store.Load(rootPath)).ConfigureAwait(ResumeLater);
+            cachedTree = await Task.Run(() => _store.Load(rootPath) is { } loaded ? InventoryTree.Build(loaded) : null).ConfigureAwait(ResumeLater);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
@@ -435,10 +456,11 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         }
 
         IsLoadingCache = false;
-        if (Snapshot is null && cachedSnapshot is not null)
+        if (Snapshot is null && cachedTree is not null)
         {
-            Snapshot = cachedSnapshot;
-            Status = $"Inventory cache loaded: {cachedSnapshot.Files.Count} files";
+            Snapshot = cachedTree.Snapshot;
+            Tree = cachedTree;
+            Status = $"Inventory cache loaded: {cachedTree.Snapshot.Files.Count} files";
             SnapshotChanged?.Invoke(this, EventArgs.Empty);
         }
         else if (Snapshot is null)

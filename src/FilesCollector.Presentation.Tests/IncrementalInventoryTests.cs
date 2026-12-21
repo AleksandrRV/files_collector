@@ -82,7 +82,7 @@ public sealed class IncrementalInventoryTests : IDisposable
         host.RunPostedCallbacksUntil(() => applying.IsSet);
 
         // A walk replaces the snapshot while the change is applied to the old one.
-        host.ViewModel.RefreshInventoryCommand.Execute(null);
+        host.ViewModel.RefreshCommand.Execute(null);
         SpinWait.SpinUntil(() => store!.RefreshedRoots.Count == 2, WaitLimit).Should().BeTrue();
         host.RunPostedCallbacksUntil(() => !host.ViewModel.Inventory.IsRefreshing);
         var walked = host.ViewModel.Inventory.Snapshot;

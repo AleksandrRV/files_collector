@@ -37,6 +37,7 @@ public sealed partial class SettingsViewModel : ObservableValidator
         searchMatchCase = _settings.SearchMatchCase;
         searchIncludeFolders = _settings.SearchIncludeFolders;
         searchShowAbsolutePaths = _settings.SearchShowAbsolutePaths;
+        checkSecretsBeforeExport = _settings.CheckSecretsBeforeExport;
     }
 
     /// <summary>The most pages of a PDF export (50 by default); the text is made smaller until it fits.</summary>
@@ -74,6 +75,13 @@ public sealed partial class SettingsViewModel : ObservableValidator
     /// <summary>Whether the search list shows full paths instead of paths from the scan root. Off by default.</summary>
     [ObservableProperty]
     private bool searchShowAbsolutePaths;
+
+    /// <summary>
+    /// Whether every export first checks the files it would read for secrets (keys, tokens,
+    /// passwords) and asks what to do with them. On by default.
+    /// </summary>
+    [ObservableProperty]
+    private bool checkSecretsBeforeExport;
 
     /// <summary>The settings as they apply now, saved or not.</summary>
     public AppSettings Current => _settings;
@@ -120,6 +128,11 @@ public sealed partial class SettingsViewModel : ObservableValidator
     partial void OnSearchShowAbsolutePathsChanged(bool value)
     {
         Save(_settings with { SearchShowAbsolutePaths = value });
+    }
+
+    partial void OnCheckSecretsBeforeExportChanged(bool value)
+    {
+        Save(_settings with { CheckSecretsBeforeExport = value });
     }
 
     private void Save(AppSettings settings)

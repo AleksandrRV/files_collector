@@ -41,7 +41,7 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
             }
 
             // Saved in path order; a cache edited by hand may not be.
-            snapshot.SortFilesByPath();
+            snapshot.SortByPath();
             return snapshot;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -81,11 +81,12 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
             RootPath = normalizedRoot,
             CreatedAt = DateTimeOffset.Now,
             FollowsReparsePoints = followReparsePoints,
-            Files = walk.Files
+            Files = walk.Files,
+            Directories = walk.DirectoryEntries
         };
         snapshot.ExtensionCounts = CountExtensions(snapshot.Files);
         // Sorted once here (in the background) instead of on every recalculation of the plan.
-        snapshot.SortFilesByPath();
+        snapshot.SortByPath();
         return snapshot;
     }
 
@@ -107,6 +108,7 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
         var removedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var walkedDirectories = new List<string>();
         var ancestors = new Dictionary<string, AncestorState>(StringComparer.OrdinalIgnoreCase);
+        HashSet<string>? knownDirectories = null;
         foreach (var relativePath in relativePaths)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -116,6 +118,12 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
             }
 
             var parent = GetParentState(walk, relativePath, ancestors);
+
+            // The folders above the path that the inventory does not know yet (a new folder
+            // reported only by the file created in it, even if that file is gone again, or a
+            // new link that is not followed) are recorded as a walk records them.
+            knownDirectories ??= new HashSet<string>(snapshot.Directories.Select(directory => directory.RelativePath), StringComparer.OrdinalIgnoreCase);
+            RecordNewAncestors(walk, relativePath, ancestors, knownDirectories);
             if (parent.IsSkipped)
             {
                 // Under a link that is not followed, a version-control or excluded directory:
@@ -147,30 +155,29 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
             else
             {
                 walkedDirectories.Add(relativePath);
-                if (ShouldTraverse(walk, entry, parent.Depth))
-                {
-                    VisitDirectory(walk, entry.FullPath, isHidden, isSystem, parent.Depth + 1);
-                }
+                VisitChildDirectory(walk, relativePath, entry, isHidden, isSystem, parent.Depth);
             }
         }
 
-        if (removedPaths.Count == 0)
+        if (removedPaths.Count == 0 && walk.DirectoryEntries.Count == 0)
+        {
+            // Only skipped paths, above which no new folder appeared.
+            return snapshot;
+        }
+
+        var keptFiles = snapshot.Files.Where(file => !IsRemoved(file.RelativePath, removedPaths)).ToList();
+        var addedFiles = Deduplicate(walk.Files, file => file.RelativePath);
+        var keptDirectories = snapshot.Directories.Where(directory => !IsRemoved(directory.RelativePath, removedPaths)).ToList();
+        var addedDirectories = Deduplicate(walk.DirectoryEntries, directory => directory.RelativePath);
+        if (keptFiles.Count + addedFiles.Count == snapshot.Files.Count &&
+            keptDirectories.Count + addedDirectories.Count == snapshot.Directories.Count &&
+            SameEntries(snapshot.Files, file => file.RelativePath, removedPaths, addedFiles) &&
+            SameEntries(snapshot.Directories, directory => directory.RelativePath, removedPaths, addedDirectories))
         {
             return snapshot;
         }
 
-        var kept = snapshot.Files.Where(file => !IsRemoved(file.RelativePath, removedPaths)).ToList();
-        var added = walk.Files
-            .GroupBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase)
-            .Select(group => group.Last())
-            .OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        if (kept.Count + added.Count == snapshot.Files.Count && SameEntries(snapshot.Files, removedPaths, added))
-        {
-            return snapshot;
-        }
-
-        var files = Merge(kept, added);
+        var files = Merge(keptFiles, addedFiles, file => file.RelativePath);
         return new FileInventorySnapshot
         {
             SchemaVersion = snapshot.SchemaVersion,
@@ -178,8 +185,32 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
             CreatedAt = DateTimeOffset.Now,
             FollowsReparsePoints = snapshot.FollowsReparsePoints,
             Files = files,
+            Directories = Merge(keptDirectories, addedDirectories, directory => directory.RelativePath),
             ExtensionCounts = CountExtensions(files)
         };
+    }
+
+    /// <summary>The entries in path order, one per path (the last one found wins).</summary>
+    private static List<T> Deduplicate<T>(List<T> entries, Func<T, string> getPath)
+    {
+        return entries
+            .GroupBy(getPath, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.Last())
+            .OrderBy(getPath, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>Records the directories above <paramref name="relativePath"/> that are not in the inventory yet (their state is in <paramref name="ancestors"/>).</summary>
+    private static void RecordNewAncestors(Walk walk, string relativePath, Dictionary<string, AncestorState> ancestors, HashSet<string> knownDirectories)
+    {
+        for (var slash = relativePath.IndexOf('/'); slash > 0; slash = relativePath.IndexOf('/', slash + 1))
+        {
+            var directory = relativePath[..slash];
+            if (ancestors.TryGetValue(directory, out var state) && state.Record is { } record && knownDirectories.Add(directory))
+            {
+                walk.DirectoryEntries.Add(record);
+            }
+        }
     }
 
     /// <summary>The path relative to the root with "/" separators; null for the root itself, a path outside it or one that cannot be parsed.</summary>
@@ -230,17 +261,18 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
     }
 
     /// <summary>Whether the entries that were removed are exactly the ones added again (a write that changed nothing the inventory records).</summary>
-    private static bool SameEntries(List<FileInventoryEntry> files, HashSet<string> removedPaths, List<FileInventoryEntry> added)
+    private static bool SameEntries<T>(List<T> entries, Func<T, string> getPath, HashSet<string> removedPaths, List<T> added)
+        where T : class
     {
         var index = 0;
-        foreach (var file in files)
+        foreach (var entry in entries)
         {
-            if (!IsRemoved(file.RelativePath, removedPaths))
+            if (!IsRemoved(getPath(entry), removedPaths))
             {
                 continue;
             }
 
-            if (index >= added.Count || file != added[index])
+            if (index >= added.Count || !EqualityComparer<T>.Default.Equals(entry, added[index]))
             {
                 return false;
             }
@@ -252,19 +284,19 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
     }
 
     /// <summary>Two lists in path order merged into one (stable: kept entries first among equals).</summary>
-    private static List<FileInventoryEntry> Merge(List<FileInventoryEntry> kept, List<FileInventoryEntry> added)
+    private static List<T> Merge<T>(List<T> kept, List<T> added, Func<T, string> getPath)
     {
         var comparer = StringComparer.OrdinalIgnoreCase;
-        var files = new List<FileInventoryEntry>(kept.Count + added.Count);
+        var merged = new List<T>(kept.Count + added.Count);
         int left = 0, right = 0;
         while (left < kept.Count && right < added.Count)
         {
-            files.Add(comparer.Compare(kept[left].RelativePath, added[right].RelativePath) <= 0 ? kept[left++] : added[right++]);
+            merged.Add(comparer.Compare(getPath(kept[left]), getPath(added[right])) <= 0 ? kept[left++] : added[right++]);
         }
 
-        files.AddRange(kept.Skip(left));
-        files.AddRange(added.Skip(right));
-        return files;
+        merged.AddRange(kept.Skip(left));
+        merged.AddRange(added.Skip(right));
+        return merged;
     }
 
     /// <summary>
@@ -275,7 +307,7 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
     /// </summary>
     private AncestorState GetParentState(Walk walk, string relativePath, Dictionary<string, AncestorState> cache)
     {
-        var state = new AncestorState(false, false, false, false, 0);
+        var state = new AncestorState(false, false, false, false, 0, null);
         // Inside a version-control directory: skipped without reading the disk. The entry
         // itself may still be a file named ".git" (a submodule), which a walk lists too.
         var segments = relativePath.Split('/');
@@ -296,11 +328,26 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
             {
                 var fullPath = Path.Join(walk.RootPath, directory.Replace('/', Path.DirectorySeparatorChar));
                 var entry = _fileSystem.GetEntry(fullPath);
-                state = entry is null || entry.Kind != EntryKind.Directory
-                    ? state with { IsMissing = true }
-                    : IsExcluded(entry.FullPath, walk.ExcludedDirectories) || !ShouldTraverse(walk, entry, state.Depth, isRevisit: true)
-                        ? state with { IsSkipped = true }
-                        : new AncestorState(false, false, state.IsHidden || entry.IsHidden, state.IsSystem || entry.IsSystem, state.Depth + 1);
+                if (entry is null || entry.Kind != EntryKind.Directory)
+                {
+                    state = state with { IsMissing = true, Record = null };
+                }
+                else if (IsExcluded(entry.FullPath, walk.ExcludedDirectories))
+                {
+                    // A walk does not record excluded directories at all.
+                    state = state with { IsSkipped = true, Record = null };
+                }
+                else
+                {
+                    var isHidden = state.IsHidden || entry.IsHidden;
+                    var isSystem = state.IsSystem || entry.IsSystem;
+                    var isTraversed = ShouldTraverse(walk, entry, state.Depth, isRevisit: true);
+                    var record = new DirectoryInventoryEntry(directory, isHidden, isSystem, entry.IsAccessible, entry.AccessError, entry.IsReparsePoint, isTraversed);
+                    state = isTraversed
+                        ? new AncestorState(false, false, isHidden, isSystem, state.Depth + 1, record)
+                        : state with { IsSkipped = true, Record = record };
+                }
+
                 cache[directory] = state;
             }
 
@@ -313,7 +360,8 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
         return state;
     }
 
-    private sealed record AncestorState(bool IsMissing, bool IsSkipped, bool IsHidden, bool IsSystem, int Depth);
+    /// <param name="Record">The directory as a walk records it; <see langword="null"/> for the root, a missing or an excluded directory.</param>
+    private sealed record AncestorState(bool IsMissing, bool IsSkipped, bool IsHidden, bool IsSystem, int Depth, DirectoryInventoryEntry? Record);
 
     /// <summary>
     /// Walks one directory. <paramref name="isInsideHidden"/> and
@@ -323,30 +371,49 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
     /// so the flags are inherited explicitly. Version-control metadata directories are
     /// never traversed; see <see cref="SystemExclusions"/>.
     /// </summary>
-    private void VisitDirectory(Walk walk, string directoryPath, bool isInsideHidden, bool isInsideSystem, int depth)
+    /// <returns>Why the directory could not be listed; <see langword="null"/> when it was.</returns>
+    private string? VisitDirectory(Walk walk, string directoryPath, bool isInsideHidden, bool isInsideSystem, int depth)
     {
         walk.CancellationToken.ThrowIfCancellationRequested();
-        walk.Directories++;
+        walk.DirectoryCount++;
         var result = _fileSystem.GetChildren(directoryPath, walk.ExcludedDirectories);
         foreach (var entry in result.Entries)
         {
             walk.CancellationToken.ThrowIfCancellationRequested();
             var isHidden = isInsideHidden || entry.IsHidden;
             var isSystem = isInsideSystem || entry.IsSystem;
+            var relativePath = Path.GetRelativePath(walk.RootPath, entry.FullPath).Replace(Path.DirectorySeparatorChar, '/');
             if (entry.Kind == EntryKind.File)
             {
-                var relativePath = Path.GetRelativePath(walk.RootPath, entry.FullPath).Replace(Path.DirectorySeparatorChar, '/');
                 walk.Files.Add(CreateEntry(relativePath, entry, isHidden, isSystem));
                 if (walk.Files.Count % 200 == 0)
                 {
-                    walk.Progress?.Report(new InventoryRefreshProgress(walk.Files.Count, walk.Directories, relativePath));
+                    walk.Progress?.Report(new InventoryRefreshProgress(walk.Files.Count, walk.DirectoryCount, relativePath));
                 }
             }
-            else if (ShouldTraverse(walk, entry, depth))
+            else
             {
-                VisitDirectory(walk, entry.FullPath, isHidden, isSystem, depth + 1);
+                VisitChildDirectory(walk, relativePath, entry, isHidden, isSystem, depth);
             }
         }
+
+        return result.IsSuccessful ? null : result.ErrorMessage ?? "The directory could not be read.";
+    }
+
+    /// <summary>Records a directory found in its parent (at <paramref name="parentDepth"/>) and walks it when it is to be walked.</summary>
+    private void VisitChildDirectory(Walk walk, string relativePath, FileSystemEntry entry, bool isHidden, bool isSystem, int parentDepth)
+    {
+        var isTraversed = ShouldTraverse(walk, entry, parentDepth);
+        var isAccessible = entry.IsAccessible;
+        var accessError = entry.AccessError;
+        if (isTraversed && VisitDirectory(walk, entry.FullPath, isHidden, isSystem, parentDepth + 1) is { } error)
+        {
+            isAccessible = false;
+            accessError = error;
+            isTraversed = false;
+        }
+
+        walk.DirectoryEntries.Add(new DirectoryInventoryEntry(relativePath, isHidden, isSystem, isAccessible, accessError, entry.IsReparsePoint, isTraversed));
     }
 
     private static FileInventoryEntry CreateEntry(string relativePath, FileSystemEntry entry, bool isHidden, bool isSystem)
@@ -437,7 +504,10 @@ public sealed class JsonFileInventoryStore : IFileInventoryStore
 
         public List<FileInventoryEntry> Files { get; } = [];
 
-        public int Directories { get; set; }
+        public List<DirectoryInventoryEntry> DirectoryEntries { get; } = [];
+
+        /// <summary>The directories listed so far (for the progress).</summary>
+        public int DirectoryCount { get; set; }
     }
 
     private string GetCachePath(string rootPath)

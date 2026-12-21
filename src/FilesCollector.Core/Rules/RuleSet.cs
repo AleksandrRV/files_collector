@@ -35,7 +35,9 @@ public sealed class RuleSet
     {
         ArgumentNullException.ThrowIfNull(rules);
 
+        // Also for an empty list: the index of the previous rules must not answer for none.
         _rules.Clear();
+        _index = null;
         foreach (var rule in rules)
         {
             SetRule(rule.RelativePath, rule.Kind, rule.Mode);
@@ -66,6 +68,13 @@ public sealed class RuleSet
         var normalizedPath = NormalizeRelativePath(directoryRelativePath);
         _index = null;
         return _rules.RemoveAll(rule => IsStrictDescendantOf(rule.RelativePath, normalizedPath));
+    }
+
+    /// <summary>The number of rules <see cref="RemoveDescendantRules"/> would remove.</summary>
+    public int CountDescendantRules(string directoryRelativePath)
+    {
+        var normalizedPath = NormalizeRelativePath(directoryRelativePath);
+        return _rules.Count(rule => IsStrictDescendantOf(rule.RelativePath, normalizedPath));
     }
 
     private static bool IsStrictDescendantOf(string candidatePath, string directoryPath)

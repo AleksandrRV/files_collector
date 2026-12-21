@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using FilesCollector.Core.Secrets;
 using FilesCollector.Presentation.Services;
 
 namespace FilesCollector.Presentation.Tests;
@@ -21,8 +22,20 @@ public sealed class TestDialogService : IDialogService
     /// <summary>Answer to <see cref="AskToSaveChanges"/>; receives the message.</summary>
     public Func<string, UnsavedChangesDecision> SaveChangesAnswer { get; set; } = _ => UnsavedChangesDecision.Cancel;
 
+    /// <summary>The findings of every <see cref="AskAboutSecrets"/> call, with whether "Exclude" adds rules.</summary>
+    public List<(IReadOnlyList<SecretFinding> Findings, bool ExcludeAddsRules)> SecretQuestions { get; } = [];
+
+    /// <summary>Answer to <see cref="AskAboutSecrets"/>; by default what closing the dialog means.</summary>
+    public Func<IReadOnlyList<SecretFinding>, SecretsDecision> SecretsAnswer { get; set; } = _ => SecretsDecision.Cancel;
+
     /// <summary>Answer to <see cref="PromptForText"/>; receives the title.</summary>
     public Func<string, string?> PromptAnswer { get; set; } = _ => null;
+
+    /// <summary>
+    /// What the dialog showed under the box for an answer it would not accept. Like the real
+    /// dialog, such an answer cannot be confirmed: the prompt then counts as cancelled.
+    /// </summary>
+    public List<string> PromptErrors { get; } = [];
 
     public void ShowMessage(string title, string message, DialogSeverity severity = DialogSeverity.Warning)
     {
@@ -41,10 +54,23 @@ public sealed class TestDialogService : IDialogService
         return SaveChangesAnswer(message);
     }
 
-    public string? PromptForText(string title, string prompt, string initialValue)
+    public string? PromptForText(string title, string prompt, string initialValue, Func<string, string?>? validate = null)
     {
         Prompts.Add((title, prompt, initialValue));
-        return PromptAnswer(title);
+        var answer = PromptAnswer(title);
+        if (answer is not null && validate?.Invoke(answer) is { } error)
+        {
+            PromptErrors.Add(error);
+            return null;
+        }
+
+        return answer;
+    }
+
+    public SecretsDecision AskAboutSecrets(IReadOnlyList<SecretFinding> findings, bool excludeAddsRules)
+    {
+        SecretQuestions.Add((findings, excludeAddsRules));
+        return SecretsAnswer(findings);
     }
 }
 

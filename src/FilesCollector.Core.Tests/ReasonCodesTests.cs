@@ -41,6 +41,7 @@ public sealed class ReasonCodesTests
             [nameof(ReasonCodes.DirectoryNotFound)] = "directory_not_found",
             [nameof(ReasonCodes.DirectoryReadFailed)] = "directory_read_failed",
             [nameof(ReasonCodes.InvalidPath)] = "invalid_path",
+            [nameof(ReasonCodes.PossibleSecret)] = "possible_secret",
         });
     }
 

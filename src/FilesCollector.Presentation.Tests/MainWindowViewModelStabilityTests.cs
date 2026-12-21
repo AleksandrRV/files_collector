@@ -14,7 +14,7 @@ public sealed class MainWindowViewModelStabilityTests : IDisposable
     {
         using var host = new ViewModelTestHost(_testDirectory);
         var reportPath = CreateReport(host, "2026.09.25_18.00.00_Default.md");
-        host.ViewModel.History.RefreshCommand.Execute(null);
+        host.ViewModel.History.Load();
         var item = host.ViewModel.History.Items.Should().ContainSingle().Which;
         File.Delete(reportPath);
 
@@ -30,7 +30,7 @@ public sealed class MainWindowViewModelStabilityTests : IDisposable
     {
         using var host = new ViewModelTestHost(_testDirectory);
         var reportPath = CreateReport(host, "2026.09.25_18.00.00_Default.md");
-        host.ViewModel.History.RefreshCommand.Execute(null);
+        host.ViewModel.History.Load();
 
         host.ViewModel.History.OpenReportCommand.Execute(host.ViewModel.History.Items.Single());
 
@@ -43,7 +43,7 @@ public sealed class MainWindowViewModelStabilityTests : IDisposable
     {
         using var host = new ViewModelTestHost(_testDirectory);
         var reportPath = CreateReport(host, "2026.09.25_18.00.00_Default.md");
-        host.ViewModel.History.RefreshCommand.Execute(null);
+        host.ViewModel.History.Load();
         host.Shell.Error = "No application is associated with the specified file.";
 
         host.ViewModel.History.OpenReportCommand.Execute(host.ViewModel.History.Items.Single());
@@ -57,7 +57,7 @@ public sealed class MainWindowViewModelStabilityTests : IDisposable
     {
         using var host = new ViewModelTestHost(_testDirectory);
         var reportPath = CreateReport(host, "2026.09.25_18.00.00_Default.md");
-        host.ViewModel.History.RefreshCommand.Execute(null);
+        host.ViewModel.History.Load();
         var item = host.ViewModel.History.Items.Single();
 
         host.ViewModel.History.CopyReportPathCommand.Execute(item);

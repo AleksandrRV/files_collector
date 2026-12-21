@@ -126,7 +126,8 @@ public partial class App : Application
         var message = role == SingleInstanceRole.ExistingNotResponding
             ? $"Files Collector is already running but is not responding.{Environment.NewLine}{Environment.NewLine}Wait until it finishes the current operation and try again, or close it in Task Manager."
             : $"Files Collector is already running, but its window could not be shown.{Environment.NewLine}{Environment.NewLine}Switch to it using the taskbar.";
-        MessageBox.Show(message, "Files Collector", MessageBoxButton.OK, MessageBoxImage.Warning);
+        // No window is shown yet: this is the standard message box (see MessageDialog.Show).
+        MessageDialog.Show("Files Collector", message, MessageDialogButtons.Ok, DialogSeverity.Warning);
     }
 
     private static void LogSingleInstanceState(ILogger<App> logger, SingleInstanceStartupResult instance)
@@ -237,11 +238,11 @@ public partial class App : Application
         var logHint = logFilePath is null
             ? "The log file could not be opened, so the details were not saved."
             : $"Details were written to the log:{Environment.NewLine}{logFilePath}";
-        MessageBox.Show(
-            $"An unexpected error occurred. The last operation may not have completed, but the application keeps running.{Environment.NewLine}{Environment.NewLine}{exception.Message}{Environment.NewLine}{Environment.NewLine}{logHint}",
+        MessageDialog.Show(
             "Files Collector",
-            MessageBoxButton.OK,
-            MessageBoxImage.Warning);
+            $"An unexpected error occurred. The last operation may not have completed, but the application keeps running.{Environment.NewLine}{Environment.NewLine}{exception.Message}{Environment.NewLine}{Environment.NewLine}{logHint}",
+            MessageDialogButtons.Ok,
+            DialogSeverity.Warning);
     }
 
     private static void WriteStartupFailure(Exception exception)
@@ -267,10 +268,15 @@ public partial class App : Application
         var logHint = logFilePath is null
             ? "Details were written to the log when possible."
             : $"Details were written to the log:{Environment.NewLine}{logFilePath}";
-        MessageBox.Show(
-            $"The application could not continue and will close.{Environment.NewLine}{Environment.NewLine}{exception.Message}{Environment.NewLine}{Environment.NewLine}{logHint}",
-            "Files Collector",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+        var message = $"The application could not continue and will close.{Environment.NewLine}{Environment.NewLine}{exception.Message}{Environment.NewLine}{Environment.NewLine}{logHint}";
+        try
+        {
+            MessageDialog.Show("Files Collector", message, MessageDialogButtons.Ok, DialogSeverity.Error);
+        }
+        catch (Exception)
+        {
+            // The themed window itself failed (for example, its resources): the standard box always works.
+            MessageBox.Show(message, "Files Collector", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 }

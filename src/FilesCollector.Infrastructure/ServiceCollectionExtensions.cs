@@ -6,6 +6,7 @@ using FilesCollector.Core.Presets;
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Prefixes;
 using FilesCollector.Core.Reporting;
+using FilesCollector.Core.Secrets;
 using FilesCollector.Core.Settings;
 using FilesCollector.Infrastructure.FileSystem;
 using FilesCollector.Infrastructure.Ignore;
@@ -16,6 +17,7 @@ using FilesCollector.Infrastructure.Prefixes;
 using FilesCollector.Infrastructure.Presets;
 using FilesCollector.Infrastructure.Reporting;
 using FilesCollector.Infrastructure.Reporting.Targets;
+using FilesCollector.Infrastructure.Secrets;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FilesCollector.Infrastructure;
@@ -40,6 +42,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<MonospaceFontLocator>();
         services.AddSingleton<IPdfReportExporter, PdfReportExporter>();
         services.AddSingleton<IFileContentProbe, SampledFileContentProbe>();
+        services.AddSingleton<ISecretScanner, FileSecretScanner>();
         services.AddSingleton<IGitIgnoreLoader, GitIgnoreLoader>();
         services.AddSingleton<IGitIgnoreWatcher, GitIgnoreWatcher>();
         services.AddSingleton<IPresetRepository, JsonPresetRepository>();

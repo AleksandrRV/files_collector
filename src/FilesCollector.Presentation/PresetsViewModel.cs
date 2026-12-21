@@ -73,6 +73,30 @@ public sealed partial class PresetsViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
     private bool isDefault;
 
+    /// <summary>
+    /// "Remember scan root in preset" (decision 8). On: selecting the preset opens its folder,
+    /// and saving it stores the open folder. Off: the preset leaves the open folder as it is
+    /// and stores none. A change of the option is a change of the preset (Save keeps it).
+    /// </summary>
+    public bool RememberScanRoot
+    {
+        get => !_session.HasActivePreset || _session.ActivePreset.RememberScanRoot;
+        set
+        {
+            if (!_session.HasActivePreset || _session.ActivePreset.RememberScanRoot == value)
+            {
+                return;
+            }
+
+            _session.ActivePreset.RememberScanRoot = value;
+            OnPropertyChanged();
+            UpdateDirtyState();
+            _session.StatusText = value
+                ? $"Preset '{ActiveName}' remembers its folder once saved."
+                : $"Preset '{ActiveName}' keeps the open folder once saved.";
+        }
+    }
+
     /// <summary>Loads the list and activates the preset of the previous session (or the default preset).</summary>
     public void Initialize()
     {
@@ -143,7 +167,7 @@ public sealed partial class PresetsViewModel : ObservableObject
             GlobalMode = CollectionMode.Full,
             ExtensionRules = [],
             PathRules = [],
-            ScanOptions = new ScanOptions(),
+            ScanOptions = PresetDefaults.CreateScanOptions(),
             ScanRootPath = _session.ScanRoot,
             PrefixPresetId = _prefixPresets.SelectedId
         };
@@ -365,7 +389,8 @@ public sealed partial class PresetsViewModel : ObservableObject
         }
 
         Activate(preset);
-        var presetRoot = !string.IsNullOrWhiteSpace(preset.ScanRootPath) && Directory.Exists(preset.ScanRootPath)
+        // A preset that does not remember its folder leaves the open folder as it is.
+        var presetRoot = preset.RememberScanRoot && !string.IsNullOrWhiteSpace(preset.ScanRootPath) && Directory.Exists(preset.ScanRootPath)
             ? preset.ScanRootPath
             : _session.ScanRoot;
         ScanRootRequested?.Invoke(this, presetRoot);
@@ -397,6 +422,7 @@ public sealed partial class PresetsViewModel : ObservableObject
         }
 
         ActivePresetChanged?.Invoke(this, EventArgs.Empty);
+        OnPropertyChanged(nameof(RememberScanRoot));
         _savedState = CaptureState();
         ActiveName = preset.Name;
         IsDefault = preset.Id == PresetDefaults.DefaultPresetId;
@@ -479,10 +505,14 @@ public sealed partial class PresetsViewModel : ObservableObject
             ?? throw new InvalidOperationException("The default preset could not be loaded.");
     }
 
-    /// <summary>Asks for a name; returns it trimmed, or <see langword="null"/> when cancelled or invalid (the reason goes to the status bar).</summary>
+    /// <summary>
+    /// Asks for a name; the dialog shows why a name cannot be used as it is typed. Returns the
+    /// name trimmed, or <see langword="null"/> when cancelled (or, with a dialog that does not
+    /// check, invalid: the reason goes to the status bar).
+    /// </summary>
     private string? RequestValidName(string title, string prompt, string initialName, Guid? currentId)
     {
-        var name = _ui.Dialogs.PromptForText(title, prompt, initialName);
+        var name = _ui.Dialogs.PromptForText(title, prompt, initialName, text => PresetNameValidator.Validate(text, Items, currentId));
         if (name is null)
         {
             return null;

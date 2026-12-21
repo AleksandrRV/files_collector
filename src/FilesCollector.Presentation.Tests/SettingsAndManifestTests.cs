@@ -56,7 +56,7 @@ public sealed class SettingsAndManifestTests : IDisposable
         CreateReport(host);
 
         File.Delete(viewModel.Export.LastOutputPath!);
-        viewModel.History.RefreshCommand.Execute(null);
+        viewModel.History.Load();
 
         viewModel.History.Items.Should().BeEmpty();
     }

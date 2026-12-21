@@ -1,11 +1,29 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using FilesCollector.Core.FileSystem;
+using FilesCollector.Core.Ignore;
+using FilesCollector.Core.Inventory;
 using FilesCollector.Core.Rules;
 
 namespace FilesCollector.Presentation;
 
+/// <summary>
+/// An item of the "File tree" tab: the scan root, a folder or a file of the inventory, or the
+/// placeholder that gives a folder whose children are not shown yet its expander.
+/// </summary>
+/// <remarks>
+/// <see cref="IsExpanded"/> and <see cref="IsSelected"/> live here, not in the tree control, so
+/// they survive the virtualized control recycling its items and every update of the tree:
+/// the tree keeps the nodes that are still there.
+/// </remarks>
 public sealed partial class FileTreeNode : ObservableObject
 {
+    /// <summary>Segoe MDL2 Assets glyphs (also in Segoe Fluent Icons on Windows 11).</summary>
+    internal const string FolderGlyph = "\uE8B7";
+    internal const string FolderOpenGlyph = "\uE838";
+    internal const string DocumentGlyph = "\uE8A5";
+    internal const string LinkGlyph = "\uE71B";
+    internal const string LockGlyph = "\uE72E";
+
     private FileTreeNode(
         string fullPath,
         string relativePath,
@@ -14,6 +32,7 @@ public sealed partial class FileTreeNode : ObservableObject
         bool isReparsePoint,
         bool isAccessible,
         string? accessError,
+        bool isTraversed,
         bool isPlaceholder)
     {
         FullPath = fullPath;
@@ -23,6 +42,7 @@ public sealed partial class FileTreeNode : ObservableObject
         IsReparsePoint = isReparsePoint;
         IsAccessible = isAccessible;
         AccessError = accessError;
+        IsTraversed = isTraversed;
         IsPlaceholder = isPlaceholder;
     }
 
@@ -38,21 +58,35 @@ public sealed partial class FileTreeNode : ObservableObject
 
     public bool IsReparsePoint { get; }
 
+    public bool IsAccessible { get; }
+
+    public string? AccessError { get; }
+
+    /// <summary>
+    /// For a folder: whether its content is in the inventory. A folder that is not walked
+    /// (version control, a link that is not followed, unreadable, too deep) cannot be expanded.
+    /// </summary>
+    public bool IsTraversed { get; }
+
     public bool IsPlaceholder { get; }
 
-    public ObservableCollection<FileTreeNode> Children { get; } = [];
+    /// <summary>The children shown; a single placeholder while they are not (see <see cref="AreChildrenLoaded"/>).</summary>
+    public BulkObservableCollection<FileTreeNode> Children { get; } = [];
+
+    /// <summary>Whether <see cref="Children"/> holds the real children (read from the inventory).</summary>
+    public bool AreChildrenLoaded { get; private set; }
+
+    /// <summary>Called when the node is expanded (set by the tree that owns it).</summary>
+    internal Action<FileTreeNode>? ExpandedCallback { get; set; }
+
+    /// <summary>The inventory folder the children were last read from, and the .gitignore filter applied to them.</summary>
+    internal (InventoryFolder? Folder, GitIgnoreFilter? Filter) Source { get; set; }
 
     [ObservableProperty]
-    private bool isAccessible;
+    private bool isExpanded;
 
     [ObservableProperty]
-    private string? accessError;
-
-    [ObservableProperty]
-    private bool hasUnloadedChildren;
-
-    [ObservableProperty]
-    private bool areChildrenLoaded;
+    private bool isSelected;
 
     [ObservableProperty]
     private bool isVisible = true;
@@ -102,43 +136,55 @@ public sealed partial class FileTreeNode : ObservableObject
 
     public bool IsDimmed => !IsAccessible || IsReparsePoint || IsPlaceholder || EffectiveMode == CollectionMode.Excluded;
 
-    public string IconText => IsPlaceholder ? "…" : IsDirectory ? "Folder" : "File";
+    /// <summary>The icon: a glyph of the Segoe MDL2 Assets font; empty for a placeholder.</summary>
+    public string IconGlyph =>
+        IsPlaceholder ? string.Empty :
+        !IsAccessible ? LockGlyph :
+        IsReparsePoint ? LinkGlyph :
+        !IsDirectory ? DocumentGlyph :
+        IsExpanded && AreChildrenLoaded && Children.Count > 0 ? FolderOpenGlyph : FolderGlyph;
 
     public string StatusText =>
         IsPlaceholder ? "Loading" :
         !IsAccessible ? "Unavailable" :
         IsReparsePoint ? "Reparse point" :
+        IsDirectory && !IsTraversed ? "Folder (not read)" :
         IsDirectory ? "Folder" : "File";
 
     public string ToolTipText => !string.IsNullOrWhiteSpace(AccessError)
-        ? AccessError
+        ? $"{FullPath}{Environment.NewLine}{AccessError}"
         : IsReparsePoint
             ? $"{FullPath}{Environment.NewLine}Reparse point (symbolic link or junction); it is traversed only when \"Follow reparse points\" is enabled."
-            : PlanReason is not null
-                ? $"{FullPath}{Environment.NewLine}{EffectiveModeText}: {PlanReason}"
-                : FullPath;
-
-    public static FileTreeNode FromEntry(FileSystemEntry entry, string relativePath)
-    {
-        return new FileTreeNode(
-            entry.FullPath,
-            relativePath,
-            entry.Name,
-            entry.Kind,
-            entry.IsReparsePoint,
-            entry.IsAccessible,
-            entry.AccessError,
-            false);
-    }
+            : IsDirectory && !IsTraversed
+                ? SystemExclusions.IsVcsMetadataName(DisplayName)
+                    ? $"{FullPath}{Environment.NewLine}Version-control metadata: its content is never read or collected."
+                    : $"{FullPath}{Environment.NewLine}Its content is not read: the folder is nested too deep."
+                : PlanReason is not null
+                    ? $"{FullPath}{Environment.NewLine}{EffectiveModeText}: {PlanReason}"
+                    : FullPath;
 
     public static FileTreeNode CreateRoot(string rootPath)
     {
-        return new FileTreeNode(rootPath, string.Empty, rootPath, EntryKind.Directory, false, true, null, false);
+        return new FileTreeNode(rootPath, string.Empty, rootPath, EntryKind.Directory, false, true, null, true, false);
     }
 
-    public static FileTreeNode CreatePlaceholder()
+    public static FileTreeNode FromDirectory(string fullPath, string relativePath, string name, DirectoryInventoryEntry? entry)
     {
-        return new FileTreeNode(string.Empty, string.Empty, "Loading...", EntryKind.File, false, true, null, true);
+        return entry is null
+            ? new FileTreeNode(fullPath, relativePath, name, EntryKind.Directory, false, true, null, true, false)
+            : new FileTreeNode(fullPath, relativePath, name, EntryKind.Directory, entry.IsReparsePoint, entry.IsAccessible, entry.AccessError, entry.IsTraversed, false);
+    }
+
+    public static FileTreeNode FromFile(FileInventoryEntry entry, string name)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return new FileTreeNode(entry.FullPath, entry.RelativePath, name, EntryKind.File, entry.IsReparsePoint, entry.IsAccessible, entry.AccessError, false, false);
+    }
+
+    /// <param name="text">"Loading..." under a folder; a message under the root while the inventory is read.</param>
+    public static FileTreeNode CreatePlaceholder(string text = "Loading...")
+    {
+        return new FileTreeNode(string.Empty, string.Empty, text, EntryKind.File, false, true, null, false, true);
     }
 
     /// <summary>
@@ -161,35 +207,40 @@ public sealed partial class FileTreeNode : ObservableObject
         OnPropertyChanged(nameof(ToolTipText));
     }
 
-    /// <param name="allowReparsePoint">Whether a reparse point may be expanded (Follow reparse points).</param>
-    public void MarkChildrenUnloaded(bool allowReparsePoint = false)
+    /// <summary>The children are not shown yet: a placeholder gives the folder its expander when it has any.</summary>
+    internal void SetChildrenNotLoaded(bool hasChildren, string placeholderText = "Loading...")
     {
-        if (!IsDirectory || !IsAccessible || (IsReparsePoint && !allowReparsePoint))
+        AreChildrenLoaded = false;
+        Source = default;
+        if (hasChildren)
         {
-            return;
+            if (Children is not [{ IsPlaceholder: true } placeholder] || placeholder.DisplayName != placeholderText)
+            {
+                Children.ReplaceAll([CreatePlaceholder(placeholderText)]);
+            }
+        }
+        else if (Children.Count > 0)
+        {
+            Children.ReplaceAll([]);
         }
 
-        AreChildrenLoaded = false;
-        HasUnloadedChildren = true;
-        Children.Clear();
-        Children.Add(CreatePlaceholder());
+        OnPropertyChanged(nameof(IconGlyph));
     }
 
-    public void MarkChildrenLoaded()
+    /// <summary>The real children are shown (<see cref="Children"/> has been filled).</summary>
+    internal void SetChildrenLoaded()
     {
-        HasUnloadedChildren = false;
         AreChildrenLoaded = true;
+        OnPropertyChanged(nameof(IconGlyph));
     }
 
-    public void MarkUnavailable(string error)
+    partial void OnIsExpandedChanged(bool value)
     {
-        IsAccessible = false;
-        AccessError = error;
-        HasUnloadedChildren = false;
-        AreChildrenLoaded = true;
-        Children.Clear();
-        OnPropertyChanged(nameof(IsDimmed));
-        OnPropertyChanged(nameof(StatusText));
-        OnPropertyChanged(nameof(ToolTipText));
+        if (value)
+        {
+            ExpandedCallback?.Invoke(this);
+        }
+
+        OnPropertyChanged(nameof(IconGlyph));
     }
 }

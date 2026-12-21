@@ -178,6 +178,12 @@ public sealed partial class SearchViewModel : ObservableObject, ISearchResultCon
     {
         var selected = SelectedItems;
         var count = _tree.ApplyMode(selected.Select(item => item.RuleTarget).ToList(), mode);
+        if (count == 0 && selected.Count > 0)
+        {
+            // The folder rule was declined; the tree said so.
+            return;
+        }
+
         var modeName = SearchResultItem.ModeName(mode);
         _session.StatusText = count switch
         {

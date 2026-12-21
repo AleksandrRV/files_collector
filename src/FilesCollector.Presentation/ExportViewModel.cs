@@ -2,7 +2,10 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core;
+using FilesCollector.Core.Planning;
 using FilesCollector.Core.Reporting;
+using FilesCollector.Core.Rules;
+using FilesCollector.Core.Secrets;
 using FilesCollector.Core.Signatures;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
@@ -31,6 +34,12 @@ public enum ExportKind
 /// or a PDF — and opening the result. The quick report uses the same exports with its own
 /// plan (<see cref="ExportAsync"/>).
 /// </summary>
+/// <remarks>
+/// Before every export the files it would read are checked for secrets (unless the setting
+/// is off): when some may hold keys, tokens or passwords, the user chooses to leave them out,
+/// to export them anyway, or to cancel. Files exported anyway are not asked about again in
+/// this session until they change.
+/// </remarks>
 public sealed partial class ExportViewModel : ObservableObject
 {
     private readonly IReportWriter _reportWriter;
@@ -48,7 +57,9 @@ public sealed partial class ExportViewModel : ObservableObject
     private readonly PrefixPresetsViewModel _prefixPresets;
     private readonly HistoryViewModel _history;
     private readonly UiServices _ui;
+    private readonly ISecretScanner _secretScanner;
     private readonly ILogger<ExportViewModel> _logger;
+    private readonly HashSet<(string FullPath, FileVersion Version)> _acceptedSecretFiles = [];
     private CancellationTokenSource? _externalCancellation;
 
     public ExportViewModel(
@@ -67,6 +78,7 @@ public sealed partial class ExportViewModel : ObservableObject
         PrefixPresetsViewModel prefixPresets,
         HistoryViewModel history,
         UiServices ui,
+        ISecretScanner secretScanner,
         ILogger<ExportViewModel> logger)
     {
         _reportWriter = reportWriter;
@@ -84,6 +96,7 @@ public sealed partial class ExportViewModel : ObservableObject
         _prefixPresets = prefixPresets;
         _history = history;
         _ui = ui;
+        _secretScanner = secretScanner;
         _logger = logger;
         _plan.PlanChanged += (_, _) =>
         {
@@ -95,6 +108,12 @@ public sealed partial class ExportViewModel : ObservableObject
         // A report missing from the history may be the last one.
         _history.Items.CollectionChanged += (_, _) => OpenOutputCommand.NotifyCanExecuteChanged();
     }
+
+    /// <summary>
+    /// Raised with the paths (relative to the scan root) of the files the user left out of a
+    /// main-window export because they may hold secrets; they get an "Excluded" rule.
+    /// </summary>
+    public event EventHandler<IReadOnlyList<string>>? SecretFilesExcluded;
 
     /// <summary>A report or an archive is being created (file, clipboard, ZIP, PDF); one at a time.</summary>
     [ObservableProperty]
@@ -215,6 +234,11 @@ public sealed partial class ExportViewModel : ObservableObject
             request = await (prepareRequest ?? PrepareRequestAsync)(cancellationToken);
             if (request is not null)
             {
+                request = await CheckSecretsAsync(request, isMainWindowPlan: prepareRequest is null, cancellationToken);
+            }
+
+            if (request is not null)
+            {
                 await body(request, cancellationToken);
             }
         }
@@ -288,6 +312,57 @@ public sealed partial class ExportViewModel : ObservableObject
         {
             Signatures = new SignatureOptions(preset.ScanOptions.SignaturesIncludePrivateMembers)
         };
+    }
+
+    /// <summary>
+    /// Checks the files the export would read for secrets and asks about those that may hold
+    /// one. Returns the request to export (without the files the user left out), or
+    /// <see langword="null"/> when the export is cancelled.
+    /// </summary>
+    private async Task<ReportGenerationRequest?> CheckSecretsAsync(ReportGenerationRequest request, bool isMainWindowPlan, CancellationToken cancellationToken)
+    {
+        if (!_settings.Current.CheckSecretsBeforeExport)
+        {
+            return request;
+        }
+
+        GenerationStatus = "Checking files for secrets...";
+        var progress = new Progress<SecretScanProgress>(value => GenerationStatus = $"Checking files for secrets {value.CheckedFiles}/{value.TotalFiles}...");
+        var findings = await _secretScanner.ScanAsync(request.Plan.Items, progress, cancellationToken);
+        var open = findings.Where(finding => !_acceptedSecretFiles.Contains((finding.FullPath, finding.Version))).ToList();
+        if (open.Count == 0)
+        {
+            return request;
+        }
+
+        switch (_ui.Dialogs.AskAboutSecrets(open, isMainWindowPlan))
+        {
+            case SecretsDecision.Continue:
+                foreach (var finding in open)
+                {
+                    _acceptedSecretFiles.Add((finding.FullPath, finding.Version));
+                }
+
+                if (_logger.IsEnabled(LogLevel.Information))
+                {
+                    _logger.LogInformation("The user exported {Count} file(s) that may hold secrets.", open.Count);
+                }
+                return request;
+            case SecretsDecision.ExcludeAndContinue:
+                var excluded = open.Select(finding => finding.FullPath).ToHashSet(StringComparer.Ordinal);
+                var items = request.Plan.Items
+                    .Select(item => excluded.Contains(item.FullPath) ? item with { Mode = CollectionMode.Excluded, Reason = ReasonCodes.PossibleSecret } : item)
+                    .ToList();
+                if (isMainWindowPlan)
+                {
+                    SecretFilesExcluded?.Invoke(this, open.Select(finding => finding.RelativePath).ToList());
+                }
+
+                return request with { Plan = new CollectionPlan(items, request.Plan.ExtensionCounts) };
+            default:
+                GenerationStatus = $"Export canceled: {open.Count} file(s) may hold secrets.";
+                return null;
+        }
     }
 
     private Progress<ReportGenerationProgress> CreateProgress()

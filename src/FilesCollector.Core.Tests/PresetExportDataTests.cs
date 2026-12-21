@@ -53,6 +53,32 @@ public sealed class PresetExportDataTests
     }
 
     [Fact]
+    public void A_preset_that_does_not_remember_its_folder_imports_without_one()
+    {
+        var preset = new Preset { Id = Guid.NewGuid(), Name = "Any folder", ScanRootPath = @"C:\secret\place", RememberScanRoot = false };
+
+        var json = PresetExportData.FromPreset(preset).Serialize();
+        var restored = PresetExportData.Deserialize(json).ToPreset("Restored", @"C:\roots\demo");
+
+        json.Should().Contain("\"rememberScanRoot\": false").And.NotContain("secret", "the folder itself is never exported");
+        restored.RememberScanRoot.Should().BeFalse();
+        restored.ScanRootPath.Should().BeEmpty("the preset keeps whatever folder is open");
+    }
+
+    [Fact]
+    public void A_file_without_the_remember_option_remembers_the_folder()
+    {
+        // Files exported before step 22, and presets saved before it (decision 8: on by default).
+        const string json = """{ "$schema": "files-collector-preset-v2", "name": "Old" }""";
+
+        var restored = PresetExportData.Deserialize(json).ToPreset("Old", @"C:\roots\demo");
+
+        restored.RememberScanRoot.Should().BeTrue();
+        restored.ScanRootPath.Should().Be(@"C:\roots\demo");
+        new Preset().RememberScanRoot.Should().BeTrue();
+    }
+
+    [Fact]
     public void A_file_without_the_private_members_option_imports_with_it_off()
     {
         // Files exported before the option existed.

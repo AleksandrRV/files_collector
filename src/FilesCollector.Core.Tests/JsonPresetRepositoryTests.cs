@@ -51,6 +51,31 @@ public sealed class JsonPresetRepositoryTests : IDisposable
     }
 
     [Fact]
+    public void The_remember_scan_root_option_is_stored_and_on_for_older_files()
+    {
+        var repository = CreateRepository();
+        var now = DateTimeOffset.Now;
+        var anyFolder = new Preset { Id = Guid.NewGuid(), Name = "Any folder", CreatedAt = now, UpdatedAt = now, RememberScanRoot = false };
+        var older = new Preset { Id = Guid.NewGuid(), Name = "Older", CreatedAt = now, UpdatedAt = now, ScanRootPath = _testDirectory };
+        repository.Save(anyFolder);
+        repository.Save(older);
+        // A preset saved before step 22 has no such property.
+        var executablePath = Path.Combine(_testDirectory, "files-collector", "FilesCollector.exe");
+        var olderPath = Path.Combine(new AppPaths(executablePath, _testDirectory).LocalDataDirectory, "presets", $"{older.Id:N}.json");
+        var text = File.ReadAllText(olderPath);
+        text.Should().ContainEquivalentOf("\"rememberScanRoot\"");
+        File.WriteAllText(olderPath, System.Text.RegularExpressions.Regex.Replace(text, @"\s*""rememberScanRoot""\s*:\s*true\s*,?", string.Empty, System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+        File.ReadAllText(olderPath).Should().NotContainEquivalentOf("rememberScanRoot");
+
+        var recreated = CreateRepository();
+
+        recreated.Get(anyFolder.Id)!.RememberScanRoot.Should().BeFalse();
+        var restoredOlder = recreated.Get(older.Id)!;
+        restoredOlder.RememberScanRoot.Should().BeTrue("decision 8: presets saved before the option open their folder as before");
+        restoredOlder.ScanRootPath.Should().Be(_testDirectory);
+    }
+
+    [Fact]
     public void Save_with_a_locked_index_keeps_the_preset_file_and_recovers_on_retry()
     {
         var repository = CreateRepository();

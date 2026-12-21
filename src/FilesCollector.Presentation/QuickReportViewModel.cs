@@ -81,6 +81,12 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
     private readonly IPrefixPresetRepository _prefixRepository;
     private readonly IQuickReportStore _store;
     private readonly QuickReportPlanner _planner;
+
+    /// <summary>
+    /// Starts the check on a worker thread. Tests replace it to make the check finish at once,
+    /// before the UI thread awaits it (which a busy computer can do too).
+    /// </summary>
+    internal Func<Func<QuickReportResult>, CancellationToken, Task<QuickReportResult>> StartWork { get; set; } = Task.Run;
     private readonly IFileContentProbe _contentProbe;
     private readonly IUiDispatcher _dispatcher;
     private readonly ILogger<QuickReportViewModel> _logger;
@@ -270,13 +276,15 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
     public async Task<QuickReportResult?> GetUpToDateResultAsync(CancellationToken cancellationToken)
     {
         // A check may be replaced by a newer one while it is awaited (the plan changed): then
-        // the newer one is awaited, until the result matches the latest change.
-        while (_resultVersion != _requestedVersion || _delayTimer is not null || _validation is not null)
+        // the newer one is awaited, until the result matches the latest change. Only a running
+        // check is awaited: a finished one has published its result already (awaiting it
+        // again would complete at once and loop for ever on the UI thread).
+        while (_resultVersion != _requestedVersion || _delayTimer is not null || _validation is { IsCompleted: false })
         {
             _delayTimer?.Dispose();
             _delayTimer = null;
             // The check of the current version may be running already.
-            var validation = _validation is not null && _validationVersion == _requestedVersion ? _validation : StartValidation();
+            var validation = _validation is { IsCompleted: false } && _validationVersion == _requestedVersion ? _validation : StartValidation();
             await validation.WaitAsync(cancellationToken);
         }
 
@@ -488,10 +496,13 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
             preset.ExtensionRules.ToList(),
             _session.GitIgnoreFilter,
             _contentProbe);
-        var work = Task.Run(() => _planner.Build(textToCheck, root, snapshot, excluded, options, cancellation.Token), cancellation.Token);
-        var validation = FinishValidationAsync(work, version, cancellation.Token);
-        _validation = validation;
+        var work = StartWork(() => _planner.Build(textToCheck, root, snapshot, excluded, options, cancellation.Token), cancellation.Token);
+        // Known before FinishValidationAsync runs: when the work is done already, it finishes
+        // (and publishes) right here, before the line below.
         _validationVersion = version;
+        var validation = FinishValidationAsync(work, version, cancellation.Token);
+        // A check that finished at once has published its result and is not "running".
+        _validation = validation.IsCompleted ? null : validation;
         return validation;
     }
 
@@ -506,8 +517,9 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
         {
             // A newer check replaced this one and publishes its own result; or the window
             // closed: then nothing runs any more, and an export waiting for the lines starts
-            // a new check.
-            if (_validationVersion == version)
+            // a new check. A newer check of the same version (started by the export or the
+            // pause timer) is left alone: it has its own cancellation.
+            if (_validationCancellation is null || _validationCancellation.Token == cancellationToken)
             {
                 _validation = null;
             }

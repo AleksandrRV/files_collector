@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core;
 using FilesCollector.Core.Rules;
+using FilesCollector.Core.Settings;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 
@@ -21,6 +22,12 @@ namespace FilesCollector.Presentation;
 /// <item>another preset is activated → filters and formats show it, the tree follows;</item>
 /// <item>the scan root changes → tree, .gitignore rules, inventory and plan start over.</item>
 /// </list>
+/// <para>
+/// There is no default scan root: when the preset has no folder (a new installation), the
+/// window shows the first-run panel and waits for the user to choose one — with the folder
+/// picker, a recent folder or by dropping a folder onto the window. A whole drive, the user
+/// folder and Downloads are opened only after a warning.
+/// </para>
 /// </remarks>
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
@@ -29,6 +36,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private readonly PlanService _plan;
     private readonly IAppPaths _appPaths;
     private readonly IScanRootProvider _scanRootProvider;
+    private readonly IAppSessionStore _appSessionStore;
     private readonly UiServices _ui;
     private bool _isShutDown;
 
@@ -50,6 +58,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         ToastViewModel toast,
         IAppPaths appPaths,
         IScanRootProvider scanRootProvider,
+        IAppSessionStore appSessionStore,
         UiServices ui)
     {
         ArgumentNullException.ThrowIfNull(ui);
@@ -58,6 +67,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _plan = plan;
         _appPaths = appPaths;
         _scanRootProvider = scanRootProvider;
+        _appSessionStore = appSessionStore;
         _ui = ui;
         Presets = presets;
         PrefixPresets = prefixPresets;
@@ -73,26 +83,53 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Toast = toast;
 
         _session.PropertyChanged += OnSessionPropertyChanged;
-        _inventory.PropertyChanged += OnInventoryPropertyChanged;
         Presets.ActivePresetChanged += (_, _) => ShowActivePreset();
-        Presets.ScanRootRequested += (_, rootPath) => SetRoot(rootPath);
+        Presets.ScanRootRequested += (_, rootPath) =>
+        {
+            // A preset without a folder, while none is open, leaves the first-run panel in place.
+            if (!string.IsNullOrWhiteSpace(rootPath))
+            {
+                SetRoot(rootPath);
+            }
+        };
         Presets.PropertyChanged += OnPresetsPropertyChanged;
         Filters.Changed += (_, _) => OnPresetContentChanged();
-        Filters.TreeRebuildRequired += (_, _) => Tree.Rebuild();
         // Other .gitignore rules: the tree hides other folders, the plan collects other files.
         Filters.GitIgnore.FilterChanged += (_, _) =>
         {
-            Tree.Rebuild();
+            Tree.Synchronize();
             _plan.Invalidate();
         };
         Filters.FollowReparsePointsChanged += (_, value) => _inventory.OnFollowReparsePointsChanged(value);
         Filters.InventoryRefreshMinutesChanged += (_, minutes) => _inventory.SetPeriodicInterval(minutes);
         Formats.Changed += (_, _) => OnPresetContentChanged();
         Tree.RulesChanged += (_, _) => OnPresetContentChanged();
+        Export.SecretFilesExcluded += (_, paths) => OnSecretFilesExcluded(paths);
+        Plan.FileExclusionRequested += (_, path) => OnHeavyFileExclusionRequested(path);
 
+        SuggestedRoot = FindSuggestedRoot();
+        RecentRoots = [.. _appSessionStore.GetRecentRoots()];
+        RecentRoots.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasRecentRoots));
+            ClearRecentRootsCommand.NotifyCanExecuteChanged();
+        };
         Presets.Initialize();
-        var savedRoot = _session.ActivePreset.ScanRootPath;
-        SetRoot(!string.IsNullOrWhiteSpace(savedRoot) && Directory.Exists(savedRoot) ? savedRoot : _scanRootProvider.GetDefaultRoot());
+        // A preset that does not remember its folder opens the folder used last.
+        var savedRoot = _session.ActivePreset.RememberScanRoot
+            ? _session.ActivePreset.ScanRootPath
+            : RecentRoots.FirstOrDefault(Directory.Exists) ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(savedRoot) && Directory.Exists(savedRoot))
+        {
+            SetRoot(savedRoot);
+        }
+        else
+        {
+            _session.StatusText = string.IsNullOrWhiteSpace(savedRoot)
+                ? "Choose the folder to collect."
+                : $"The folder of the preset no longer exists: {savedRoot}. Choose the folder to collect.";
+        }
+
         History.Load();
         Presets.ResetDirtyState();
     }
@@ -135,6 +172,27 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public string ScanRoot => _session.ScanRoot;
 
+    /// <summary>Whether a folder is open; without one the window shows the first-run panel.</summary>
+    public bool HasScanRoot => _session.HasScanRoot;
+
+    /// <summary>The first-run panel (choose a folder, recent folders, drop a folder) replaces the tree while no folder is open.</summary>
+    public bool IsFirstRunPanelVisible => !_session.HasScanRoot;
+
+    /// <summary>Whether <see cref="RecentRoots"/> has any folder.</summary>
+    public bool HasRecentRoots => RecentRoots.Count > 0;
+
+    /// <summary>
+    /// The folder that contains the program folder, offered on the first-run panel (a copy of
+    /// Files Collector placed inside a project opens that project with one click). Null when
+    /// that folder is risky (a whole drive, the user folder, Downloads) or a program folder.
+    /// </summary>
+    public string? SuggestedRoot { get; }
+
+    public bool HasSuggestedRoot => SuggestedRoot is not null;
+
+    /// <summary>The scan roots opened recently, the latest first (also offered on the first-run panel).</summary>
+    public ObservableCollection<string> RecentRoots { get; }
+
     public string StatusText => _session.StatusText;
 
     /// <summary>The version of the running application (the executable; this assembly when there is none, as in tests).</summary>
@@ -171,6 +229,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _session.ScanRoot = normalizedRootPath;
         Presets.UpdateDirtyState();
         Tree.Clear();
+        if (!isProgramDirectory)
+        {
+            RememberRecentRoot(normalizedRootPath);
+        }
+
 
         if (isProgramDirectory)
         {
@@ -269,43 +332,207 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             DialogSeverity.Information);
     }
 
+    /// <summary>
+    /// Opens a folder the user chose (folder picker, recent folder, dropped folder). A whole
+    /// drive, the user folder and Downloads are opened only after a warning.
+    /// </summary>
+    /// <returns>Whether the folder is now the scan root.</returns>
+    public bool OpenRoot(string folder)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(folder);
+        string fullPath;
+        try
+        {
+            fullPath = Path.GetFullPath(folder);
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            _session.StatusText = $"Not a valid folder: {folder}";
+            return false;
+        }
+
+        if (!Directory.Exists(fullPath))
+        {
+            _session.StatusText = $"The folder does not exist: {fullPath}";
+            ForgetRecentRoot(fullPath);
+            return false;
+        }
+
+        if (!_session.IsCurrentRoot(fullPath) && _scanRootProvider.GetWarning(fullPath) is { } warning &&
+            !_ui.Dialogs.Confirm("Large or private folder", $"{warning.Message}{Environment.NewLine}{Environment.NewLine}{ScanRootSafety.Advice}{Environment.NewLine}{Environment.NewLine}Open this folder anyway?", DialogSeverity.Warning))
+        {
+            _session.StatusText = "The folder was not opened.";
+            return false;
+        }
+
+        SetRoot(fullPath);
+        return _session.IsCurrentRoot(fullPath) && !_scanRootProvider.IsProgramDirectory(fullPath);
+    }
+
+    /// <summary>Whether a drag over the window carries something that can be opened: exactly one folder.</summary>
+    public static bool CanOpenDroppedPaths(IReadOnlyList<string>? paths)
+    {
+        return paths is [var path] && !string.IsNullOrWhiteSpace(path) && Directory.Exists(path);
+    }
+
+    /// <summary>Opens a folder dropped onto the window as the scan root.</summary>
+    public void OpenDroppedPaths(IReadOnlyList<string>? paths)
+    {
+        if (!CanOpenDroppedPaths(paths))
+        {
+            _session.StatusText = "Drop one folder onto the window to collect it.";
+            return;
+        }
+
+        OpenRoot(paths![0]);
+    }
+
     [RelayCommand]
     private void RequestRootChange()
     {
-        var folder = _ui.FilePicker.PickFolder("Select the scan root.", ScanRoot);
+        var folder = _ui.FilePicker.PickFolder("Select the scan root.", _session.HasScanRoot ? ScanRoot : _scanRootProvider.GetHomeDirectory());
         if (!string.IsNullOrWhiteSpace(folder))
         {
-            SetRoot(folder);
+            OpenRoot(folder);
         }
     }
 
-    /// <summary>
-    /// F5 / "Refresh tree": reads the tree again. The inventory is not walked again: the
-    /// watcher keeps it up to date, and "Refresh inventory" walks the disk on request.
-    /// </summary>
-    [RelayCommand]
-    private void Reload()
+    /// <summary>Opens <see cref="SuggestedRoot"/>.</summary>
+    [RelayCommand(CanExecute = nameof(HasSuggestedRoot))]
+    private void OpenSuggestedRoot()
     {
-        if (_session.HasScanRoot)
+        if (SuggestedRoot is { } folder)
         {
-            SetRoot(ScanRoot);
+            OpenRoot(folder);
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanRefreshInventory), IncludeCancelCommand = true)]
-    private Task RefreshInventory(CancellationToken cancellationToken)
+    private string? FindSuggestedRoot()
     {
-        return _inventory.RefreshAsync(cancellationToken);
+        try
+        {
+            var parent = Directory.GetParent(_appPaths.ApplicationDirectory)?.FullName;
+            return parent is not null && Directory.Exists(parent) && !_scanRootProvider.IsProgramDirectory(parent) && _scanRootProvider.GetWarning(parent) is null
+                ? parent
+                : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
     }
 
-    private bool CanRefreshInventory()
+    /// <summary>Opens a folder of <see cref="RecentRoots"/>; a folder that no longer exists leaves the list.</summary>
+    [RelayCommand]
+    private void OpenRecentRoot(string? folder)
     {
-        return _inventory.CanRefresh;
+        if (!string.IsNullOrWhiteSpace(folder))
+        {
+            OpenRoot(folder);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(HasRecentRoots))]
+    private void ClearRecentRoots()
+    {
+        RecentRoots.Clear();
+        _appSessionStore.SetRecentRoots([]);
+    }
+
+    private void RememberRecentRoot(string rootPath)
+    {
+        var existing = RecentRoots.FirstOrDefault(path => string.Equals(path, rootPath, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null && RecentRoots.IndexOf(existing) == 0 && string.Equals(existing, rootPath, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (existing is not null)
+        {
+            RecentRoots.Remove(existing);
+        }
+
+        RecentRoots.Insert(0, rootPath);
+        while (RecentRoots.Count > IAppSessionStore.MaxRecentRoots)
+        {
+            RecentRoots.RemoveAt(RecentRoots.Count - 1);
+        }
+
+        _appSessionStore.SetRecentRoots([.. RecentRoots]);
+    }
+
+    private void ForgetRecentRoot(string rootPath)
+    {
+        var existing = RecentRoots.FirstOrDefault(path => string.Equals(Path.TrimEndingDirectorySeparator(path), Path.TrimEndingDirectorySeparator(rootPath), StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            RecentRoots.Remove(existing);
+            _appSessionStore.SetRecentRoots([.. RecentRoots]);
+        }
+    }
+
+    /// <summary>"Exclude" next to a file of the heaviest files: a file rule, undone with Ctrl+Z.</summary>
+    private void OnHeavyFileExclusionRequested(string relativePath)
+    {
+        if (Tree.ApplyMode([new RuleTarget(relativePath, IsDirectory: false)], CollectionMode.Excluded) > 0)
+        {
+            _session.StatusText = $"Excluded: {relativePath} (Ctrl+Z undoes)";
+        }
+    }
+
+    /// <summary>The user left files out of an export because they may hold secrets: they get an "Excluded" rule, so the next export leaves them out too.</summary>
+    private void OnSecretFilesExcluded(IReadOnlyList<string> relativePaths)
+    {
+        var count = Tree.ApplyMode([.. relativePaths.Select(path => new RuleTarget(path, IsDirectory: false))], CollectionMode.Excluded);
+        _session.StatusText = $"{count} file(s) that may hold secrets were excluded (rule \"Excluded\"; use Reset local rule to include them again).";
     }
 
     /// <summary>
-    /// The scan root stays: the tree is read again and the plan is recalculated, but the disk
-    /// is walked only when the inventory needs it.
+    /// F5 / "Refresh", the one refresh of the window: the .gitignore files and the history are
+    /// read again, the tree is brought in line at once (expanded folders and the selection
+    /// stay), and the disk is walked again in the background — for changes the watcher could
+    /// not see (a network drive, a folder changed while the program was closed). The tree and
+    /// the plan follow the new inventory when it is in.
+    /// </summary>
+    /// <remarks>
+    /// F5 during a walk reads the tree, the .gitignore files and the history again but does
+    /// not start another walk.
+    /// </remarks>
+    [RelayCommand(CanExecute = nameof(CanRefresh), AllowConcurrentExecutions = true)]
+    private async Task Refresh(CancellationToken cancellationToken)
+    {
+        if (!CanRefresh())
+        {
+            return;
+        }
+
+        var rootPath = ScanRoot;
+        SetRoot(rootPath);
+        History.Load();
+        if (!_inventory.CanRefresh)
+        {
+            return;
+        }
+
+        _session.StatusText = $"Refreshing: {rootPath}";
+        await _inventory.RefreshAsync(cancellationToken);
+        if (_session.IsCurrentRoot(rootPath) && !_inventory.IsRefreshing)
+        {
+            _session.StatusText = $"Refreshed: {rootPath}";
+        }
+    }
+
+    /// <summary>Whether there is a folder to refresh (the folders of the program are never walked).</summary>
+    private bool CanRefresh()
+    {
+        return _session.HasScanRoot &&
+            Directory.Exists(_session.ScanRoot) &&
+            !_scanRootProvider.IsProgramDirectory(_session.ScanRoot);
+    }
+
+    /// <summary>
+    /// The scan root stays: the tree is updated in place (it does not collapse) and the plan is
+    /// recalculated, but the disk is walked only when the inventory needs it.
     /// </summary>
     private void ReloadCurrentRoot()
     {
@@ -318,7 +545,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         else
         {
-            Tree.Rebuild();
+            Tree.Synchronize();
         }
 
         _plan.Invalidate();
@@ -335,7 +562,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Runs while a preset is activated: the tabs show its settings, and the tree and the
-    /// plan follow its rules. Other .gitignore rules rebuild the tree
+    /// plan follow its rules. Other .gitignore rules update the tree
     /// (<see cref="GitIgnoreService.FilterChanged"/>). The plan is always recalculated: the
     /// new preset (created, discarded, imported, the default one after a delete) may collect
     /// other files than the previous one.
@@ -358,19 +585,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             case nameof(SessionState.ScanRoot):
                 OnPropertyChanged(nameof(ScanRoot));
-                RefreshInventoryCommand.NotifyCanExecuteChanged();
+                OnPropertyChanged(nameof(HasScanRoot));
+                OnPropertyChanged(nameof(IsFirstRunPanelVisible));
+                RefreshCommand.NotifyCanExecuteChanged();
                 break;
             case nameof(SessionState.StatusText):
                 OnPropertyChanged(nameof(StatusText));
                 break;
-        }
-    }
-
-    private void OnInventoryPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(InventoryService.IsRefreshing))
-        {
-            RefreshInventoryCommand.NotifyCanExecuteChanged();
         }
     }
 

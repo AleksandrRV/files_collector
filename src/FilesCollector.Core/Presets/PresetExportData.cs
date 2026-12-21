@@ -50,6 +50,12 @@ public sealed class PresetExportData
     /// <summary>Collection mode applied to every item without an explicit rule.</summary>
     public CollectionMode DefaultMode { get; set; } = CollectionMode.Full;
 
+    /// <summary>
+    /// Whether the preset remembers its scan root; the folder itself is never exported, the
+    /// importing computer's open folder is used. Missing (older files): on.
+    /// </summary>
+    public bool RememberScanRoot { get; set; } = true;
+
     public ScanSection Scan { get; set; } = new();
 
     public List<ExtensionEntry> Extensions { get; set; } = [];
@@ -65,6 +71,7 @@ public sealed class PresetExportData
         {
             Name = preset.Name.Trim(),
             DefaultMode = preset.GlobalMode,
+            RememberScanRoot = preset.RememberScanRoot,
             Scan = new ScanSection
             {
                 IncludeAllExtensions = scanOptions.IncludeAllExtensions,
@@ -135,7 +142,8 @@ public sealed class PresetExportData
                 GitIgnorePath = ResolveGitIgnoreMode(scan) == GitIgnoreMode.Custom ? scan.GitIgnorePath!.Trim() : string.Empty,
                 LegacyTextCodePage = LegacyTextEncodings.IsSupported(scan.LegacyTextCodePage) ? scan.LegacyTextCodePage : LegacyTextEncodings.SystemDefault
             },
-            ScanRootPath = scanRootPath,
+            ScanRootPath = RememberScanRoot ? scanRootPath : string.Empty,
+            RememberScanRoot = RememberScanRoot,
             PrefixPresetId = null
         };
     }

@@ -154,7 +154,7 @@ public sealed class GitIgnoreAutomationTests : IDisposable
         loader.HoldNestedSearch();
         // A new nested file: its rules are known only when the search ends.
         File.WriteAllText(Path.Combine(host.ProjectRoot, "src", "sub", ".gitignore"), "*.txt\n");
-        host.ViewModel.ReloadCommand.Execute(null);
+        host.ViewModel.RefreshCommand.Execute(null);
 
         export.GenerateReportCommand.Execute(null);
         host.RunPostedCallbacksFor(TimeSpan.FromMilliseconds(300));

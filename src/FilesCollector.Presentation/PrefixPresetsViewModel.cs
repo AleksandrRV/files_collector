@@ -73,16 +73,9 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
             return;
         }
 
-        var name = RequestName("New prefix preset", "Prefix preset name:", string.Empty);
+        var name = RequestName("New prefix preset", "Prefix preset name:", string.Empty, currentId: null);
         if (name is null)
         {
-            return;
-        }
-
-        var validationError = PrefixPresetNameValidator.Validate(name, Items);
-        if (validationError is not null)
-        {
-            ReportError(validationError);
             return;
         }
 
@@ -90,7 +83,7 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
         var preset = new PrefixPreset
         {
             Id = Guid.NewGuid(),
-            Name = name.Trim(),
+            Name = name,
             Content = string.Empty,
             CreatedAt = now,
             UpdatedAt = now
@@ -112,16 +105,9 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
     [RelayCommand]
     private void SaveAs()
     {
-        var name = RequestName("Save prefix preset as", "New prefix preset name:", SelectedName);
+        var name = RequestName("Save prefix preset as", "New prefix preset name:", SelectedName, currentId: null);
         if (name is null)
         {
-            return;
-        }
-
-        var validationError = PrefixPresetNameValidator.Validate(name, Items);
-        if (validationError is not null)
-        {
-            ReportError(validationError);
             return;
         }
 
@@ -129,7 +115,7 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
         var preset = new PrefixPreset
         {
             Id = Guid.NewGuid(),
-            Name = name.Trim(),
+            Name = name,
             Content = Content,
             CreatedAt = now,
             UpdatedAt = now
@@ -151,20 +137,13 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
             return;
         }
 
-        var name = RequestName("Rename prefix preset", "Prefix preset name:", _activePreset.Name);
+        var name = RequestName("Rename prefix preset", "Prefix preset name:", _activePreset.Name, _activePreset.Id);
         if (name is null)
         {
             return;
         }
 
-        var validationError = PrefixPresetNameValidator.Validate(name, Items, _activePreset.Id);
-        if (validationError is not null)
-        {
-            ReportError(validationError);
-            return;
-        }
-
-        RenameCurrent(name.Trim());
+        RenameCurrent(name);
     }
 
     [RelayCommand(CanExecute = nameof(CanModifySelected))]
@@ -237,7 +216,7 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
             return true;
         }
 
-        switch (_dialogs.AskToSaveChanges("Unsaved changes", $"Save changes to preset '{SelectedName}'?"))
+        switch (_dialogs.AskToSaveChanges("Unsaved prefix changes", $"Save changes to prefix preset '{SelectedName}'?"))
         {
             case UnsavedChangesDecision.Save:
                 return SaveCurrent();
@@ -357,9 +336,27 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private string? RequestName(string title, string prompt, string initialName)
+    /// <summary>
+    /// Asks for a name; the dialog shows why a name cannot be used as it is typed. Returns the
+    /// name trimmed, or <see langword="null"/> when cancelled (or, with a dialog that does not
+    /// check, invalid: the reason is shown).
+    /// </summary>
+    private string? RequestName(string title, string prompt, string initialName, Guid? currentId)
     {
-        return _dialogs.PromptForText(title, prompt, initialName);
+        var name = _dialogs.PromptForText(title, prompt, initialName, text => PrefixPresetNameValidator.Validate(text, Items, currentId));
+        if (name is null)
+        {
+            return null;
+        }
+
+        var validationError = PrefixPresetNameValidator.Validate(name, Items, currentId);
+        if (validationError is not null)
+        {
+            ReportError(validationError);
+            return null;
+        }
+
+        return name.Trim();
     }
 
     private void RestoreSelection()

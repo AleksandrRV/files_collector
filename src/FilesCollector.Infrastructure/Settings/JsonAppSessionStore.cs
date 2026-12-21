@@ -7,8 +7,8 @@ using FilesCollector.Core.Settings;
 namespace FilesCollector.Infrastructure.Settings;
 
 /// <summary>
-/// <c>settings.json</c> in the local data folder: the session (the last preset), the
-/// application-wide settings and the quick report.
+/// <c>settings.json</c> in the local data folder: the session (the last preset, the recent
+/// scan roots), the application-wide settings and the quick report.
 /// </summary>
 /// <remarks>
 /// Each change reads the file, changes its own values and writes everything back, so the
@@ -19,6 +19,8 @@ namespace FilesCollector.Infrastructure.Settings;
 public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore, IQuickReportStore
 {
     private const string LastPresetIdKey = "LastPresetId";
+    private const string RecentRootsKey = "RecentRoots";
+    private const string CheckSecretsBeforeExportKey = "CheckSecretsBeforeExport";
     private const string CreateManifestKey = "CreateManifest";
     private const string SaveFileWhenCopyingKey = "SaveFileWhenCopying";
     private const string IncludeReportInArchiveKey = "IncludeReportInArchive";
@@ -70,6 +72,45 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore, I
         }
     }
 
+    public IReadOnlyList<string> GetRecentRoots()
+    {
+        lock (_syncRoot)
+        {
+            if (Read()?[RecentRootsKey] is not JsonArray array)
+            {
+                return [];
+            }
+
+            // Only full paths, each once, at most the limit: the file may have been edited by hand.
+            return array
+                .Select(node => node is JsonValue value && value.TryGetValue<string>(out var path) ? path : null)
+                .Where(path => !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path))
+                .Select(path => path!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Take(IAppSessionStore.MaxRecentRoots)
+                .ToList();
+        }
+    }
+
+    public void SetRecentRoots(IReadOnlyList<string> roots)
+    {
+        ArgumentNullException.ThrowIfNull(roots);
+        lock (_syncRoot)
+        {
+            try
+            {
+                Update(root => root[RecentRootsKey] = new JsonArray([.. roots.Take(IAppSessionStore.MaxRecentRoots).Select(path => (JsonNode?)JsonValue.Create(path))]));
+            }
+            catch (IOException)
+            {
+                // The list is a convenience; failing to remember it is not an error.
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
     public AppSettings LoadSettings()
     {
         lock (_syncRoot)
@@ -87,7 +128,9 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore, I
                 PdfAllowColumns = root?[PdfAllowColumnsKey] is not JsonValue columns || !columns.TryGetValue<bool>(out var allowColumns) || allowColumns,
                 SearchMatchCase = ReadFlag(root, SearchMatchCaseKey),
                 SearchIncludeFolders = ReadFlag(root, SearchIncludeFoldersKey),
-                SearchShowAbsolutePaths = ReadFlag(root, SearchShowAbsolutePathsKey)
+                SearchShowAbsolutePaths = ReadFlag(root, SearchShowAbsolutePathsKey),
+                // On unless stored as false.
+                CheckSecretsBeforeExport = root?[CheckSecretsBeforeExportKey] is not JsonValue check || !check.TryGetValue<bool>(out var checkSecrets) || checkSecrets
             };
         }
     }
@@ -107,6 +150,7 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore, I
                 root[SearchMatchCaseKey] = settings.SearchMatchCase;
                 root[SearchIncludeFoldersKey] = settings.SearchIncludeFolders;
                 root[SearchShowAbsolutePathsKey] = settings.SearchShowAbsolutePaths;
+                root[CheckSecretsBeforeExportKey] = settings.CheckSecretsBeforeExport;
             });
         }
     }

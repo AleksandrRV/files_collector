@@ -16,6 +16,9 @@ rem                              presentation-tests.html / presentation-tests.tr
 rem                              view models (FilesCollector.Presentation)
 rem Attach the .html report of a failed project when asking for help.
 rem
+rem A test that runs longer than 5 minutes is stopped and named in the output
+rem ("blame hang"), so a stuck test cannot keep the window waiting for ever.
+rem
 rem Set FC_NO_PAUSE=1 to skip the final "Press any key" prompt.
 rem ---------------------------------------------------------------------------
 
@@ -76,7 +79,7 @@ rem ---------------------------------------------------------------------------
 :run_project
 echo.
 echo --- %~2: %~3 ---
-dotnet test "%~1" --configuration Debug --no-build --nologo --results-directory "%FC_RESULTS%" --logger "trx;LogFileName=%~2.trx" --logger "html;LogFileName=%~2.html" %FC_TEST_ARGS%
+dotnet test "%~1" --configuration Debug --no-build --nologo --results-directory "%FC_RESULTS%" --logger "trx;LogFileName=%~2.trx" --logger "html;LogFileName=%~2.html" --blame-hang-timeout 5m --blame-hang-dump-type none %FC_TEST_ARGS%
 if errorlevel 1 set "FC_FAILED_PROJECTS=%FC_FAILED_PROJECTS% %~2"
 exit /b 0
 

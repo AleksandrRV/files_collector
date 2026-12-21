@@ -123,7 +123,10 @@ public sealed class UiConsistencyTests : IDisposable
 
         prefixes.NewCommand.Execute(null);
 
-        host.PrefixDialogs.Messages.Should().ContainSingle().Which.Message.Should().Contain("already exists");
+        // The dialog shows the reason under the name and cannot be confirmed with it.
+        host.PrefixDialogs.PromptErrors.Should().ContainSingle().Which.Should().Contain("already exists");
+        host.PrefixDialogs.Messages.Should().BeEmpty();
+        prefixes.Items.Should().ContainSingle(item => item.Name == "Review");
     }
 
     [Fact]

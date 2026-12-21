@@ -191,7 +191,7 @@ public sealed class ClipboardExportTests : IDisposable
         Directory.CreateDirectory(host.AppPaths.OutputsDirectory);
         var notes = Path.Combine(host.AppPaths.OutputsDirectory, "notes.md");
         File.WriteAllText(notes, "# My notes\n\nSomething to paste.\n");
-        host.ViewModel.History.RefreshCommand.Execute(null);
+        host.ViewModel.History.Load();
 
         CopyContent(host, host.ViewModel.History.Items.Single());
 

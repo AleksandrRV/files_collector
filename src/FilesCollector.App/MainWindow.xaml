@@ -4,6 +4,7 @@
         xmlns:app="clr-namespace:FilesCollector.App"
         xmlns:presentation="clr-namespace:FilesCollector.Presentation;assembly=FilesCollector.Presentation"
         xmlns:rules="clr-namespace:FilesCollector.Core.Rules;assembly=FilesCollector.Core"
+        xmlns:core="clr-namespace:FilesCollector.Core;assembly=FilesCollector.Core"
         Title="Files Collector"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
@@ -12,6 +13,9 @@
         Height="700"
         MinWidth="820"
         MinHeight="540"
+        AllowDrop="True"
+        PreviewDragOver="OnWindowPreviewDragOver"
+        PreviewDrop="OnWindowPreviewDrop"
         WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
@@ -59,11 +63,25 @@
           <TextBlock x:Name="SourceText" Width="72" Text="{Binding SourceDisplayText}" />
           <TextBlock x:Name="ModeText" Width="92" TextTrimming="CharacterEllipsis" Text="{Binding EffectiveModeText}" />
         </StackPanel>
-        <TextBlock Margin="4,0,0,0" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="IconText"
+                   DockPanel.Dock="Left"
+                   Width="16"
+                   Margin="0,0,4,0"
+                   VerticalAlignment="Center"
+                   FontFamily="Segoe MDL2 Assets"
+                   FontSize="13"
+                   Foreground="{DynamicResource TextSecondaryBrush}"
+                   Text="{Binding IconGlyph}" />
+        <TextBlock x:Name="NameText" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
       </DockPanel>
       <HierarchicalDataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsDirectory}" Value="True">
+          <Setter TargetName="IconText" Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </DataTrigger>
+        <!-- Excluded, inaccessible and link rows: the secondary text color, not transparency
+             (a transparent row fell below the 4.5:1 contrast). -->
         <DataTrigger Binding="{Binding IsDimmed}" Value="True">
-          <Setter TargetName="NodeRow" Property="Opacity" Value="0.55" />
+          <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
         </DataTrigger>
         <!-- Collection mode badges -->
         <DataTrigger Binding="{Binding EffectiveMode}" Value="Full">
@@ -110,10 +128,14 @@
     <CommandBinding Command="ApplicationCommands.Find" Executed="OnFindExecuted" />
   </Window.CommandBindings>
 
+  <!-- Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z (rule undo and redo) are handled in OnWindowKeyDown, so
+       that a text box keeps its own undo. Keys 1–4, 0 and Del act on the tree and the search
+       list (OnTreeViewPreviewKeyDown, OnSearchResultsPreviewKeyDown). -->
   <Window.InputBindings>
     <KeyBinding Key="S" Modifiers="Control" Command="{Binding Presets.SaveCommand}" />
     <KeyBinding Key="S" Modifiers="Control+Shift" Command="{Binding Presets.SaveAsCommand}" />
-    <KeyBinding Key="F5" Command="{Binding ReloadCommand}" />
+    <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+    <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding Export.GenerateReportCommand}" />
     <KeyBinding Key="C" Modifiers="Control+Shift" Command="{Binding Export.CopyReportToClipboardCommand}" />
     <KeyBinding Key="E" Modifiers="Control" Command="{Binding Export.ExportArchiveCommand}" />
     <KeyBinding Key="P" Modifiers="Control+Shift" Command="{Binding Export.ExportPdfCommand}" />
@@ -123,7 +145,9 @@
   <Grid>
     <DockPanel LastChildFill="True" Margin="16">
     <StatusBar DockPanel.Dock="Bottom" Margin="0,16,0,0">
-      <TextBlock Text="{Binding StatusText}" />
+      <!-- Read out by screen readers when it changes (OnLiveTextChanged). -->
+      <TextBlock x:Name="StatusTextBlock" Text="{Binding StatusText, NotifyOnTargetUpdated=True}"
+                 AutomationProperties.LiveSetting="Polite" TargetUpdated="OnLiveTextChanged" />
     </StatusBar>
 
     <Grid>
@@ -151,7 +175,7 @@
         <StackPanel Grid.Column="1" Margin="16,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
           <ComboBox Width="240"
                     ItemTemplate="{StaticResource PresetNameItemTemplate}"
-                    ItemsSource="{Binding Presets.Items}"
+                    AutomationProperties.Name="Active preset" ItemsSource="{Binding Presets.Items}"
                     SelectedValue="{Binding Presets.SelectedId}"
                     SelectedValuePath="Id"
                     ToolTip="Active preset" />
@@ -177,8 +201,9 @@
                 Grid.Column="2"
                 Margin="0,0,8,0"
                 Style="{StaticResource IconButtonStyle}"
-                Click="OnToggleThemeClick"
-                ToolTip="Toggle light/dark theme">
+                Click="OnThemeButtonClick"
+                AutomationProperties.Name="Theme"
+                ToolTip="Theme: follow Windows, light or dark">
           <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
         </Button>
         <Button Grid.Column="3" Margin="0,0,8,0" MinWidth="80" Command="{Binding ShowAboutCommand}" Content="About" />
@@ -209,7 +234,8 @@
                 Command="{Binding Export.ExportPdfCommand}"
                 Content="PDF"
                 ToolTip="Save the full text of the report as one PDF in the outputs folder; the font is made smaller until it fits into the page limit from Settings. The text stays text: it can be selected and copied (Ctrl+Shift+P)." />
-        <Button Grid.Column="8" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report" />
+        <Button Grid.Column="8" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report"
+                ToolTip="Create the report (Ctrl+Enter)" />
       </Grid>
 
       <Border Grid.Row="1" Margin="0,14,0,12" Padding="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="8">
@@ -220,14 +246,27 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Scan root:" />
-          <TextBox Grid.Column="1" Margin="12,0" IsReadOnly="True" Text="{Binding ScanRoot, Mode=OneWay}" />
+          <TextBox Grid.Column="1" Margin="12,0" IsReadOnly="True" AutomationProperties.Name="Scan root" Text="{Binding ScanRoot, Mode=OneWay}"
+                   ToolTip="The folder whose files are collected. Change it with Change..., Recent or by dropping a folder onto the window." />
           <Button Grid.Column="2" Margin="0,0,8,0" Padding="12,5" Command="{Binding RequestRootChangeCommand}" Content="Change..." />
-          <Button Grid.Column="3" Margin="0,0,8,0" Padding="12,5" Command="{Binding ReloadCommand}" Content="Refresh tree"
-                  ToolTip="Reads the folder tree again (F5). File changes are picked up by the inventory automatically." />
-          <Button Grid.Column="4" Padding="12,5" Command="{Binding RefreshInventoryCommand}" Content="Refresh inventory"
-                  ToolTip="Walks the whole scan root again now." />
+          <Button Grid.Column="3" Margin="0,0,8,0" Padding="10,5" Click="OnRecentRootsClick" ToolTip="The folders opened recently"
+                  AutomationProperties.Name="Recent folders">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Recent" />
+              <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="9" Text="&#xE70D;" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="4" Padding="12,5" Command="{Binding RefreshCommand}"
+                  ToolTip="Reads the folder again (F5): the .gitignore files, the tree, the plan and the history at once, and the disk in the background. File changes are normally picked up automatically."
+                  AutomationProperties.Name="Refresh">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock VerticalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE72C;" />
+              <TextBlock Margin="6,0,0,0" Text="Refresh" />
+            </StackPanel>
+          </Button>
         </Grid>
       </Border>
 
@@ -238,6 +277,9 @@
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <GridSplitter Grid.Column="1"
+                      AutomationProperties.Name="Resize the panels"
+                      FocusVisualStyle="{StaticResource FocusVisualInsetStyle}"
+                      ToolTip="Drag, or press the arrow keys, to resize the panels"
                       Width="6"
                       HorizontalAlignment="Stretch"
                       VerticalAlignment="Stretch"
@@ -257,10 +299,14 @@
           <TabItem Header="Preset">
             <StackPanel Margin="10">
               <ComboBox ItemTemplate="{StaticResource PresetNameItemTemplate}"
-                        ItemsSource="{Binding Presets.Items}"
+                        AutomationProperties.Name="Preset" ItemsSource="{Binding Presets.Items}"
                         SelectedValue="{Binding Presets.SelectedId}"
                         SelectedValuePath="Id" />
               <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Text="Unsaved changes" Visibility="{Binding Presets.IsDirty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+              <CheckBox Margin="0,10,0,0" IsChecked="{Binding Presets.RememberScanRoot}" Foreground="{DynamicResource TextPrimaryBrush}"
+                        ToolTip="On: selecting this preset opens the folder it was saved with. Off: the preset works on whatever folder is open and stores none.">
+                <TextBlock Text="Remember scan root in preset" TextWrapping="Wrap" />
+              </CheckBox>
               <WrapPanel Margin="0,10,0,0">
                 <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.NewCommand}" Content="New" />
                 <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.SaveCommand}" Content="Save" />
@@ -277,7 +323,7 @@
             <DockPanel Margin="8">
               <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                 <TextBlock DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center" Text="Default mode:" />
-                <ComboBox ItemsSource="{Binding CollectionModes}"
+                <ComboBox AutomationProperties.Name="Default mode" ItemsSource="{Binding CollectionModes}"
                           SelectedItem="{Binding Formats.DefaultMode}"
                           ToolTip="Mode of files without a file, folder or extension rule." />
               </DockPanel>
@@ -286,7 +332,7 @@
                         CanUserAddRows="False"
                         CanUserDeleteRows="False"
                         ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
-                        ItemsSource="{Binding Formats.Items}">
+                        AutomationProperties.Name="Extensions" ItemsSource="{Binding Formats.Items}">
                 <DataGrid.Columns>
                   <!-- A check box in the cell template toggles with one click (a check box column needs
                        one click to select the cell and another to edit it). -->
@@ -302,7 +348,7 @@
                   <DataGridTemplateColumn Header="Mode">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
-                        <ComboBox ItemsSource="{Binding DataContext.CollectionModes, RelativeSource={RelativeSource AncestorType=DataGrid}}" SelectedItem="{Binding Mode, Mode=TwoWay}" />
+                        <ComboBox AutomationProperties.Name="{Binding Extension, StringFormat='Mode for {0}'}" ItemsSource="{Binding DataContext.CollectionModes, RelativeSource={RelativeSource AncestorType=DataGrid}}" SelectedItem="{Binding Mode, Mode=TwoWay}" />
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
@@ -344,32 +390,50 @@
                 <TextBox x:Name="InventoryRefreshMinutesBox"
                          Style="{StaticResource NumericTextBoxStyle}"
                          app:InputBehaviors.CommitOnEnter="True"
-                         Text="{Binding Filters.InventoryRefreshMinutes, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
+                         AutomationProperties.Name="Periodic inventory refresh, minutes" Text="{Binding Filters.InventoryRefreshMinutes, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
                 <TextBlock Style="{StaticResource FieldErrorTextStyle}"
                            DataContext="{Binding ElementName=InventoryRefreshMinutesBox}"
                            Text="{Binding (Validation.Errors)/ErrorContent}"
                            Visibility="{Binding (Validation.HasError), Converter={StaticResource BooleanToVisibilityConverter}}" />
-                <TextBlock Margin="0,4,0,2" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Inventory.Status}" TextWrapping="Wrap" />
-                <Button Margin="0,4,0,0" Command="{Binding RefreshInventoryCommand}" Content="Refresh inventory now" />
+                <TextBlock Margin="0,4,0,2" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Inventory.Status}" TextWrapping="Wrap"
+                           ToolTip="Refresh (F5) walks the folder again now." />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Maximum file size, KiB:" />
                 <TextBox x:Name="MaxFileSizeBox"
                          Style="{StaticResource NumericTextBoxStyle}"
                          app:InputBehaviors.CommitOnEnter="True"
-                         Text="{Binding Filters.MaxFileSizeKiB, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
+                         AutomationProperties.Name="Maximum file size, KiB" Text="{Binding Filters.MaxFileSizeKiB, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
                 <TextBlock Style="{StaticResource FieldErrorTextStyle}"
                            DataContext="{Binding ElementName=MaxFileSizeBox}"
                            Text="{Binding (Validation.Errors)/ErrorContent}"
                            Visibility="{Binding (Validation.HasError), Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Binary file mode:" />
-                <ComboBox ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding Filters.BinaryFileMode}" />
+                <ComboBox AutomationProperties.Name="Binary file mode" ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding Filters.BinaryFileMode}" />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Encoding of non-UTF-8 text:" />
-                <ComboBox ItemsSource="{Binding Filters.LegacyTextEncodingOptions}" DisplayMemberPath="DisplayName" SelectedValuePath="CodePage" SelectedValue="{Binding Filters.LegacyTextCodePage}"
+                <ComboBox AutomationProperties.Name="Encoding of non-UTF-8 text" ItemsSource="{Binding Filters.LegacyTextEncodingOptions}" DisplayMemberPath="DisplayName" SelectedValuePath="CodePage" SelectedValue="{Binding Filters.LegacyTextCodePage}"
                           ToolTip="Used for text files that are neither UTF-8 nor UTF-16, such as files saved by older Windows programs. UTF-8 is always tried first." />
                 <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Include patterns, one per line:" />
-                <TextBox AcceptsReturn="True" Height="80" Text="{Binding Filters.IncludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                <TextBox AcceptsReturn="True" Height="80" AutomationProperties.Name="Include patterns" Text="{Binding Filters.IncludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto">
+                  <TextBox.InputBindings>
+                    <!-- The box takes Enter for a new line; Ctrl+Enter still creates the report. -->
+                    <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding Export.GenerateReportCommand}" />
+                  </TextBox.InputBindings>
+                </TextBox>
                 <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Plan.NotIncludedByPatternsText}" />
-                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Exclude patterns, one per line:" />
-                <TextBox AcceptsReturn="True" Height="80" Text="{Binding Filters.ExcludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                <DockPanel Margin="0,12,0,2" LastChildFill="True">
+                  <Button DockPanel.Dock="Right"
+                          Padding="8,2"
+                          Command="{Binding Filters.ResetExcludePatternsToRecommendedCommand}"
+                          Content="Reset to recommended"
+                          ToolTip="Puts back the recommended exclusions: node_modules, bin, obj, dist, build, .venv, __pycache__, .idea, .vs, coverage, .env*, *.pem, *.key, *.pfx, id_rsa*, secrets.json. Patterns of your own are named before they are removed." />
+                  <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Text="Exclude patterns, one per line:" />
+                </DockPanel>
+                <TextBox AcceptsReturn="True" Height="120" AutomationProperties.Name="Exclude patterns" Text="{Binding Filters.ExcludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto">
+                  <TextBox.InputBindings>
+                    <!-- The box takes Enter for a new line; Ctrl+Enter still creates the report. -->
+                    <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding Export.GenerateReportCommand}" />
+                  </TextBox.InputBindings>
+                </TextBox>
+                <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Filters.ExcludePatternsState}" TextWrapping="Wrap" />
                 <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Plan.ExcludedByPatternsText}" />
               </StackPanel>
             </ScrollViewer>
@@ -377,11 +441,16 @@
           <TabItem Header="Prefix">
             <StackPanel Margin="10">
               <ComboBox ItemTemplate="{StaticResource PresetNameItemTemplate}"
-                        ItemsSource="{Binding PrefixPresets.Items}"
+                        AutomationProperties.Name="Prefix preset" ItemsSource="{Binding PrefixPresets.Items}"
                         SelectedValue="{Binding PrefixPresets.SelectedId}"
                         SelectedValuePath="Id" />
               <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Text="Unsaved changes" Visibility="{Binding PrefixPresets.IsDirty, Converter={StaticResource BooleanToVisibilityConverter}}" />
-              <TextBox Margin="0,8,0,0" AcceptsReturn="True" Height="160" IsEnabled="{Binding PrefixPresets.HasSelection}" Text="{Binding PrefixPresets.Content, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+              <TextBox Margin="0,8,0,0" AcceptsReturn="True" Height="160" IsEnabled="{Binding PrefixPresets.HasSelection}" AutomationProperties.Name="Prefix text" Text="{Binding PrefixPresets.Content, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto">
+                <TextBox.InputBindings>
+                  <!-- The box takes Enter for a new line; Ctrl+Enter still creates the report. -->
+                  <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding Export.GenerateReportCommand}" />
+                </TextBox.InputBindings>
+              </TextBox>
               <WrapPanel Margin="0,10,0,0">
                 <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.ClearSelectionCommand}" Content="No prefix" />
                 <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.NewCommand}" Content="New" />
@@ -397,7 +466,18 @@
 
         <TabControl Grid.Column="2">
           <TabItem x:Name="FileTreeTab" Header="File tree">
+            <Grid>
+            <!-- Hidden under the first-run panel, so that Tab does not reach the controls behind it. -->
             <DockPanel>
+              <DockPanel.Style>
+                <Style TargetType="DockPanel">
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsFirstRunPanelVisible}" Value="True">
+                      <Setter Property="Visibility" Value="Hidden" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </DockPanel.Style>
             <Border DockPanel.Dock="Top"
                     Margin="8"
                     Padding="10,8"
@@ -449,24 +529,39 @@
               </StackPanel>
             </Border>
             <Grid>
-            <TreeView Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+            <!-- Virtualized: only the visible rows exist, so a folder of 10 000 files opens at
+                 once. Expanded and selected states live in the nodes (the containers are
+                 recycled), so they also survive every update of the tree. -->
+            <TreeView
+                      AutomationProperties.Name="File tree"
+                      Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
                       ItemsSource="{Binding Tree.RootNodes}"
+                      VirtualizingPanel.IsVirtualizing="True"
+                      VirtualizingPanel.VirtualizationMode="Recycling"
+                      VirtualizingPanel.ScrollUnit="Pixel"
+                      ScrollViewer.CanContentScroll="True"
                       SelectedItemChanged="OnSelectedItemChanged"
-                      TreeViewItem.Expanded="OnTreeViewItemExpanded"
-                      PreviewMouseRightButtonDown="OnTreeViewPreviewMouseRightButtonDown">
+                      PreviewKeyDown="OnTreeViewPreviewKeyDown"
+                      PreviewMouseRightButtonDown="OnTreeViewPreviewMouseRightButtonDown"
+                      ContextMenuOpening="OnTreeViewContextMenuOpening">
               <TreeView.ContextMenu>
                 <ContextMenu>
-                  <MenuItem Header="Full" Tag="Full" Click="OnApplyModeMenuItemClick" />
-                  <MenuItem Header="Signatures" Tag="Signatures" Click="OnApplyModeMenuItemClick" />
-                  <MenuItem Header="Listed" Tag="Listed" Click="OnApplyModeMenuItemClick" />
-                  <MenuItem Header="Excluded" Tag="Excluded" Click="OnApplyModeMenuItemClick" />
+                  <MenuItem Header="Full" InputGestureText="1" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" />
+                  <MenuItem Header="Signatures" InputGestureText="2" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" />
+                  <MenuItem Header="Listed" InputGestureText="3" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" />
+                  <MenuItem Header="Excluded" InputGestureText="4" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" />
                   <Separator />
-                  <MenuItem Header="Reset local rule" Click="OnResetLocalRuleMenuItemClick" />
+                  <MenuItem Header="Reset local rule" InputGestureText="Del" Command="{Binding Tree.ResetContextRuleCommand}" />
+                  <Separator />
+                  <MenuItem Header="Undo rule change" InputGestureText="Ctrl+Z" Command="{Binding Tree.UndoRuleChangeCommand}" />
+                  <MenuItem Header="Redo rule change" InputGestureText="Ctrl+Y" Command="{Binding Tree.RedoRuleChangeCommand}" />
                 </ContextMenu>
               </TreeView.ContextMenu>
               <TreeView.ItemContainerStyle>
-                <Style TargetType="TreeViewItem">
-                  <Setter Property="IsExpanded" Value="False" />
+                <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+                  <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+                  <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                  <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
                   <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding IsVisible}" Value="False">
@@ -501,7 +596,7 @@
                   <Setter Property="ToolTip" Value="{Binding ToolTipText, Mode=OneWay}" />
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding EffectiveMode, Mode=OneWay}" Value="Excluded">
-                      <Setter Property="Opacity" Value="0.6" />
+                      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsDirectory, Mode=OneWay}" Value="True">
                       <Setter Property="FontWeight" Value="SemiBold" />
@@ -583,13 +678,98 @@
                        Visibility="{Binding Search.HasEmptyMessage, Converter={StaticResource BooleanToVisibilityConverter}}" />
             </Grid>
             </DockPanel>
+            <!-- First run (or the folder of the preset is gone): no scan root yet. -->
+            <Border Background="{DynamicResource AppBackgroundBrush}"
+                    Visibility="{Binding IsFirstRunPanelVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+              <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="560" Margin="24" VerticalAlignment="Center">
+                  <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="40" Foreground="{DynamicResource AccentBrush}" Text="&#xE8B7;" />
+                  <TextBlock Margin="0,12,0,8" HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Choose the folder to collect" />
+                  <TextBlock TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
+                             Text="Files Collector reads every file in the folder and puts the ones you choose into one report for an LLM or a colleague." />
+                  <TextBlock Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Text="{x:Static core:ScanRootSafety.Advice}" />
+                  <TextBlock Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
+                             Text="Avoid a whole drive, your user folder and Downloads: reading them takes long, and the report could gather private files such as keys and passwords." />
+                  <Button Margin="0,18,0,0" HorizontalAlignment="Center" Padding="20,8" Style="{StaticResource AccentButtonStyle}"
+                          Command="{Binding RequestRootChangeCommand}" Content="Choose folder..." />
+                  <StackPanel Margin="0,14,0,0" HorizontalAlignment="Center" Visibility="{Binding HasSuggestedRoot, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="or open the folder that contains Files Collector:" />
+                    <Button Margin="0,6,0,0" HorizontalAlignment="Center" Padding="14,6" Command="{Binding OpenSuggestedRootCommand}" ToolTip="{Binding SuggestedRoot, Mode=OneWay}">
+                      <TextBlock Text="{Binding SuggestedRoot, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="480" />
+                    </Button>
+                  </StackPanel>
+                  <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="or drop a folder onto this window" />
+                  <StackPanel Margin="0,18,0,0" Visibility="{Binding HasRecentRoots, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <TextBlock Margin="0,0,0,6" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Recent folders" />
+                    <ItemsControl ItemsSource="{Binding RecentRoots}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Margin="0,2" Padding="10,5" HorizontalContentAlignment="Left"
+                                  Click="OnRecentRootButtonClick" Tag="{Binding}" ToolTip="{Binding}">
+                            <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" />
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </StackPanel>
+              </ScrollViewer>
+            </Border>
+            </Grid>
           </TabItem>
           <TabItem Header="Preview">
             <DockPanel Margin="8">
-              <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,0,0,8" Command="{Binding Plan.RefreshPreviewCommand}" Content="Refresh preview" />
+              <!-- The files that take the most of the report; each can be excluded in one click (Ctrl+Z undoes). -->
+              <Expander DockPanel.Dock="Top" Margin="0,0,0,8" IsExpanded="True"
+                        Visibility="{Binding Plan.HasHeaviestFiles, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Expander.Header>
+                  <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Heaviest files"
+                             ToolTip="The files whose content takes the most of the report, by estimated tokens (about 4 bytes per token)." />
+                </Expander.Header>
+                <ListView MaxHeight="260" Margin="0,6,0,0"
+                          AutomationProperties.Name="Heaviest files"
+                          ItemsSource="{Binding Plan.HeaviestFiles}"
+                          Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                  <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+                      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                      <Setter Property="AutomationProperties.Name" Value="{Binding RelativePath}" />
+                    </Style>
+                  </ListView.ItemContainerStyle>
+                  <ListView.ItemTemplate>
+                    <DataTemplate>
+                      <Grid Margin="0,2">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="110" />
+                          <ColumnDefinition Width="80" />
+                          <ColumnDefinition Width="56" />
+                          <ColumnDefinition Width="80" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding RelativePath}"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding RelativePath}" />
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding TokensText}" />
+                        <TextBlock Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding SizeText}" />
+                        <TextBlock Grid.Column="3" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding ShareText}" ToolTip="Share of the report content" />
+                        <TextBlock Grid.Column="4" Margin="8,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding ModeText}" />
+                        <Button Grid.Column="5" Margin="8,0,0,0" Padding="8,2" Content="Exclude"
+                                Command="{Binding DataContext.Plan.ExcludeHeavyFileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}"
+                                ToolTip="Exclude this file from the report (Ctrl+Z undoes)" />
+                      </Grid>
+                    </DataTemplate>
+                  </ListView.ItemTemplate>
+                </ListView>
+              </Expander>
               <TextBox IsReadOnly="True"
                        AcceptsReturn="True"
-                       Text="{Binding Plan.PreviewText, Mode=OneWay}"
+                       AutomationProperties.Name="Report preview" Text="{Binding Plan.PreviewText, Mode=OneWay}"
                        TextWrapping="NoWrap"
                        VerticalScrollBarVisibility="Auto"
                        HorizontalScrollBarVisibility="Auto"
@@ -599,12 +779,7 @@
           </TabItem>
           <TabItem Header="History">
             <DockPanel Margin="8">
-              <Button DockPanel.Dock="Top"
-                      HorizontalAlignment="Left"
-                      Margin="0,0,0,8"
-                      Command="{Binding History.RefreshCommand}"
-                      Content="Refresh history" />
-              <DataGrid ItemsSource="{Binding History.Items}"
+              <DataGrid AutomationProperties.Name="Report history" ItemsSource="{Binding History.Items}"
                         ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
                         SelectionMode="Single"
                         IsReadOnly="True">
@@ -634,6 +809,15 @@
                            Text="These settings apply to every preset and are saved at once."
                            TextWrapping="Wrap" />
                 <CheckBox Margin="0,10,0,0"
+                          Content="Check for secrets before every export (recommended)"
+                          IsChecked="{Binding Settings.CheckSecretsBeforeExport}"
+                          ToolTip="Before a report, a clipboard copy, a ZIP archive or a PDF is made, the files it would read are checked for private keys, tokens and passwords, by name and by content." />
+                <TextBlock Margin="22,2,0,0"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="On: when files may hold secrets, you choose to leave them out, to export them anyway or to cancel. Files exported anyway are not asked about again until they change."
+                           TextWrapping="Wrap" />
+                <CheckBox Margin="0,12,0,0"
                           Content="Create manifest.json next to each report"
                           IsChecked="{Binding Settings.CreateManifest}"
                           ToolTip="The manifest lists every file of the plan with its mode, size, status and SHA-256, and the SHA-256 of the report. Most users need only the report." />
@@ -664,7 +848,7 @@
                 <TextBox x:Name="PdfMaxPagesBox"
                          Style="{StaticResource NumericTextBoxStyle}"
                          app:InputBehaviors.CommitOnEnter="True"
-                         Text="{Binding Settings.PdfMaxPages, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}"
+                         AutomationProperties.Name="PDF: maximum number of pages" Text="{Binding Settings.PdfMaxPages, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}"
                          ToolTip="The PDF never has more pages: the font is made smaller (down to 1 pt) until the whole report fits. A shorter report keeps 10 pt and takes fewer pages." />
                 <TextBlock Style="{StaticResource FieldErrorTextStyle}"
                            DataContext="{Binding ElementName=PdfMaxPagesBox}"
@@ -732,16 +916,30 @@
             <ColumnDefinition Width="170" />
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Collection mode:" />
-          <ComboBox Grid.Column="1" Margin="12,0" MinWidth="150" HorizontalAlignment="Left" ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding Tree.SelectedMode}" />
+          <ComboBox Grid.Column="1" Margin="12,0" MinWidth="150" HorizontalAlignment="Left" AutomationProperties.Name="Collection mode" ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding Tree.SelectedMode}" />
           <!-- The same panel acts on the tree item, or on the rows selected in the search list. -->
           <Button Grid.Column="2" Padding="12,5" Command="{Binding Tree.ApplySelectedModeCommand}" Content="Apply" Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
           <Button Grid.Column="2" Padding="12,5" Command="{Binding Search.ApplySelectedModeCommand}" Content="Apply" ToolTip="Set the mode on the items selected in the search list" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
           <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Tree.ResetLocalRuleCommand}" Content="Reset local rule" Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
-          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Search.ResetRulesCommand}" Content="Reset local rule" ToolTip="Remove the rules set on the items selected in the search list" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
-          <StackPanel Grid.Column="4" Margin="16,0,0,0" VerticalAlignment="Center">
+          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Search.ResetRulesCommand}" Content="Reset local rule" ToolTip="Remove the rules set on the items selected in the search list (Del)" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
+          <!-- Undo and redo of every rule change: tree, search list, heaviest files, secret check. -->
+          <StackPanel Grid.Column="4" Margin="8,0,0,0" Orientation="Horizontal">
+            <Button Padding="9,5" Command="{Binding Tree.UndoRuleChangeCommand}"
+                    ToolTip="{Binding Tree.UndoDescription}" ToolTipService.ShowOnDisabled="True"
+                    AutomationProperties.Name="Undo rule change">
+              <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="13" Text="&#xE7A7;" />
+            </Button>
+            <Button Margin="4,0,0,0" Padding="9,5" Command="{Binding Tree.RedoRuleChangeCommand}"
+                    ToolTip="{Binding Tree.RedoDescription}" ToolTipService.ShowOnDisabled="True"
+                    AutomationProperties.Name="Redo rule change">
+              <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="13" Text="&#xE7A6;" />
+            </Button>
+          </StackPanel>
+          <StackPanel Grid.Column="5" Margin="16,0,0,0" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal">
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="Folder rules apply recursively. Rules: " />
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Tree.RuleCount}" />
@@ -771,7 +969,9 @@
             Visibility="{Binding Toast.IsVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
       <StackPanel Orientation="Horizontal">
         <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource SuccessBrush}" />
-        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Text="{Binding Toast.Text}" />
+        <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"
+                   Text="{Binding Toast.Text, NotifyOnTargetUpdated=True}"
+                   AutomationProperties.LiveSetting="Polite" TargetUpdated="OnLiveTextChanged" />
       </StackPanel>
     </Border>
   </Grid>

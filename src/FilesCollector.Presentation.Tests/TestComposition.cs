@@ -36,7 +36,9 @@ public sealed record PresentationDependencies(
     IArchiveExporter? ArchiveExporter = null,
     IGitIgnoreLoader? GitIgnoreLoader = null,
     IGitIgnoreWatcher? GitIgnoreWatcher = null,
-    IPdfReportExporter? PdfExporter = null);
+    IPdfReportExporter? PdfExporter = null,
+    IScanRootProvider? ScanRootProvider = null,
+    FilesCollector.Core.Secrets.ISecretScanner? SecretScanner = null);
 
 /// <summary>
 /// Puts the view models together the way the application does
@@ -53,7 +55,8 @@ public static class TestComposition
         var services = new ServiceCollection();
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         services.AddSingleton(dependencies.AppPaths);
-        services.AddSingleton<IScanRootProvider>(new ScanRootProvider(dependencies.AppPaths));
+        services.AddSingleton(dependencies.ScanRootProvider ?? new ScanRootProvider(dependencies.AppPaths));
+        services.AddSingleton(dependencies.SecretScanner ?? new FilesCollector.Infrastructure.Secrets.FileSecretScanner());
         services.AddSingleton(dependencies.FileSystem);
         services.AddSingleton(dependencies.InventoryStore);
         services.AddSingleton(dependencies.Planner ?? new CollectionPlanner(dependencies.FileSystem));

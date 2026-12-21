@@ -64,11 +64,15 @@ public sealed class InventoryIncrementalTests : IDisposable
             }
 
             var before = snapshot.Files.ToList();
+            var directoriesBefore = snapshot.Directories.ToList();
             var applied = _store.ApplyChanges(snapshot, reported, excluded, CancellationToken.None);
             var walked = _store.Refresh(_root, excluded, followLinks, null, CancellationToken.None);
 
             snapshot.Files.Should().Equal(before, "the snapshot changes are applied to is never modified");
-            applied.Files.Should().Equal(walked.Files, "round {0} (seed {1}) changed {2}", round, seed, string.Join(", ", reported.Select(path => Path.GetRelativePath(_root, path))));
+            snapshot.Directories.Should().Equal(directoriesBefore);
+            var changed = string.Join(", ", reported.Select(path => Path.GetRelativePath(_root, path)));
+            applied.Files.Should().Equal(walked.Files, "round {0} (seed {1}) changed {2}", round, seed, changed);
+            applied.Directories.Should().Equal(walked.Directories, "round {0} (seed {1}) changed {2}", round, seed, changed);
             applied.ExtensionCounts.Should().BeEquivalentTo(walked.ExtensionCounts);
             applied.FollowsReparsePoints.Should().Be(followLinks);
             applied.RootPath.Should().Be(snapshot.RootPath);
@@ -126,6 +130,44 @@ public sealed class InventoryIncrementalTests : IDisposable
     }
 
     [Fact]
+    public void A_new_link_reported_through_a_path_inside_it_is_recorded_as_a_walk_records_it()
+    {
+        Write("a.txt", 1);
+        var snapshot = _store.Refresh(_root, null, false, null, CancellationToken.None);
+        var target = Directory.CreateDirectory(Path.Combine(_outside, "linked")).FullName;
+        File.WriteAllText(Path.Combine(target, "inside.txt"), "x");
+        Directory.CreateDirectory(Path.Combine(_root, "new"));
+        Directory.CreateSymbolicLink(Path.Combine(_root, "new", "link"), target);
+
+        var applied = _store.ApplyChanges(snapshot, [Path.Combine(_root, "new", "link", "inside.txt")], null, CancellationToken.None);
+
+        applied.Directories.Should().Equal(_store.Refresh(_root, null, false, null, CancellationToken.None).Directories);
+        applied.Directories.Select(directory => (directory.RelativePath, directory.IsReparsePoint, directory.IsTraversed)).Should().Equal(("new", false, true), ("new/link", true, false));
+        applied.Files.Select(file => file.RelativePath).Should().Equal("a.txt");
+    }
+
+    [Fact]
+    public void A_folder_that_cannot_be_listed_is_recorded_as_unreadable()
+    {
+        Write("readable/a.txt", 1);
+        Write("unlistable/b.txt", 1);
+        var store = new JsonFileInventoryStore(
+            new AppPaths(Path.Combine(_testDirectory, "app", "FilesCollector.exe"), Path.Combine(_testDirectory, "local")),
+            new FailingListingFileSystem(new WindowsFileSystem(), Path.Combine(_root, "unlistable")));
+
+        var walked = store.Refresh(_root, null, false, null, CancellationToken.None);
+        var applied = store.ApplyChanges(walked, [Path.Combine(_root, "unlistable")], null, CancellationToken.None);
+
+        walked.Files.Select(file => file.RelativePath).Should().Equal("readable/a.txt");
+        var unreadable = walked.Directories.Single(directory => directory.RelativePath == "unlistable");
+        unreadable.IsAccessible.Should().BeFalse();
+        unreadable.AccessError.Should().Be("Listing denied.");
+        unreadable.IsTraversed.Should().BeFalse("its content is not in the inventory");
+        walked.Directories.Single(directory => directory.RelativePath == "readable").Should().Match<DirectoryInventoryEntry>(directory => directory.IsAccessible && directory.IsTraversed);
+        applied.Should().BeSameAs(walked, "an update reads the folder the same way");
+    }
+
+    [Fact]
     public void A_new_folder_is_walked_and_a_deleted_one_takes_its_files_along()
     {
         Write("keep.txt", 1);
@@ -138,8 +180,24 @@ public sealed class InventoryIncrementalTests : IDisposable
         var removed = _store.ApplyChanges(added, [Path.Combine(_root, "new")], null, CancellationToken.None);
 
         added.Files.Select(file => file.RelativePath).Should().Equal("keep.txt", "new/one.cs", "new/sub/two.cs");
+        added.Directories.Select(directory => directory.RelativePath).Should().Equal("new", "new/sub");
         added.ExtensionCounts.Should().BeEquivalentTo(new Dictionary<string, int> { [".txt"] = 1, [".cs"] = 2 });
         removed.Files.Select(file => file.RelativePath).Should().Equal("keep.txt");
+        removed.Directories.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void A_file_reported_alone_brings_its_new_folders_along()
+    {
+        Write("keep.txt", 1);
+        var snapshot = _store.Refresh(_root, null, false, null, CancellationToken.None);
+        var file = Write("one/two/three.txt", 1);
+        Directory.CreateDirectory(Path.Combine(_root, "one", "empty"));
+
+        var applied = _store.ApplyChanges(snapshot, [file, Path.Combine(_root, "one", "empty")], null, CancellationToken.None);
+
+        applied.Directories.Should().Equal(_store.Refresh(_root, null, false, null, CancellationToken.None).Directories);
+        applied.Directories.Select(directory => directory.RelativePath).Should().Equal("one", "one/empty", "one/two");
     }
 
     [Fact]
@@ -204,7 +262,7 @@ public sealed class InventoryIncrementalTests : IDisposable
         var files = ExistingFiles().ToList();
         var directories = ExistingDirectories().ToList();
         var name = $"n{random.Next(1000)}";
-        switch (random.Next(13))
+        switch (random.Next(16))
         {
             case 0:
                 var directory = directories.Count > 0 && random.Next(2) == 0 ? directories[random.Next(directories.Count)] : _root;
@@ -292,6 +350,38 @@ public sealed class InventoryIncrementalTests : IDisposable
                 File.Delete(replaced);
                 TryWriteFull(Path.Combine(replaced, "now-a-folder.txt"), 1);
                 return [replaced];
+            case 13:
+                // An empty folder.
+                var empty = Path.Combine(directories.Count > 0 && random.Next(2) == 0 ? directories[random.Next(directories.Count)] : _root, $"empty-{name}");
+                if (Directory.Exists(empty) || File.Exists(empty))
+                {
+                    return [];
+                }
+
+                Directory.CreateDirectory(empty);
+                return [empty];
+            case 14:
+                // New folders reported only through the file created in them.
+                var deep = Path.Combine(directories.Count > 0 && random.Next(2) == 0 ? directories[random.Next(directories.Count)] : _root, name, "deeper", $"{name}.txt");
+                if (Directory.Exists(Path.GetDirectoryName(Path.GetDirectoryName(deep))) || File.Exists(Path.GetDirectoryName(Path.GetDirectoryName(deep))))
+                {
+                    return [];
+                }
+
+                return TryWriteFull(deep, 4) is { } deepFile ? [deepFile] : [];
+            case 15:
+                // A new folder with a link in it, reported only through a path inside the link.
+                var outer = Path.Combine(directories.Count > 0 && random.Next(2) == 0 ? directories[random.Next(directories.Count)] : _root, $"holder-{name}");
+                if (Directory.Exists(outer) || File.Exists(outer))
+                {
+                    return [];
+                }
+
+                var linkTarget = Directory.CreateDirectory(Path.Combine(_outside, $"target-{Guid.NewGuid():N}")).FullName;
+                File.WriteAllText(Path.Combine(linkTarget, "inside.txt"), "inside");
+                Directory.CreateDirectory(outer);
+                Directory.CreateSymbolicLink(Path.Combine(outer, "link"), linkTarget);
+                return [Path.Combine(outer, "link", "inside.txt")];
             default:
                 _ = followLinks;
                 return [];
@@ -372,6 +462,19 @@ public sealed class InventoryIncrementalTests : IDisposable
         }
 
         Directory.Delete(path, recursive: true);
+    }
+
+    /// <summary>Fails to list one directory, as Windows does for a folder whose listing the user may not read.</summary>
+    private sealed class FailingListingFileSystem(IFileSystem inner, string unlistable) : IFileSystem
+    {
+        public DirectoryReadResult GetChildren(string directoryPath, IReadOnlyCollection<string>? excludedDirectories)
+        {
+            return string.Equals(Path.GetFullPath(directoryPath), Path.GetFullPath(unlistable), StringComparison.Ordinal)
+                ? new DirectoryReadResult([], "access_denied", "Listing denied.")
+                : inner.GetChildren(directoryPath, excludedDirectories);
+        }
+
+        public FileSystemEntry? GetEntry(string path) => inner.GetEntry(path);
     }
 
     private sealed class CountingFileSystem(IFileSystem inner) : IFileSystem

@@ -83,7 +83,8 @@ public sealed partial class SessionState : ObservableObject
             ExtensionRules = active.ExtensionRules.ToList(),
             PathRules = Rules.Rules.ToList(),
             ScanOptions = active.ScanOptions.Clone(),
-            ScanRootPath = ScanRoot,
+            ScanRootPath = active.RememberScanRoot ? ScanRoot : string.Empty,
+            RememberScanRoot = active.RememberScanRoot,
             PrefixPresetId = prefixPresetId
         };
     }

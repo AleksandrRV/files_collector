@@ -36,6 +36,11 @@ public static class ReasonCodes
     public const string SignatureSyntaxWarning = "signature_syntax_warning";
     public const string SignatureEmpty = "signature_empty";
 
+    // Decided before an export, by the user.
+
+    /// <summary>The file probably holds a secret, and the user chose to leave it out (see <see cref="Secrets.SecretDetector"/>).</summary>
+    public const string PossibleSecret = "possible_secret";
+
     // Decided while the ZIP archive is written.
     public const string InvalidPath = "invalid_path";
 
@@ -49,6 +54,7 @@ public static class ReasonCodes
         return code switch
         {
             BinaryFile => "The file contains binary data.",
+            PossibleSecret => "The file probably holds a secret and was left out before the export.",
             ReadFailed => "The file could not be read.",
             AccessDenied => "Access to the file was denied.",
             DecodeFailed => "The text encoding could not be decoded.",

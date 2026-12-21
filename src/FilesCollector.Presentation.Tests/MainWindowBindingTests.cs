@@ -97,6 +97,9 @@ public sealed partial class MainWindowBindingTests
                 case "DataTemplate" when (string?)ancestor.Attribute(Xaml + "Key") == "PresetNameItemTemplate":
                     // Used for presets and prefix presets; both items have the same properties here.
                     return typeof(PresetListItem);
+                case "ListView.ItemTemplate" or "ListView.ItemContainerStyle"
+                    when ((string?)ancestor.Parent?.Attribute("ItemsSource") ?? string.Empty).Contains("Plan.HeaviestFiles", StringComparison.Ordinal):
+                    return typeof(HeavyFileItem);
                 case "ListBox.ItemTemplate":
                     return ((string?)ancestor.Parent?.Attribute("ItemsSource") ?? string.Empty).Contains("QuickReport.Lines", StringComparison.Ordinal)
                         ? typeof(QuickReportLineItem)
@@ -161,11 +164,43 @@ public sealed partial class MainWindowBindingTests
     [InlineData("E", "Control", "Export.ExportArchiveCommand")]
     [InlineData("S", "Control", "Presets.SaveCommand")]
     [InlineData("S", "Control+Shift", "Presets.SaveAsCommand")]
-    [InlineData("F5", null, "ReloadCommand")]
+    [InlineData("F5", null, "RefreshCommand")]
     [InlineData("R", "Control", "OpenQuickReportCommand")]
     public void Keyboard_shortcuts_run_their_commands(string key, string? modifiers, string command)
     {
         KeyBindings("MainWindow.xaml", key, modifiers).Should().ContainSingle().Which.Attribute("Command")!.Value.Should().Be($"{{Binding {command}}}");
+    }
+
+    [Fact]
+    public void Ctrl_Enter_creates_the_report_also_while_typing_in_a_multi_line_box()
+    {
+        // Step 22. A box that takes Enter for a new line would swallow Ctrl+Enter without its own binding.
+        var document = XDocument.Load(FindXaml("MainWindow.xaml"));
+        var editors = document.Descendants().Where(element => element.Name.LocalName == "TextBox"
+            && (string?)element.Attribute("AcceptsReturn") == "True"
+            && (string?)element.Attribute("IsReadOnly") != "True").ToList();
+        editors.Should().HaveCount(3, "include patterns, exclude patterns and the prefix text");
+
+        KeyBindings("MainWindow.xaml", "Enter", "Control").Select(element => (element.Parent!.Name.LocalName, element.Attribute("Command")!.Value))
+            .Should().BeEquivalentTo(
+            [
+                ("Window.InputBindings", "{Binding Export.GenerateReportCommand}"),
+                ("TextBox.InputBindings", "{Binding Export.GenerateReportCommand}"),
+                ("TextBox.InputBindings", "{Binding Export.GenerateReportCommand}"),
+                ("TextBox.InputBindings", "{Binding Export.GenerateReportCommand}")
+            ]);
+        editors.Should().OnlyContain(editor => editor.Elements().Any(child => child.Name.LocalName == "TextBox.InputBindings"));
+    }
+
+    [Fact]
+    public void There_is_one_refresh_button_and_the_rule_panel_can_undo_and_redo()
+    {
+        var text = File.ReadAllText(FindXaml("MainWindow.xaml"));
+
+        text.Should().NotContain("RefreshInventoryCommand").And.NotContain("ReloadCommand").And.NotContain("RefreshPreviewCommand").And.NotContain("History.RefreshCommand");
+        System.Text.RegularExpressions.Regex.Matches(text, @"Command=""\{Binding RefreshCommand\}""").Should().HaveCount(2, "the F5 binding and the button");
+        text.Should().Contain("{Binding Tree.UndoRuleChangeCommand}").And.Contain("{Binding Tree.RedoRuleChangeCommand}");
+        text.Should().Contain("PreviewKeyDown=\"OnTreeViewPreviewKeyDown\"");
     }
 
     [Theory]

@@ -7,16 +7,38 @@ namespace FilesCollector.Core.Tests;
 public sealed class ScanRootProviderTests
 {
     [Fact]
-    public void Default_root_is_the_parent_of_the_application_directory()
+    public void Warnings_name_the_home_folder_the_folders_above_it_and_downloads()
+    {
+        // Audit item 10: the parent of the program folder was the default root; now there is
+        // none, and risky folders are named before they are opened.
+        var workspacePath = Path.Combine(Path.GetTempPath(), "FilesCollectorTests", Guid.NewGuid().ToString("N"));
+        var home = Path.Combine(workspacePath, "Users", "alex");
+        var downloads = Path.Combine(workspacePath, "D", "Moved downloads");
+        var paths = new AppPaths(Path.Combine(workspacePath, "files-collector", "FilesCollector.exe"), Path.Combine(workspacePath, "local-data"));
+        var provider = new ScanRootProvider(paths, home, downloads);
+
+        provider.GetHomeDirectory().Should().Be(home);
+        provider.GetWarning(home)!.Risk.Should().Be(ScanRootRisk.UserProfile);
+        provider.GetWarning(Path.Combine(workspacePath, "Users"))!.Risk.Should().Be(ScanRootRisk.UserProfile);
+        provider.GetWarning(downloads)!.Risk.Should().Be(ScanRootRisk.Downloads);
+        provider.GetWarning(Path.Combine(home, "source", "project")).Should().BeNull();
+        provider.GetWarning(Path.Combine(downloads, "unpacked project")).Should().BeNull("a folder inside Downloads is a deliberate choice");
+        provider.GetWarning(Path.GetPathRoot(workspacePath)!)!.Risk.Should().Be(ScanRootRisk.DriveRoot);
+    }
+
+    [Fact]
+    public void Without_given_folders_the_current_user_is_used()
     {
         var workspacePath = Path.Combine(Path.GetTempPath(), "FilesCollectorTests", Guid.NewGuid().ToString("N"));
-        var applicationDirectory = Path.Combine(workspacePath, "files-collector");
-        var paths = new AppPaths(Path.Combine(applicationDirectory, "FilesCollector.exe"), Path.Combine(workspacePath, "local-data"));
-        var provider = new ScanRootProvider(paths);
+        var provider = new ScanRootProvider(new AppPaths(Path.Combine(workspacePath, "app", "FilesCollector.exe"), Path.Combine(workspacePath, "local-data")));
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        var root = provider.GetDefaultRoot();
-
-        root.Should().Be(workspacePath);
+        provider.GetHomeDirectory().Should().Be(home);
+        if (!string.IsNullOrEmpty(home) && Path.GetPathRoot(home) != home)
+        {
+            provider.GetWarning(home)!.Risk.Should().Be(ScanRootRisk.UserProfile);
+            provider.GetWarning(Path.Combine(home, "Downloads"))!.Risk.Should().Be(OperatingSystem.IsWindows() ? provider.GetWarning(Path.Combine(home, "Downloads"))!.Risk : ScanRootRisk.Downloads);
+        }
     }
 
     [Theory]

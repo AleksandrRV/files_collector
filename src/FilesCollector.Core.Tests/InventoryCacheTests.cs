@@ -10,7 +10,7 @@ using Xunit;
 namespace FilesCollector.Core.Tests;
 
 /// <summary>
-/// The compact inventory cache (schema 4): what is saved loads back exactly, it takes a fraction
+/// The compact inventory cache (schema 5): what is saved loads back exactly, it takes a fraction
 /// of the previous format, and anything else — an older schema, another root, a damaged
 /// file — is not used.
 /// </summary>
@@ -38,12 +38,14 @@ public sealed class InventoryCacheTests : IDisposable
     public void A_saved_inventory_loads_back_exactly()
     {
         var root = Path.Combine(_testDirectory, "root");
-        foreach (var path in new[] { "Program.cs", "src/app/Service.cs", "src/app/Ünïcödé файл.txt", "docs/a b/readme.md", ".hidden/token", "noextension", "src/z.CS" })
+        foreach (var path in new[] { "Program.cs", "src/app/Service.cs", "src/app/Ünïcödé файл.txt", "docs/a b/readme.md", ".hidden/token", "noextension", "src/z.CS", ".git/HEAD" })
         {
             var fullPath = Path.Combine(root, path);
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
             File.WriteAllText(fullPath, new string('x', path.Length));
         }
+
+        Directory.CreateDirectory(Path.Combine(root, "empty", "nested empty"));
 
         var walked = _store.Refresh(root, null, followReparsePoints: false, progress: null, CancellationToken.None);
         _store.Save(walked);
@@ -52,11 +54,14 @@ public sealed class InventoryCacheTests : IDisposable
 
         loaded.Should().NotBeNull();
         loaded!.Files.Should().Equal(walked.Files);
+        loaded.Directories.Should().Equal(walked.Directories);
+        loaded.Directories.Select(directory => directory.RelativePath).Should().Equal(".git", ".hidden", "docs", "docs/a b", "empty", "empty/nested empty", "src", "src/app");
+        loaded.Directories.Single(directory => directory.RelativePath == ".git").IsTraversed.Should().BeFalse("version-control metadata is not walked");
         loaded.ExtensionCounts.Should().BeEquivalentTo(walked.ExtensionCounts);
         loaded.RootPath.Should().Be(walked.RootPath);
         loaded.FollowsReparsePoints.Should().BeFalse();
         loaded.CreatedAt.Should().Be(walked.CreatedAt);
-        loaded.SchemaVersion.Should().Be(4);
+        loaded.SchemaVersion.Should().Be(FileInventorySnapshot.CurrentSchemaVersion);
         Directory.EnumerateFiles(_paths.CacheDirectory).Should().ContainSingle("the temporary file is replaced, not left behind");
     }
 
@@ -71,11 +76,20 @@ public sealed class InventoryCacheTests : IDisposable
             Entry(root, "link.txt", 12, reparse: true),
             Entry(root, "z/quote\"and\\backslash.txt", 3));
         snapshot.FollowsReparsePoints = true;
+        snapshot.Directories =
+        [
+            new DirectoryInventoryEntry(".git", false, false, true, null, false, IsTraversed: false),
+            new DirectoryInventoryEntry("denied", false, false, false, "Access to the path is denied.", false, false),
+            new DirectoryInventoryEntry("dir", true, true, true, null, false, true),
+            new DirectoryInventoryEntry("link", false, false, true, null, IsReparsePoint: true, false),
+            new DirectoryInventoryEntry("Ünïcödé папка \"quoted\"", false, false, true, null, false, true),
+        ];
 
         _store.Save(snapshot);
         var loaded = _store.Load(root);
 
         loaded!.Files.Should().Equal(snapshot.Files);
+        loaded.Directories.Should().Equal(snapshot.Directories, "\"z\", only the parent of a file here, is not added");
         loaded.FollowsReparsePoints.Should().BeTrue();
     }
 
@@ -92,13 +106,19 @@ public sealed class InventoryCacheTests : IDisposable
         }
 
         var snapshot = Snapshot(root, [.. files.OrderBy(file => file.RelativePath, StringComparer.OrdinalIgnoreCase)]);
+        // Every folder is recorded, as a walk records it.
+        snapshot.Directories = [.. files
+            .SelectMany(file => Ancestors(file.RelativePath))
+            .Distinct()
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .Select(path => new DirectoryInventoryEntry(path, false, false, true, null, false, true))];
         _store.Save(snapshot);
         var compact = new FileInfo(Directory.EnumerateFiles(_paths.CacheDirectory).Single()).Length;
 
         // Schema 3 serialized the snapshot object as it is, with full paths and property names.
         var previous = Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(new { SchemaVersion = 3, snapshot.RootPath, snapshot.CreatedAt, snapshot.FollowsReparsePoints, snapshot.Files, snapshot.ExtensionCounts }));
 
-        compact.Should().BeLessThanOrEqualTo(previous / 2, "schema 4 keeps relative paths grouped by folder and no property names (here {0:F1} times smaller)", (double)previous / compact);
+        compact.Should().BeLessThanOrEqualTo(previous / 2, "the compact cache keeps relative paths grouped by folder and no property names, folders included (here {0:F1} times smaller)", (double)previous / compact);
         _store.Load(root)!.Files.Should().Equal(snapshot.Files);
     }
 
@@ -117,17 +137,24 @@ public sealed class InventoryCacheTests : IDisposable
     [Theory]
     [InlineData("")]
     [InlineData("not json")]
-    [InlineData("{\"schema\":4,\"root\":\"X\",\"directories\":[\"\"],\"files\":[[5,\"a.txt\",1,0]]}")]
-    [InlineData("{\"schema\":4,\"root\":\"X\",\"directories\":[\"\"],\"files\":[[0,\"a.txt\",\"one\",0]]}")]
-    [InlineData("{\"schema\":4,\"root\":\"X\",\"directories\":[\"\"],\"files\":[[0,\"a.txt\",1,0]")]
-    [InlineData("{\"schema\":5,\"root\":\"X\",\"directories\":[],\"files\":[]}")]
+    [InlineData("{\"schema\":S,\"root\":\"X\",\"directories\":[\"\"],\"files\":[[5,\"a.txt\",1,0]]}")]
+    [InlineData("{\"schema\":S,\"root\":\"X\",\"directories\":[\"\"],\"files\":[[0,\"a.txt\",\"one\",0]]}")]
+    [InlineData("{\"schema\":S,\"root\":\"X\",\"directories\":[\"\"],\"files\":[[0,\"a.txt\",1,0]")]
+    [InlineData("{\"schema\":S,\"root\":\"X\",\"directories\":[\"\",[1,0]],\"files\":[]}")]
+    [InlineData("{\"schema\":S,\"root\":\"X\",\"directories\":[\"\",[\"a\"]],\"files\":[]}")]
+    [InlineData("{\"schema\":S,\"root\":\"X\",\"directories\":[\"\",[\"a\",16,\"error\",1]],\"files\":[]}")]
+    [InlineData("{\"schema\":S,\"root\":\"X\",\"directories\":[\"\",7],\"files\":[]}")]
+    [InlineData("{\"schema\":NEXT,\"root\":\"X\",\"directories\":[],\"files\":[]}")]
     [InlineData("[1, 2, 3]")]
     public void A_damaged_cache_is_not_used(string content)
     {
         var root = Path.GetFullPath(Path.Combine(_testDirectory, "damaged"));
         _store.Save(Snapshot(root, Entry(root, "a.txt", 1)));
         var cachePath = Directory.EnumerateFiles(_paths.CacheDirectory).Single();
-        File.WriteAllText(cachePath, content.Replace("\"X\"", JsonSerializer.Serialize(root), StringComparison.Ordinal));
+        File.WriteAllText(cachePath, content
+            .Replace("\"X\"", JsonSerializer.Serialize(root), StringComparison.Ordinal)
+            .Replace(":S,", $":{FileInventorySnapshot.CurrentSchemaVersion},", StringComparison.Ordinal)
+            .Replace(":NEXT,", $":{FileInventorySnapshot.CurrentSchemaVersion + 1},", StringComparison.Ordinal));
 
         _store.Load(root).Should().BeNull();
     }
@@ -151,9 +178,20 @@ public sealed class InventoryCacheTests : IDisposable
         var root = Path.GetFullPath(Path.Combine(_testDirectory, "extended"));
         _store.Save(Snapshot(root, Entry(root, "a.txt", 1)));
         var cachePath = Directory.EnumerateFiles(_paths.CacheDirectory).Single();
-        File.WriteAllText(cachePath, File.ReadAllText(cachePath).Replace("{\"schema\":4,", "{\"future\":{\"nested\":[1,{\"x\":2}]},\"schema\":4,", StringComparison.Ordinal));
+        var schema = $"{{\"schema\":{FileInventorySnapshot.CurrentSchemaVersion},";
+        var content = File.ReadAllText(cachePath);
+        content.Should().StartWith(schema);
+        File.WriteAllText(cachePath, content.Replace(schema, "{\"future\":{\"nested\":[1,{\"x\":2}]}," + schema[1..], StringComparison.Ordinal));
 
         _store.Load(root)!.Files.Should().ContainSingle().Which.RelativePath.Should().Be("a.txt");
+    }
+
+    private static IEnumerable<string> Ancestors(string relativePath)
+    {
+        for (var slash = relativePath.IndexOf('/'); slash > 0; slash = relativePath.IndexOf('/', slash + 1))
+        {
+            yield return relativePath[..slash];
+        }
     }
 
     internal static FileInventorySnapshot Snapshot(string root, params FileInventoryEntry[] files)

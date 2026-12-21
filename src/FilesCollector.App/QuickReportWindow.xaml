@@ -139,7 +139,7 @@
       <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="Prefix:" />
       <ComboBox Width="260"
                 VerticalAlignment="Center"
-                ItemsSource="{Binding QuickReport.PrefixChoices}"
+                AutomationProperties.Name="Prefix" ItemsSource="{Binding QuickReport.PrefixChoices}"
                 DisplayMemberPath="Name"
                 SelectedItem="{Binding QuickReport.SelectedPrefix}" />
     </WrapPanel>

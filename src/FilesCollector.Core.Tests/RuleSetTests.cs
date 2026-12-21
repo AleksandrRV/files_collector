@@ -116,6 +116,36 @@ public sealed class RuleSetTests
         rules.Rules.Should().HaveCount(1);
     }
 
+    [Fact]
+    public void Loading_no_rules_after_some_resolves_with_none()
+    {
+        // Found in step 22: undoing the first rule (and a preset without rules) loads an empty
+        // list, and the index of the previous rules kept answering.
+        var rules = new RuleSet();
+        rules.SetRule("app/keep.txt", PathRuleKind.File, CollectionMode.Excluded);
+        rules.Resolve("app/keep.txt", PathRuleKind.File).Mode.Should().Be(CollectionMode.Excluded);
+
+        rules.LoadRules([]);
+
+        rules.Resolve("app/keep.txt", PathRuleKind.File).Should().Be(new RuleResolution(CollectionMode.Full, RuleSource.Global, null));
+    }
+
+    [Fact]
+    public void Counting_descendant_rules_counts_what_removal_would_remove()
+    {
+        var rules = new RuleSet();
+        rules.SetRule("app", PathRuleKind.Directory, CollectionMode.Listed);
+        rules.SetRule("app/src", PathRuleKind.Directory, CollectionMode.Signatures);
+        rules.SetRule("APP/keep.txt", PathRuleKind.File, CollectionMode.Listed);
+        rules.SetRule("application/x.txt", PathRuleKind.File, CollectionMode.Listed);
+
+        rules.CountDescendantRules("app").Should().Be(2, "the folder's own rule and a folder that only starts alike are not inside");
+        rules.CountDescendantRules("").Should().Be(4);
+        rules.CountDescendantRules("missing").Should().Be(0);
+        rules.Rules.Should().HaveCount(4, "counting changes nothing");
+        rules.RemoveDescendantRules("app").Should().Be(2);
+    }
+
     [Theory]
     [InlineData("app\\src\\Program.cs", "app/src/Program.cs")]
     [InlineData("/app/src/", "app/src")]

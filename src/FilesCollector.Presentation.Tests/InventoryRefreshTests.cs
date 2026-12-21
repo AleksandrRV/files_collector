@@ -42,17 +42,32 @@ public sealed class InventoryRefreshTests : IDisposable
     }
 
     [Fact]
-    public void Refresh_tree_reads_the_tree_again_without_walking_the_disk()
+    public void Refresh_updates_the_tree_in_place_and_walks_the_disk_once()
     {
         using var host = CreateHostAfterStartupRefresh();
         var viewModel = host.ViewModel;
-        File.WriteAllText(Path.Combine(host.ProjectRoot, "added.txt"), "new file");
+        var root = viewModel.Tree.RootNodes.Single();
+        var source = root.Children.Single(node => node.DisplayName == "src");
+        source.IsExpanded = true;
+        var program = source.Children.Single(node => node.DisplayName == "Program.cs");
+        viewModel.Tree.SelectedNode = program;
 
-        viewModel.ReloadCommand.Execute(null);
+        viewModel.RefreshCommand.Execute(null);
+        viewModel.StatusText.Should().StartWith("Refreshing:");
+        SpinWait.SpinUntil(() => host.Inventory.RefreshedRoots.Count == 2, WaitLimit).Should().BeTrue("F5 walks the folder again");
+        host.RunPostedCallbacksUntil(() => !viewModel.Inventory.IsRefreshing && viewModel.StatusText.StartsWith("Refreshed", StringComparison.Ordinal));
+        host.WaitForPlan();
 
-        viewModel.Tree.RootNodes.Single().Children.Should().Contain(node => node.DisplayName == "added.txt");
-        viewModel.StatusText.Should().StartWith("Tree reloaded");
-        AssertNoFurtherDiskAccess(host);
+        viewModel.Tree.RootNodes.Single().Should().BeSameAs(root, "F5 does not build a new tree");
+        root.Children.Single(node => node.DisplayName == "src").Should().BeSameAs(source);
+        source.IsExpanded.Should().BeTrue("the tree does not collapse");
+        source.Children.Should().ContainSingle().Which.Should().BeSameAs(program);
+        viewModel.Tree.SelectedNode.Should().BeSameAs(program);
+        program.IsSelected.Should().BeTrue();
+        viewModel.StatusText.Should().Be($"Refreshed: {host.ProjectRoot}");
+        Thread.Sleep(300);
+        host.Inventory.RefreshedRoots.Should().HaveCount(2, "one walk at startup, one for F5");
+        host.Inventory.LoadedRoots.Should().ContainSingle("the cache of the open folder is not read again");
     }
 
     [Fact]
@@ -134,6 +149,8 @@ public sealed class InventoryRefreshTests : IDisposable
     {
         var host = new ViewModelTestHost(_testDirectory);
         SpinWait.SpinUntil(() => host.Inventory.RefreshedRoots.Count == 1, WaitLimit).Should().BeTrue("the startup refresh runs once");
+        // The walk has returned; its result is published on the UI thread (until then a refresh is still running).
+        host.RunPostedCallbacksUntil(() => !host.ViewModel.Inventory.IsRefreshing);
         host.Inventory.LoadedRoots.Should().ContainSingle();
         return host;
     }

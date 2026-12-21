@@ -8,6 +8,12 @@
     <!-- Single source of the product version: the About dialog and portable packages use it. -->
     <Version>1.0.0</Version>
     <Product>Files Collector</Product>
+    <!-- Shown in the "Details" of every DLL and of the EXE. -->
+    <Company>Files Collector</Company>
+    <Copyright>Copyright © 2026 Files Collector</Copyright>
+    <NeutralLanguage>en</NeutralLanguage>
+    <!-- The product version stays "1.0.0" (no "+commit" suffix when built in a Git working copy). -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 
   <PropertyGroup Label="Language">

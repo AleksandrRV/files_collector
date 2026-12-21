@@ -24,7 +24,7 @@ public sealed class ScanRootSwitchTests : IDisposable
 
         viewModel.ScanRoot.Should().Be(host.ApplicationDirectory);
         viewModel.Export.GenerateReportCommand.CanExecute(null).Should().BeFalse();
-        viewModel.RefreshInventoryCommand.CanExecute(null).Should().BeFalse();
+        viewModel.RefreshCommand.CanExecute(null).Should().BeFalse();
         viewModel.Plan.FullCount.Should().Be(0);
         viewModel.Plan.PreviewText.Should().Contain("Plan is not available.");
         host.Inventory.LoadedRoots.Should().NotContain(host.ApplicationDirectory);
@@ -47,7 +47,7 @@ public sealed class ScanRootSwitchTests : IDisposable
         host.ViewModel.Tree.RootNodes.Should().BeEmpty();
         host.ViewModel.Plan.FullCount.Should().Be(0);
         host.ViewModel.Export.GenerateReportCommand.CanExecute(null).Should().BeFalse();
-        host.ViewModel.RefreshInventoryCommand.CanExecute(null).Should().BeFalse();
+        host.ViewModel.RefreshCommand.CanExecute(null).Should().BeFalse();
         host.Inventory.LoadedRoots.Should().NotContain(folder);
     }
 

@@ -1,30 +1,47 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- Light theme palette -->
+    <!--
+      Light theme palette. Every text color has a contrast of at least 4.5:1 (WCAG AA) on
+      every background below, the selection included; borders of input fields, the focus ring
+      and the mode dots at least 3:1. ThemeContrastTests checks this.
+    -->
     <SolidColorBrush x:Key="AppBackgroundBrush" Color="#F6F7F9" />
     <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="SurfaceAltBrush" Color="#EEF1F5" />
+    <!-- Card and separator lines (decoration only). -->
     <SolidColorBrush x:Key="SurfaceBorderBrush" Color="#E2E6EC" />
+    <!-- The border of a text field or list box: it shows where the field is (3:1). -->
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#868E9A" />
 
     <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1B1F24" />
-    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#5C6572" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="#4F5864" />
+    <!-- Disabled controls only (exempt from the contrast rule). -->
     <SolidColorBrush x:Key="TextDisabledBrush" Color="#9AA1AC" />
 
-    <SolidColorBrush x:Key="AccentBrush" Color="#4F46E5" />
-    <SolidColorBrush x:Key="AccentHoverBrush" Color="#4338CA" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#4338CA" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#3730A3" />
     <SolidColorBrush x:Key="AccentSubtleBrush" Color="#1A4F46E5" />
     <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="FocusStrokeBrush" Color="#4338CA" />
 
-    <SolidColorBrush x:Key="DangerBrush" Color="#DC2626" />
+    <SolidColorBrush x:Key="DangerBrush" Color="#B91C1C" />
     <SolidColorBrush x:Key="DangerSubtleBrush" Color="#1ADC2626" />
-    <SolidColorBrush x:Key="WarningBrush" Color="#D97706" />
-    <SolidColorBrush x:Key="SuccessBrush" Color="#16A34A" />
+    <SolidColorBrush x:Key="WarningBrush" Color="#9A4A05" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="#15723A" />
 
     <!-- Collection mode semantics (shared across tree, formats, plan bar) -->
-    <SolidColorBrush x:Key="ModeFullBrush" Color="#16A34A" />
-    <SolidColorBrush x:Key="ModeSignaturesBrush" Color="#2563EB" />
-    <SolidColorBrush x:Key="ModeListedBrush" Color="#D97706" />
-    <SolidColorBrush x:Key="ModeExcludedBrush" Color="#9CA3AF" />
+    <SolidColorBrush x:Key="ModeFullBrush" Color="#15723A" />
+    <SolidColorBrush x:Key="ModeSignaturesBrush" Color="#1D4ED8" />
+    <SolidColorBrush x:Key="ModeListedBrush" Color="#9A4A05" />
+    <SolidColorBrush x:Key="ModeExcludedBrush" Color="#596170" />
+
+    <!-- Selected rows of the tree, the lists and the tables (the standard controls read these keys). -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#DEE3FA" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#1B1F24" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#E7EAF0" />
+    <!-- The border of the current cell of a table (black by default). -->
+    <SolidColorBrush x:Key="{x:Static DataGrid.FocusBorderBrushKey}" Color="#4338CA" />
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#1B1F24" />
 
 </ResourceDictionary>

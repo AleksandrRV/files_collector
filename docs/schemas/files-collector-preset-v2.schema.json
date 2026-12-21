@@ -22,6 +22,11 @@
       "description": "Collection mode for items without an explicit rule.",
       "$ref": "#/$defs/collectionMode"
     },
+    "rememberScanRoot": {
+      "description": "Whether selecting the preset opens the folder it was saved with. The folder itself is never exported. Missing: true.",
+      "type": "boolean",
+      "default": true
+    },
     "scan": {
       "type": "object",
       "additionalProperties": false,

@@ -51,9 +51,6 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
     /// <summary>Raised after the scan options of the working preset changed; the plan must be recalculated.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>Raised when the visible tree is no longer right because of a different link setting (new .gitignore rules come through <see cref="GitIgnoreService.FilterChanged"/>).</summary>
-    public event EventHandler? TreeRebuildRequired;
-
     /// <summary>Raised when "Follow reparse points" changed (the inventory may have to walk links now).</summary>
     public event EventHandler<bool>? FollowReparsePointsChanged;
 
@@ -76,7 +73,41 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
     private string includePatternsText = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ExcludePatternsState))]
     private string excludePatternsText = string.Empty;
+
+    /// <summary>Whether the exclude patterns are the recommended ones, shown next to "Reset to recommended".</summary>
+    public string ExcludePatternsState => RecommendedExclusions.AreRecommended(ParsePatterns(ExcludePatternsText))
+        ? "The recommended exclusions: build output, dependencies, caches, IDE folders and files that usually hold secrets."
+        : "Changed from the recommended exclusions.";
+
+    /// <summary>
+    /// Replaces the exclude patterns with the recommended ones (<see cref="RecommendedExclusions"/>).
+    /// Patterns of the user's own that would be lost are named in a question first.
+    /// </summary>
+    [RelayCommand]
+    private void ResetExcludePatternsToRecommended()
+    {
+        var custom = RecommendedExclusions.GetCustomPatterns(ParsePatterns(ExcludePatternsText));
+        if (custom.Count > 0)
+        {
+            var shown = string.Join(Environment.NewLine, custom.Take(10)) + (custom.Count > 10 ? $"{Environment.NewLine}... and {custom.Count - 10} more" : string.Empty);
+            if (!_ui.Dialogs.Confirm(
+                "Reset exclude patterns",
+                $"These patterns are not among the recommended ones and will be removed:{Environment.NewLine}{Environment.NewLine}{shown}{Environment.NewLine}{Environment.NewLine}Reset to the recommended patterns?",
+                DialogSeverity.Warning))
+            {
+                return;
+            }
+        }
+
+        ExcludePatternsText = string.Join(Environment.NewLine, RecommendedExclusions.Patterns);
+        // A button, not typing: the patterns apply at once instead of after the typing pause.
+        _patternEditTimer?.Dispose();
+        _patternEditTimer = null;
+        ApplyChanges();
+        _session.StatusText = "Exclude patterns reset to the recommended ones.";
+    }
 
     [ObservableProperty]
     [Range(1, MaxFileSizeKiBLimit, ErrorMessage = "Enter a whole number from 1 to 2097151 (KiB).")]
@@ -263,9 +294,7 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
         }
 
         ApplyChanges();
-        // The option changes both the tree (links become expandable) and the inventory
-        // (links are walked).
-        TreeRebuildRequired?.Invoke(this, EventArgs.Empty);
+        // The inventory walks links (or skips them) again; the tree follows the new inventory.
         FollowReparsePointsChanged?.Invoke(this, value);
     }
 

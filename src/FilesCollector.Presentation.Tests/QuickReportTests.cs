@@ -134,6 +134,27 @@ public sealed class QuickReportTests : IDisposable
     }
 
     [Fact]
+    public void An_export_after_a_check_that_finished_at_once_does_not_freeze_the_window()
+    {
+        // Found in step 23: a check that finished before the UI thread awaited it (a busy
+        // computer) stayed recorded as running; the next export awaited it again and again,
+        // without end, on the UI thread. Here every check finishes at once.
+        using var host = CreateHost();
+        var quick = host.ViewModel.QuickReport;
+        quick.StartWork = (work, _) => Task.FromResult(work());
+        Open(host, "docs/guide.md");
+
+        Run(host, quick.CopyToClipboardCommand);
+
+        host.Clipboard.Text.Should().Contain("# Guide");
+        quick.Delay = TimeSpan.Zero;
+        quick.Text = "src/Program.cs";
+        Run(host, quick.CopyToClipboardCommand);
+        host.Clipboard.Text.Should().Contain("class Program { }").And.NotContain("# Guide");
+        quick.IsValidating.Should().BeFalse();
+    }
+
+    [Fact]
     public void The_report_goes_to_the_clipboard_and_the_files_into_an_archive()
     {
         using var host = CreateHost();

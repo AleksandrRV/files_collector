@@ -1,3 +1,5 @@
+using FilesCollector.Core;
+using FilesCollector.Core.Presets;
 using FilesCollector.Core.Inventory;
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Signatures;
@@ -43,6 +45,11 @@ public sealed class ViewModelTestHost : IDisposable
     /// <param name="planDelay">The pause before the plan is calculated; zero by default.</param>
     /// <param name="gitIgnoreLoader">Replaces the loader of the .gitignore files (for example, to hold the search).</param>
     /// <param name="gitIgnoreWatcher">Replaces the watcher of the .gitignore files.</param>
+    /// <param name="openProjectRoot">
+    /// True (the default): the "Default" preset exists with the project as its folder and without
+    /// exclude patterns, so the window opens the project and every test file is collected. False:
+    /// a new installation (no preset yet: the first-run panel, the recommended exclusions).
+    /// </param>
     public ViewModelTestHost(
         string testDirectory,
         Func<string, StubInventoryStore>? inventoryStore = null,
@@ -51,7 +58,9 @@ public sealed class ViewModelTestHost : IDisposable
         TimeSpan? planDelay = null,
         FilesCollector.Core.Ignore.IGitIgnoreLoader? gitIgnoreLoader = null,
         FilesCollector.Core.Ignore.IGitIgnoreWatcher? gitIgnoreWatcher = null,
-        IReadOnlyList<ISignatureExtractor>? signatureExtractors = null)
+        IReadOnlyList<ISignatureExtractor>? signatureExtractors = null,
+        bool openProjectRoot = true,
+        IScanRootProvider? scanRootProvider = null)
     {
         _previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(_context);
@@ -68,6 +77,15 @@ public sealed class ViewModelTestHost : IDisposable
         Inventory = inventoryStore?.Invoke(ProjectRoot) ?? new StubInventoryStore(CreateProjectSnapshot(ProjectRoot));
         ContentProbe = new SampledFileContentProbe();
         PresetRepository = new JsonPresetRepository(AppPaths, NullLogger<JsonPresetRepository>.Instance);
+        // A second host on the same directory is a restart: the saved preset stays as it is.
+        if (openProjectRoot && string.IsNullOrEmpty(PresetRepository.Get(PresetDefaults.DefaultPresetId)?.ScanRootPath))
+        {
+            var preset = PresetDefaults.CreateDefault(DateTimeOffset.Now);
+            preset.ScanRootPath = ProjectRoot;
+            preset.ScanOptions.ExcludePatterns = [];
+            PresetRepository.Save(preset);
+        }
+
         _services = TestComposition.Build(new PresentationDependencies(
             AppPaths,
             fileSystem,
@@ -81,7 +99,8 @@ public sealed class ViewModelTestHost : IDisposable
             PrefixDialogs,
             planner,
             GitIgnoreLoader: gitIgnoreLoader,
-            GitIgnoreWatcher: gitIgnoreWatcher),
+            GitIgnoreWatcher: gitIgnoreWatcher,
+            ScanRootProvider: scanRootProvider),
             planDelay);
         ViewModel = _services.GetRequiredService<MainWindowViewModel>();
         PlanService = _services.GetRequiredService<FilesCollector.Presentation.Session.PlanService>();

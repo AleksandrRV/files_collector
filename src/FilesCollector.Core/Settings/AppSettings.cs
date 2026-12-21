@@ -40,4 +40,10 @@ public sealed record AppSettings
 
     /// <summary>Whether the search list shows full paths instead of paths from the scan root. Off by default.</summary>
     public bool SearchShowAbsolutePaths { get; init; }
+
+    /// <summary>
+    /// Whether every export (report, clipboard, ZIP, PDF, quick report) first checks the files
+    /// it would read for secrets and asks what to do with them. On by default.
+    /// </summary>
+    public bool CheckSecretsBeforeExport { get; init; } = true;
 }

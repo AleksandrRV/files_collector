@@ -4,6 +4,11 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The icon of the EXE, the taskbar and every window (WPF takes the EXE icon when a window sets none). -->
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <!-- "File description" in the properties of the EXE. -->
+    <AssemblyTitle>Files Collector</AssemblyTitle>
+    <Description>Collects the files of a folder into one Markdown report for language models.</Description>
   </PropertyGroup>
   <!--
     Views (XAML windows, themes) and the WPF implementations of the services declared in

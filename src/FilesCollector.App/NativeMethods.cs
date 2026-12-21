@@ -3,8 +3,9 @@ using System.Runtime.InteropServices;
 namespace FilesCollector.App;
 
 /// <summary>
-/// Windows functions for bringing a window to the front and for the clipboard. All of them
-/// exist in every Windows 10 and 11.
+/// Windows functions for bringing a window to the front, the clipboard, the title bar color
+/// and the message sound. All of them exist in every Windows 10 and 11; the title bar
+/// attribute is used only on builds that know it.
 /// </summary>
 internal static class NativeMethods
 {
@@ -13,6 +14,12 @@ internal static class NativeMethods
 
     /// <summary>GlobalAlloc flag: movable memory, as the clipboard requires.</summary>
     internal const uint GmemMoveable = 0x0002;
+
+    /// <summary>MessageBeep sounds: the same as the system message boxes play.</summary>
+    internal const uint MbIconError = 0x10;
+    internal const uint MbIconQuestion = 0x20;
+    internal const uint MbIconWarning = 0x30;
+    internal const uint MbIconInformation = 0x40;
 
     /// <summary>ShowWindow command: restores a minimized window to its previous state, maximized included.</summary>
     internal const int SwRestore = 9;
@@ -30,6 +37,17 @@ internal static class NativeMethods
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool IsIconic(IntPtr windowHandle);
+
+    /// <summary>Plays the sound of a message of this kind (<c>MB_ICON…</c>).</summary>
+    [DllImport("user32.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool MessageBeep(uint type);
+
+    /// <summary>Sets a window attribute such as the dark title bar; returns an HRESULT (failures are harmless).</summary>
+    [DllImport("dwmapi.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    internal static extern int DwmSetWindowAttribute(IntPtr windowHandle, int attribute, ref int value, int size);
 
     [DllImport("user32.dll")]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

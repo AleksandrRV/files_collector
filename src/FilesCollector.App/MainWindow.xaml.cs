@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using FilesCollector.Core.Rules;
@@ -37,6 +38,11 @@ public partial class MainWindow : Window
             }
         };
         Loaded += (_, _) => UpdateSortGlyphs();
+        // Changes of the Windows theme and of high contrast reach the program through this window.
+        SourceInitialized += (_, _) => ThemeManager.WatchSystemChanges(this);
+        UpdateThemeButton();
+        ThemeManager.ThemeChanged += OnThemeChanged;
+        Closed += (_, _) => ThemeManager.ThemeChanged -= OnThemeChanged;
         _viewModel.QuickReportRequested += (_, _) => ShowQuickReportWindow();
         // Numeric fields apply their value when they lose the focus; a keyboard shortcut
         // (Ctrl+S, F5) leaves the focus where it is, so the value is applied first.
@@ -46,6 +52,76 @@ public partial class MainWindow : Window
             {
                 CommitFocusedTextBox();
             }
+        };
+        KeyDown += OnWindowKeyDown;
+    }
+
+    /// <summary>
+    /// Ctrl+Z undoes the last rule change, Ctrl+Y and Ctrl+Shift+Z redo it. The keys reach the
+    /// window only when nothing handled them; in a text box they stay the box's own undo, even
+    /// when the box has nothing to undo.
+    /// </summary>
+    private void OnWindowKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Handled || Keyboard.FocusedElement is TextBoxBase or PasswordBox)
+        {
+            return;
+        }
+
+        var tree = _viewModel.Tree;
+        var command = (Keyboard.Modifiers, e.Key) switch
+        {
+            (ModifierKeys.Control, Key.Z) => tree.UndoRuleChangeCommand,
+            (ModifierKeys.Control, Key.Y) or (ModifierKeys.Control | ModifierKeys.Shift, Key.Z) => tree.RedoRuleChangeCommand,
+            _ => null
+        };
+        if (command is null)
+        {
+            return;
+        }
+
+        if (command.CanExecute(null))
+        {
+            command.Execute(null);
+        }
+
+        e.Handled = true;
+    }
+
+    /// <summary>Keys of the tree: 1–4 set a mode on the selected item, Del (or 0) resets its rule.</summary>
+    private void OnTreeViewPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.None || _viewModel.Tree.SelectedNode is not { IsPlaceholder: false })
+        {
+            return;
+        }
+
+        CollectionMode? mode = ToCollectionMode(e.Key);
+        if (mode is { } selectedMode)
+        {
+            _viewModel.Tree.ApplyMode(selectedMode);
+            e.Handled = true;
+        }
+        else if (e.Key is Key.Delete or Key.D0 or Key.NumPad0)
+        {
+            if (_viewModel.Tree.ResetLocalRuleCommand.CanExecute(null))
+            {
+                _viewModel.Tree.ResetLocalRuleCommand.Execute(null);
+            }
+
+            e.Handled = true;
+        }
+    }
+
+    private static CollectionMode? ToCollectionMode(Key key)
+    {
+        return key switch
+        {
+            Key.D1 or Key.NumPad1 => CollectionMode.Full,
+            Key.D2 or Key.NumPad2 => CollectionMode.Signatures,
+            Key.D3 or Key.NumPad3 => CollectionMode.Listed,
+            Key.D4 or Key.NumPad4 => CollectionMode.Excluded,
+            _ => null
         };
     }
 
@@ -94,12 +170,57 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnToggleThemeClick(object sender, RoutedEventArgs e)
+    /// <summary>The theme menu: follow Windows (the default), light or dark; under high contrast the Windows colors are used.</summary>
+    private void OnThemeButtonClick(object sender, RoutedEventArgs e)
     {
-        ThemeManager.Toggle();
-        ThemeToggleButton.ToolTip = ThemeManager.IsDark
-            ? "Switch to light theme"
-            : "Switch to dark theme";
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        foreach (var (preference, header) in new[] { (ThemePreference.System, "_Follow Windows"), (ThemePreference.Light, "_Light"), (ThemePreference.Dark, "_Dark") })
+        {
+            var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = ThemeManager.Preference == preference };
+            item.Click += (_, _) => ThemeManager.SetPreference(preference);
+            menu.Items.Add(item);
+        }
+
+        if (ThemeManager.Current == ThemeVariant.HighContrast)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(new MenuItem { Header = "High contrast is on: the Windows colors are used", IsEnabled = false });
+        }
+
+        menu.IsOpen = true;
+    }
+
+    /// <summary>The status bar and the notification are live regions: a screen reader reads a new text.</summary>
+    private void OnLiveTextChanged(object? sender, System.Windows.Data.DataTransferEventArgs e)
+    {
+        if (sender is UIElement element)
+        {
+            var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(element)
+                ?? System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(element);
+            peer?.RaiseAutomationEvent(System.Windows.Automation.Peers.AutomationEvents.LiveRegionChanged);
+        }
+    }
+
+    private void OnThemeChanged(object? sender, EventArgs e)
+    {
+        UpdateThemeButton();
+    }
+
+    private void UpdateThemeButton()
+    {
+        var shown = ThemeManager.Current switch
+        {
+            ThemeVariant.Dark => "dark",
+            ThemeVariant.HighContrast => "high contrast",
+            _ => "light"
+        };
+        var chosen = ThemeManager.Preference switch
+        {
+            ThemePreference.Light => "Light",
+            ThemePreference.Dark => "Dark",
+            _ => "Follow Windows"
+        };
+        ThemeToggleButton.ToolTip = $"Theme: {chosen} (now {shown})";
     }
 
     private void OnSelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
@@ -107,14 +228,7 @@ public partial class MainWindow : Window
         _viewModel.Tree.SelectedNode = e.NewValue as FileTreeNode;
     }
 
-    private void OnTreeViewItemExpanded(object sender, RoutedEventArgs e)
-    {
-        if (e.OriginalSource is TreeViewItem { DataContext: FileTreeNode node })
-        {
-            _viewModel.Tree.LoadChildren(node);
-        }
-    }
-
+    /// <summary>A right click selects the item under the mouse (the context menu acts on it).</summary>
     private void OnTreeViewPreviewMouseRightButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (FindVisualParent<TreeViewItem>(e.OriginalSource as DependencyObject) is { } treeViewItem)
@@ -124,17 +238,78 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnApplyModeMenuItemClick(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// The menu acts on the item under the mouse, or on the selected item when it was opened
+    /// from the keyboard; over empty space it does not open at all.
+    /// </summary>
+    private void OnTreeViewContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
-        if (sender is MenuItem { Tag: string modeName } && Enum.TryParse<CollectionMode>(modeName, out var mode))
+        var openedByKeyboard = e.CursorLeft < 0 && e.CursorTop < 0;
+        var target = openedByKeyboard
+            ? _viewModel.Tree.SelectedNode
+            : (FindVisualParent<TreeViewItem>(e.OriginalSource as DependencyObject)?.DataContext as FileTreeNode);
+        if (!_viewModel.Tree.PrepareContextMenu(target))
         {
-            _viewModel.Tree.ApplyMode(mode);
+            e.Handled = true;
         }
     }
 
-    private void OnResetLocalRuleMenuItemClick(object sender, RoutedEventArgs e)
+    /// <summary>A folder dragged over the window can be dropped to become the scan root; text dragged into a field is left alone.</summary>
+    private void OnWindowPreviewDragOver(object sender, DragEventArgs e)
     {
-        _viewModel.Tree.ResetLocalRuleCommand.Execute(null);
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            return;
+        }
+
+        e.Effects = MainWindowViewModel.CanOpenDroppedPaths(e.Data.GetData(DataFormats.FileDrop) as string[]) ? DragDropEffects.Link : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void OnWindowPreviewDrop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var paths = e.Data.GetData(DataFormats.FileDrop) as string[];
+        // The drop source waits for this handler: the folder opens (and may ask) after it returns.
+        Dispatcher.InvokeAsync(() =>
+        {
+            Activate();
+            _viewModel.OpenDroppedPaths(paths);
+        });
+    }
+
+    /// <summary>"Recent": the folders opened recently, and "Clear list".</summary>
+    private void OnRecentRootsClick(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        foreach (var folder in _viewModel.RecentRoots)
+        {
+            var item = new MenuItem { Header = folder, Command = _viewModel.OpenRecentRootCommand, CommandParameter = folder };
+            menu.Items.Add(item);
+        }
+
+        if (menu.Items.Count == 0)
+        {
+            menu.Items.Add(new MenuItem { Header = "No folders yet", IsEnabled = false });
+        }
+
+        menu.Items.Add(new Separator());
+        menu.Items.Add(new MenuItem { Header = "Clear list", Command = _viewModel.ClearRecentRootsCommand });
+        menu.IsOpen = true;
+    }
+
+    /// <summary>A folder of the "Recent folders" list on the first-run panel.</summary>
+    private void OnRecentRootButtonClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string folder })
+        {
+            _viewModel.OpenRecentRootCommand.Execute(folder);
+        }
     }
 
     /// <summary>The "Quick report" window: one at a time, beside the main window; a second request brings it to the front.</summary>
@@ -190,7 +365,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Keys of the search list: 1–4 set a mode, 0 resets the rule, Ctrl+C copies the paths, Esc clears the search.</summary>
+    /// <summary>Keys of the search list: 1–4 set a mode, Del (or 0) resets the rule, Ctrl+C copies the paths, Esc clears the search.</summary>
     private void OnSearchResultsPreviewKeyDown(object sender, KeyEventArgs e)
     {
         var search = _viewModel.Search;
@@ -206,14 +381,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        CollectionMode? mode = e.Key switch
-        {
-            Key.D1 or Key.NumPad1 => CollectionMode.Full,
-            Key.D2 or Key.NumPad2 => CollectionMode.Signatures,
-            Key.D3 or Key.NumPad3 => CollectionMode.Listed,
-            Key.D4 or Key.NumPad4 => CollectionMode.Excluded,
-            _ => null
-        };
+        CollectionMode? mode = ToCollectionMode(e.Key);
         if (mode is { } selectedMode)
         {
             if (search.ApplyModeCommand.CanExecute(selectedMode))
@@ -223,7 +391,7 @@ public partial class MainWindow : Window
 
             e.Handled = true;
         }
-        else if (e.Key is Key.D0 or Key.NumPad0)
+        else if (e.Key is Key.Delete or Key.D0 or Key.NumPad0)
         {
             if (search.ResetRulesCommand.CanExecute(null))
             {

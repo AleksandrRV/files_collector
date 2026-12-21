@@ -29,7 +29,7 @@ public sealed class PlanCalculationTests : IDisposable
         host.WaitForPlan();
         viewModel.Presets.DiscardCommand.Execute(null);
         host.WaitForPlan();
-        viewModel.ReloadCommand.Execute(null);
+        viewModel.RefreshCommand.Execute(null);
         host.WaitForPlan();
 
         planner.Calls.Should().HaveCountGreaterThanOrEqualTo(4);

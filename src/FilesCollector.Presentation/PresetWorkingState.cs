@@ -10,6 +10,7 @@ namespace FilesCollector.Presentation;
 /// </summary>
 internal sealed record PresetWorkingState(
     CollectionMode GlobalMode,
+    bool RememberScanRoot,
     string ScanRootPath,
     Guid? PrefixPresetId,
     IReadOnlyList<ExtensionRule> ExtensionRules,
@@ -33,9 +34,11 @@ internal sealed record PresetWorkingState(
     public static PresetWorkingState Capture(Preset preset, RuleSet rules, string scanRoot, Guid? prefixPresetId)
     {
         var options = preset.ScanOptions;
+        // A preset that does not remember its folder does not change with it either.
         return new PresetWorkingState(
             preset.GlobalMode,
-            scanRoot,
+            preset.RememberScanRoot,
+            preset.RememberScanRoot ? scanRoot : string.Empty,
             prefixPresetId,
             preset.ExtensionRules.ToArray(),
             rules.Rules.ToArray(),
@@ -64,6 +67,7 @@ internal sealed record PresetWorkingState(
     {
         ArgumentNullException.ThrowIfNull(other);
         return GlobalMode == other.GlobalMode &&
+            RememberScanRoot == other.RememberScanRoot &&
             string.Equals(ScanRootPath, other.ScanRootPath, StringComparison.OrdinalIgnoreCase) &&
             PrefixPresetId == other.PrefixPresetId &&
             IncludeAllExtensions == other.IncludeAllExtensions &&

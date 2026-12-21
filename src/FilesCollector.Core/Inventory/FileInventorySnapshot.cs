@@ -8,9 +8,11 @@ public sealed class FileInventorySnapshot
     /// Version 3: files record whether they are reparse points (file links), and the
     /// program data directory is not walked.
     /// Version 4: the compact cache — relative paths only, grouped by directory, without
-    /// property names. Caches of older versions are discarded and rebuilt.
+    /// property names.
+    /// Version 5: directories are recorded too (<see cref="Directories"/>), including empty
+    /// ones and those that are not walked. Caches of older versions are discarded and rebuilt.
     /// </summary>
-    public const int CurrentSchemaVersion = 4;
+    public const int CurrentSchemaVersion = 5;
 
     public int SchemaVersion { get; set; } = CurrentSchemaVersion;
 
@@ -30,7 +32,30 @@ public sealed class FileInventorySnapshot
     /// </summary>
     public List<FileInventoryEntry> Files { get; set; } = [];
 
+    /// <summary>
+    /// Every directory under the root, in path order like <see cref="Files"/>: the folders of
+    /// the tree, empty ones and those that are not walked (version control, links that are not
+    /// followed, unreadable ones) included. A directory that holds files but is missing here
+    /// (a snapshot built in code) counts as an ordinary walked directory.
+    /// </summary>
+    public List<DirectoryInventoryEntry> Directories { get; set; } = [];
+
     public Dictionary<string, int> ExtensionCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Puts <see cref="Files"/> and <see cref="Directories"/> in path order; see <see cref="SortFilesByPath"/>.</summary>
+    public void SortByPath()
+    {
+        SortFilesByPath();
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        for (var index = 1; index < Directories.Count; index++)
+        {
+            if (comparer.Compare(Directories[index - 1].RelativePath, Directories[index].RelativePath) > 0)
+            {
+                Directories = Directories.OrderBy(directory => directory.RelativePath, comparer).ToList();
+                return;
+            }
+        }
+    }
 
     /// <summary>
     /// Puts <see cref="Files"/> in path order (case-insensitive). The sort is stable: paths

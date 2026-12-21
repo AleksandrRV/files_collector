@@ -58,7 +58,8 @@ public sealed class JsonAppSessionStoreTests : IDisposable
         {
             new AppSettings { SearchMatchCase = true },
             new AppSettings { SearchIncludeFolders = true },
-            new AppSettings { SearchShowAbsolutePaths = true }
+            new AppSettings { SearchShowAbsolutePaths = true },
+            new AppSettings { CheckSecretsBeforeExport = false }
         })
         {
             CreateStore().SaveSettings(settings);
@@ -176,6 +177,49 @@ public sealed class JsonAppSessionStoreTests : IDisposable
         {
             Directory.Delete(_testDirectory, true);
         }
+    }
+
+    [Fact]
+    public void The_secret_check_is_on_unless_stored_as_off()
+    {
+        AppSettings.Default.CheckSecretsBeforeExport.Should().BeTrue("exports are checked for secrets by default");
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, "{ \"CheckSecretsBeforeExport\": \"no\", \"PdfMaxPages\": 7 }");
+        CreateStore().LoadSettings().PdfMaxPages.Should().Be(7, "the file is the one the store reads");
+        CreateStore().LoadSettings().CheckSecretsBeforeExport.Should().BeTrue("a value that is not false keeps the check on");
+
+        CreateStore().SaveSettings(AppSettings.Default with { CheckSecretsBeforeExport = false });
+        CreateStore().LoadSettings().CheckSecretsBeforeExport.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Recent_roots_are_kept_in_order_once_each_and_at_most_ten()
+    {
+        var store = CreateStore();
+        store.GetRecentRoots().Should().BeEmpty();
+        var roots = Enumerable.Range(0, 12).Select(index => Path.Combine(_testDirectory, $"project{index}")).ToList();
+
+        store.SetRecentRoots(roots);
+
+        CreateStore().GetRecentRoots().Should().Equal(roots.Take(10), "the latest come first and the list is cut at ten");
+        store.SetLastPresetId(Guid.NewGuid());
+        CreateStore().GetRecentRoots().Should().HaveCount(10, "other values of the file do not touch the list");
+    }
+
+    [Fact]
+    public void A_recent_roots_list_edited_by_hand_keeps_only_full_paths_once()
+    {
+        var full = Path.Combine(_testDirectory, "Project");
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+        {
+            ["RecentRoots"] = new object?[] { full, "relative\\path", 42, null, "", full.ToUpperInvariant(), Path.Combine(_testDirectory, "Other") }
+        }));
+
+        CreateStore().GetRecentRoots().Should().Equal(full, Path.Combine(_testDirectory, "Other"));
+
+        File.WriteAllText(SettingsPath, "{ \"RecentRoots\": \"not a list\" }");
+        CreateStore().GetRecentRoots().Should().BeEmpty();
     }
 
     private JsonAppSessionStore CreateStore()
