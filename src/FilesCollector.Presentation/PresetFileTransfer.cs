@@ -3,6 +3,7 @@ using System.Security;
 using System.Text;
 using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Presets;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 
 namespace FilesCollector.Presentation;
@@ -13,10 +14,10 @@ internal static class PresetFileTransfer
     /// <summary>Larger files are refused before they are read.</summary>
     public const long MaxImportFileBytes = 16L * 1024 * 1024;
 
-    /// <summary>Choices of the open and save dialogs.</summary>
-    public static readonly IReadOnlyList<FileTypeFilter> FileFilters =
+    /// <summary>Choices of the open and save dialogs, named in the current interface language.</summary>
+    public static IReadOnlyList<FileTypeFilter> FileFilters =>
     [
-        new("JSON preset (*.json)", ["*.json"]),
+        new(UiText.PresetFileFilter, ["*.json"]),
         FileTypeFilter.AllFiles
     ];
 
@@ -47,7 +48,7 @@ internal static class PresetFileTransfer
             var fileInfo = new FileInfo(filePath);
             if (fileInfo.Length > MaxImportFileBytes)
             {
-                error = $"The file is {DisplayFormat.Size(fileInfo.Length)}; preset files larger than {DisplayFormat.Size(MaxImportFileBytes)} are not accepted.";
+                error = UiText.FilePresetFilesLargerThanNot(DisplayFormat.Size(fileInfo.Length), DisplayFormat.Size(MaxImportFileBytes));
                 return false;
             }
 
@@ -61,7 +62,7 @@ internal static class PresetFileTransfer
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
         {
-            error = $"The file could not be read: {exception.Message}";
+            error = UiText.FileCouldNotRead(exception.Message);
             readException = exception;
             return false;
         }
@@ -75,7 +76,7 @@ internal static class PresetFileTransfer
     /// </summary>
     public static string CreateUniqueName(string baseName, IReadOnlyCollection<PresetListItem> existingPresets)
     {
-        var trimmed = string.IsNullOrWhiteSpace(baseName) ? "Imported preset" : FileNames.Sanitize(baseName, "preset");
+        var trimmed = string.IsNullOrWhiteSpace(baseName) ? UiText.ImportedPreset : FileNames.Sanitize(baseName, "preset");
         if (trimmed.Length > PresetImportValidator.MaxNameLength)
         {
             trimmed = trimmed[..PresetImportValidator.MaxNameLength].TrimEnd();

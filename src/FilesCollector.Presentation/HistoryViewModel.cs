@@ -2,6 +2,7 @@ using System.Text;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core;
 using FilesCollector.Core.Reporting;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 using Microsoft.Extensions.Logging;
@@ -101,8 +102,8 @@ public sealed partial class HistoryViewModel
         }
 
         _session.StatusText = await _clipboard.TryCopyAsync(item.FilePath, CancellationToken.None)
-            ? $"Path copied: {item.FilePath}"
-            : "Could not copy the path: the clipboard is in use by another program. Try again.";
+            ? UiText.PathCopied(item.FilePath)
+            : UiText.CouldNotCopyPathClipboardUse;
     }
 
     /// <summary>Puts the text of a report on the clipboard, with the same limit and question as "Copy to clipboard".</summary>
@@ -120,7 +121,7 @@ public sealed partial class HistoryViewModel
             var size = new FileInfo(item.FilePath).Length;
             if (size > _clipboard.MaxReportBytes)
             {
-                _session.StatusText = $"The report is larger than {DisplayFormat.Size(_clipboard.MaxReportBytes)}, too large for the clipboard: {item.DisplayName}";
+                _session.StatusText = UiText.HistoryReportTooLargeForClipboard(DisplayFormat.Size(_clipboard.MaxReportBytes), item.DisplayName);
                 return;
             }
 
@@ -128,7 +129,7 @@ public sealed partial class HistoryViewModel
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _session.StatusText = $"Could not read the report: {exception.Message}";
+            _session.StatusText = UiText.CouldNotReadReport(exception.Message);
             _logger.LogWarning(exception, "The report {ReportPath} could not be read for the clipboard.", item.FilePath);
             return;
         }
@@ -137,19 +138,19 @@ public sealed partial class HistoryViewModel
         var bytes = Encoding.UTF8.GetByteCount(text);
         if (!_clipboard.ConfirmSize(bytes, fileCount))
         {
-            _session.StatusText = "Copying to the clipboard canceled.";
+            _session.StatusText = UiText.CopyingCanceled;
             return;
         }
 
         if (!await _clipboard.TryCopyAsync(text, CancellationToken.None))
         {
-            _session.StatusText = "Could not copy the report: the clipboard is in use by another program. Try again.";
+            _session.StatusText = UiText.ClipboardBusyReport;
             return;
         }
 
         var description = ReportClipboard.Describe(fileCount, bytes);
-        _session.StatusText = $"Copied to the clipboard: {item.DisplayName} ({description}).";
-        _toast.Show($"Copied: {description}");
+        _session.StatusText = UiText.CopiedToClipboardItem(item.DisplayName, description);
+        _toast.Show(UiText.CopiedToast(description));
     }
 
     /// <summary>Only the Markdown report has text to copy (not a ZIP archive or a PDF).</summary>
@@ -170,7 +171,7 @@ public sealed partial class HistoryViewModel
         }
 
         Items.Remove(item);
-        _session.StatusText = $"The report no longer exists: {item.DisplayName}";
+        _session.StatusText = UiText.ReportNoLongerExists(item.DisplayName);
         return false;
     }
 }

@@ -192,6 +192,24 @@ public sealed class JsonAppSessionStoreTests : IDisposable
         CreateStore().LoadSettings().CheckSecretsBeforeExport.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("ru", "ru")]
+    [InlineData("en", "en")]
+    [InlineData("", "")]
+    [InlineData("de", "")]
+    [InlineData("RU", "")]
+    public void The_interface_language_is_stored_and_an_unknown_one_follows_Windows(string stored, string expected)
+    {
+        AppSettings.Default.Language.Should().BeEmpty("the interface follows the language of Windows by default");
+        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+        File.WriteAllText(SettingsPath, $"{{ \"Language\": \"{stored}\" }}");
+
+        CreateStore().LoadSettings().Language.Should().Be(expected);
+
+        CreateStore().SaveSettings(AppSettings.Default with { Language = "ru", CreateManifest = true });
+        CreateStore().LoadSettings().Should().Be(AppSettings.Default with { Language = "ru", CreateManifest = true });
+    }
+
     [Fact]
     public void Recent_roots_are_kept_in_order_once_each_and_at_most_ten()
     {

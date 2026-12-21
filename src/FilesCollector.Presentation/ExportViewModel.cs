@@ -7,6 +7,7 @@ using FilesCollector.Core.Reporting;
 using FilesCollector.Core.Rules;
 using FilesCollector.Core.Secrets;
 using FilesCollector.Core.Signatures;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 using Microsoft.Extensions.Logging;
@@ -59,6 +60,8 @@ public sealed partial class ExportViewModel : ObservableObject
     private readonly UiServices _ui;
     private readonly ISecretScanner _secretScanner;
     private readonly ILogger<ExportViewModel> _logger;
+    // Whether GenerationStatus still says that no report was created (nothing was exported).
+    private bool _isInitialStatus = true;
     private readonly HashSet<(string FullPath, FileVersion Version)> _acceptedSecretFiles = [];
     private CancellationTokenSource? _externalCancellation;
 
@@ -125,7 +128,25 @@ public sealed partial class ExportViewModel : ObservableObject
     private bool isGeneratingReport;
 
     [ObservableProperty]
-    private string generationStatus = "No report has been created.";
+    private string generationStatus = UiText.NoReportHasBeenCreated;
+
+    /// <summary>
+    /// The language changed: the line still saying that no report was created is read again.
+    /// The outcome of an export keeps the language it was reported in until the next export.
+    /// </summary>
+    public void RefreshTexts()
+    {
+        if (_isInitialStatus)
+        {
+            GenerationStatus = UiText.NoReportHasBeenCreated;
+            _isInitialStatus = true;
+        }
+    }
+
+    partial void OnGenerationStatusChanged(string value)
+    {
+        _isInitialStatus = false;
+    }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenOutputCommand))]
@@ -230,7 +251,7 @@ public sealed partial class ExportViewModel : ObservableObject
         ReportGenerationRequest? request = null;
         try
         {
-            GenerationStatus = "Preparing report generation...";
+            GenerationStatus = UiText.PreparingReportGeneration;
             request = await (prepareRequest ?? PrepareRequestAsync)(cancellationToken);
             if (request is not null)
             {
@@ -244,29 +265,29 @@ public sealed partial class ExportViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
-            GenerationStatus = "Report generation canceled.";
+            GenerationStatus = UiText.ReportGenerationCanceled;
         }
         catch (ReportTooLargeException exception)
         {
-            GenerationStatus = $"The report is larger than {DisplayFormat.Size(exception.LimitBytes)}, too large for the clipboard. Use Create report instead.";
+            GenerationStatus = UiText.ClipboardReportTooLarge(DisplayFormat.Size(exception.LimitBytes));
         }
         catch (PdfPageLimitException exception)
         {
-            GenerationStatus = $"The report does not fit into {exception.MaxPages} page(s) even at {exception.MinimumFontSize} pt (it needs {exception.RequiredPages}). Raise the page limit in Settings or collect fewer files.";
+            GenerationStatus = UiText.ReportDoesNotFitIntoPage(exception.MaxPages, exception.MinimumFontSize, exception.RequiredPages);
         }
         catch (IOException exception)
         {
-            GenerationStatus = $"Report generation failed: {exception.Message}";
+            GenerationStatus = UiText.ReportGenerationFailed(exception.Message);
             _logger.LogWarning(exception, "Report generation failed for preset {PresetName}.", request?.PresetName);
         }
         catch (UnauthorizedAccessException exception)
         {
-            GenerationStatus = $"Report generation failed: {exception.Message}";
+            GenerationStatus = UiText.ReportGenerationFailed(exception.Message);
             _logger.LogWarning(exception, "Report generation was denied access for preset {PresetName}.", request?.PresetName);
         }
         catch (Exception exception)
         {
-            GenerationStatus = $"Report generation failed unexpectedly: {exception.Message}";
+            GenerationStatus = UiText.ReportGenerationFailedUnexpectedly(exception.Message);
             _logger.LogError(exception, "Unexpected report generation failure for preset {PresetName}.", request?.PresetName);
         }
         finally
@@ -285,14 +306,14 @@ public sealed partial class ExportViewModel : ObservableObject
         var plan = await _plan.GetUpToDatePlanAsync(cancellationToken);
         if (plan is null)
         {
-            GenerationStatus = "The report plan is not available.";
+            GenerationStatus = UiText.ReportPlanNotAvailable;
             return null;
         }
 
         if (!_inventory.TryGetCurrentSnapshot(out _))
         {
             // Defensive: the plan must describe the root written into the report.
-            GenerationStatus = "The report plan does not match the current scan root. Refresh the inventory.";
+            GenerationStatus = UiText.ReportPlanDoesNotMatchCurrent;
             return null;
         }
 
@@ -300,7 +321,7 @@ public sealed partial class ExportViewModel : ObservableObject
         return new ReportGenerationRequest(
             _session.ScanRoot,
             preset.Name,
-            _prefixPresets.SelectedName,
+            _prefixPresets.ReportName,
             _prefixPresets.Content,
             preset.ScanOptions.RedactRootPath,
             preset.ScanOptions.IncludeFileMetadataBlocks,
@@ -326,8 +347,8 @@ public sealed partial class ExportViewModel : ObservableObject
             return request;
         }
 
-        GenerationStatus = "Checking files for secrets...";
-        var progress = new Progress<SecretScanProgress>(value => GenerationStatus = $"Checking files for secrets {value.CheckedFiles}/{value.TotalFiles}...");
+        GenerationStatus = UiText.CheckingFilesForSecrets;
+        var progress = new Progress<SecretScanProgress>(value => GenerationStatus = UiText.CheckingFilesForSecretsProgress(value.CheckedFiles, value.TotalFiles));
         var findings = await _secretScanner.ScanAsync(request.Plan.Items, progress, cancellationToken);
         var open = findings.Where(finding => !_acceptedSecretFiles.Contains((finding.FullPath, finding.Version))).ToList();
         if (open.Count == 0)
@@ -360,7 +381,7 @@ public sealed partial class ExportViewModel : ObservableObject
 
                 return request with { Plan = new CollectionPlan(items, request.Plan.ExtensionCounts) };
             default:
-                GenerationStatus = $"Export canceled: {open.Count} file(s) may hold secrets.";
+                GenerationStatus = UiText.ExportCanceledSecrets(open.Count);
                 return null;
         }
     }
@@ -371,9 +392,9 @@ public sealed partial class ExportViewModel : ObservableObject
         {
             var action = value.Stage switch
             {
-                ExportStage.Archive => "Archiving",
-                ExportStage.Pdf => "Writing PDF page",
-                _ => "Processing"
+                ExportStage.Archive => UiText.Archiving,
+                ExportStage.Pdf => UiText.WritingPdfPage,
+                _ => UiText.Processing
             };
             GenerationStatus = $"{action} {value.CompletedFiles}/{value.TotalFiles}: {value.CurrentPath}";
         });
@@ -390,8 +411,8 @@ public sealed partial class ExportViewModel : ObservableObject
             },
             cancellationToken);
         var created = OnReportSaved(result);
-        GenerationStatus = $"Report created: {created}";
-        _toast.Show($"Report created: {created}");
+        GenerationStatus = UiText.ReportCreated(created);
+        _toast.Show(UiText.ReportCreated(created));
     }
 
     private async Task CopyReportToClipboardCoreAsync(ReportGenerationRequest request, CancellationToken cancellationToken)
@@ -403,11 +424,11 @@ public sealed partial class ExportViewModel : ObservableObject
             () => saveFile ? WriteFileAndRead(request, maxBytes, progress, cancellationToken) : WriteText(request, maxBytes, progress, cancellationToken),
             cancellationToken);
 
-        var saved = saveFile ? $" Saved: {OnReportSaved(result)}." : string.Empty;
+        var saved = saveFile ? UiText.SavedSuffix(OnReportSaved(result)) : string.Empty;
         if (text is null)
         {
             // Only with the file: it is kept, the clipboard is not touched.
-            GenerationStatus = $"The report is larger than {DisplayFormat.Size(maxBytes)}, too large for the clipboard.{saved}";
+            GenerationStatus = UiText.ClipboardReportTooLargeSaved(DisplayFormat.Size(maxBytes), saved);
             return;
         }
 
@@ -415,19 +436,19 @@ public sealed partial class ExportViewModel : ObservableObject
         var bytes = Encoding.UTF8.GetByteCount(text);
         if (!_clipboard.ConfirmSize(bytes, fileCount))
         {
-            GenerationStatus = $"Copying to the clipboard canceled.{saved}";
+            GenerationStatus = UiText.CopyingCanceledSaved(saved);
             return;
         }
 
         if (!await _clipboard.TryCopyAsync(text, cancellationToken))
         {
-            GenerationStatus = $"Could not copy the report: the clipboard is in use by another program. Try again.{saved}";
+            GenerationStatus = UiText.ClipboardBusySaved(saved);
             return;
         }
 
         var description = ReportClipboard.Describe(fileCount, bytes);
-        GenerationStatus = $"Copied to the clipboard: {description}.{saved}";
-        _toast.Show($"Copied: {description}");
+        GenerationStatus = UiText.CopiedToClipboardSaved(description, saved);
+        _toast.Show(UiText.CopiedToast(description));
     }
 
     private async Task ExportArchiveCoreAsync(ReportGenerationRequest request, CancellationToken cancellationToken)
@@ -435,7 +456,7 @@ public sealed partial class ExportViewModel : ObservableObject
         var includeReport = _settings.Current.IncludeReportInArchive;
         if (request.Plan.FullCount + request.Plan.SignaturesCount == 0 && !includeReport)
         {
-            GenerationStatus = "Nothing to archive: no file is in Full or Signatures mode.";
+            GenerationStatus = UiText.NothingArchiveNoFileFullSignatures;
             return;
         }
 
@@ -445,17 +466,17 @@ public sealed partial class ExportViewModel : ObservableObject
         _history.Load();
 
         var name = Path.GetFileName(result.ArchivePath);
-        var summary = $"{DisplayFormat.Files(result.FileCount)}, {DisplayFormat.Size(result.TotalBytes)}{(result.ReportFileName is null ? string.Empty : ", with the report")}";
+        var summary = $"{DisplayFormat.Files(result.FileCount)}, {DisplayFormat.Size(result.TotalBytes)}{(result.ReportFileName is null ? string.Empty : UiText.WithReportSuffix)}";
         if (result.Skipped.Count == 0)
         {
-            GenerationStatus = $"ZIP archive created: {name} ({summary}).";
-            _toast.Show($"ZIP archive created: {summary}");
+            GenerationStatus = UiText.ZipArchiveCreated(name, summary);
+            _toast.Show(UiText.ZipArchiveCreatedToast(summary));
             return;
         }
 
-        GenerationStatus = $"ZIP archive created: {name} ({summary}); {DisplayFormat.Files(result.Skipped.Count)} skipped.";
-        _toast.Show($"ZIP archive created: {summary}; {result.Skipped.Count} skipped");
-        _ui.Dialogs.ShowMessage("Some files were not archived", DescribeSkipped(name, result.Skipped));
+        GenerationStatus = UiText.ZipArchiveCreatedSkipped(name, summary, DisplayFormat.Files(result.Skipped.Count));
+        _toast.Show(UiText.ZipArchiveCreatedSkippedToast(summary, result.Skipped.Count));
+        _ui.Dialogs.ShowMessage(UiText.SomeFilesWereNotArchived, DescribeSkipped(name, result.Skipped));
     }
 
     private async Task ExportPdfCoreAsync(ReportGenerationRequest request, CancellationToken cancellationToken)
@@ -469,30 +490,30 @@ public sealed partial class ExportViewModel : ObservableObject
         }
         catch (ReportTooLargeException exception)
         {
-            GenerationStatus = $"The report is larger than {DisplayFormat.Size(exception.LimitBytes)}, too large for a PDF. Use Create report instead.";
+            GenerationStatus = UiText.PdfReportTooLarge(DisplayFormat.Size(exception.LimitBytes));
             return;
         }
 
         LastOutputPath = result.PdfPath;
         _history.Load();
-        var columns = result.Columns > 1 ? $", {result.Columns} columns" : string.Empty;
-        var summary = $"{result.PageCount} page(s), {result.FontSize.ToString("0.#", System.Globalization.CultureInfo.CurrentCulture)} pt{columns}";
-        GenerationStatus = $"PDF created: {Path.GetFileName(result.PdfPath)} ({summary}, {DisplayFormat.Files(result.FileCount)}).";
-        _toast.Show($"PDF created: {summary}");
+        var columns = result.Columns > 1 ? UiText.PdfColumns(result.Columns) : string.Empty;
+        var summary = UiText.PdfSummary(result.PageCount, result.FontSize, columns);
+        GenerationStatus = UiText.PdfCreated(Path.GetFileName(result.PdfPath), summary, DisplayFormat.Files(result.FileCount));
+        _toast.Show(UiText.PdfCreatedToast(summary));
     }
 
     private static string DescribeSkipped(string archiveName, IReadOnlyList<ArchiveSkippedFile> skipped)
     {
         var lines = new List<string>
         {
-            $"{archiveName} was created without {DisplayFormat.Files(skipped.Count)}:",
+            UiText.ArchiveCreatedWithout(archiveName, DisplayFormat.Files(skipped.Count)),
             string.Empty
         };
         lines.AddRange(skipped.Take(MaxSkippedFilesShown).Select(file =>
-            $"• {file.RelativePath} — {ReasonCodes.Describe(file.Reason)}{(file.Detail is null ? string.Empty : $" ({file.Detail.TrimEnd('.')})")}"));
+            UiText.SkippedFileLine(file.RelativePath, UiText.ReasonDescription(file.Reason), file.Detail is null ? string.Empty : UiText.DetailSuffix(file.Detail.TrimEnd('.')))));
         if (skipped.Count > MaxSkippedFilesShown)
         {
-            lines.Add($"…and {skipped.Count - MaxSkippedFilesShown} more.");
+            lines.Add(UiText.AndMoreFiles(skipped.Count - MaxSkippedFilesShown));
         }
 
         return string.Join(Environment.NewLine, lines);
@@ -533,7 +554,7 @@ public sealed partial class ExportViewModel : ObservableObject
     {
         LastOutputPath = result.ReportPath;
         _history.Load();
-        return result.ManifestPath is null ? result.ReportFileName : $"{result.ReportFileName} (with manifest)";
+        return result.ManifestPath is null ? result.ReportFileName : UiText.WithManifest(result.ReportFileName);
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenOutput))]
@@ -547,7 +568,7 @@ public sealed partial class ExportViewModel : ObservableObject
         if (!File.Exists(LastOutputPath))
         {
             // The report was deleted or moved after it had been created.
-            _session.StatusText = $"The report no longer exists: {LastOutputPath}";
+            _session.StatusText = UiText.ReportNoLongerExists(LastOutputPath);
             OpenOutputCommand.NotifyCanExecuteChanged();
             _history.Load();
             return;

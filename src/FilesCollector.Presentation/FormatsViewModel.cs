@@ -35,6 +35,15 @@ public sealed partial class FormatsViewModel : ObservableObject
     [ObservableProperty]
     private bool includeAllExtensions = true;
 
+    /// <summary>The language changed: the texts of the rows are read again.</summary>
+    public void RefreshTexts()
+    {
+        foreach (var item in Items)
+        {
+            item.RefreshTexts();
+        }
+    }
+
     /// <summary>Shows the settings of a newly activated preset without reporting them as changes.</summary>
     public void Load(Preset preset)
     {

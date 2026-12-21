@@ -1,5 +1,6 @@
 using System.Windows;
 using FilesCollector.Core.Secrets;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 
 namespace FilesCollector.App;
@@ -15,12 +16,12 @@ public partial class SecretsWarningWindow : Window
         ArgumentNullException.ThrowIfNull(findings);
         InitializeComponent();
         HeadlineText.Text = findings.Count == 1
-            ? "1 file may hold a secret"
-            : $"{findings.Count} files may hold secrets";
+            ? UiText.OneFileMayHoldSecret
+            : UiText.FilesMayHoldSecrets(findings.Count);
         FindingsList.ItemsSource = findings;
         ExcludeNoteText.Text = excludeAddsRules
-            ? "Exclude and continue: the files are left out of this export and get an \"Excluded\" rule, so later exports leave them out too (Reset local rule includes a file again; the preset changes only when you save it)."
-            : "Exclude and continue: the files are left out of this export.";
+            ? UiText.ExcludeAndContinueWithRule
+            : UiText.ExcludeAndContinueNote;
     }
 
     /// <summary>The user's answer; <see cref="SecretsDecision.Cancel"/> until a button is pressed.</summary>

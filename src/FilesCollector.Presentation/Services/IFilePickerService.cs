@@ -1,10 +1,12 @@
+using FilesCollector.Presentation.Localization;
+
 namespace FilesCollector.Presentation.Services;
 
 /// <param name="Description">The name shown in the file type list, for example "JSON preset (*.json)".</param>
 /// <param name="Patterns">Wildcard patterns, for example "*.json".</param>
 public sealed record FileTypeFilter(string Description, IReadOnlyList<string> Patterns)
 {
-    public static FileTypeFilter AllFiles { get; } = new("All files (*.*)", ["*.*"]);
+    public static FileTypeFilter AllFiles => new(UiText.AllFilesFilter, ["*.*"]);
 }
 
 /// <summary>The system dialogs for choosing folders and files; called on the UI thread.</summary>

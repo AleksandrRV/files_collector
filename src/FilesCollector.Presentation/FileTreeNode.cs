@@ -3,6 +3,7 @@ using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Ignore;
 using FilesCollector.Core.Inventory;
 using FilesCollector.Core.Rules;
+using FilesCollector.Presentation.Localization;
 
 namespace FilesCollector.Presentation;
 
@@ -24,6 +25,8 @@ public sealed partial class FileTreeNode : ObservableObject
     internal const string LinkGlyph = "\uE71B";
     internal const string LockGlyph = "\uE72E";
 
+    private readonly string _name;
+
     private FileTreeNode(
         string fullPath,
         string relativePath,
@@ -37,7 +40,7 @@ public sealed partial class FileTreeNode : ObservableObject
     {
         FullPath = fullPath;
         RelativePath = relativePath;
-        DisplayName = displayName;
+        _name = displayName;
         Kind = kind;
         IsReparsePoint = isReparsePoint;
         IsAccessible = isAccessible;
@@ -50,7 +53,8 @@ public sealed partial class FileTreeNode : ObservableObject
 
     public string RelativePath { get; }
 
-    public string DisplayName { get; }
+    /// <summary>The name of the file or folder; for a placeholder its text in the interface language.</summary>
+    public string DisplayName => !IsPlaceholder ? _name : IsReadingInventoryMessage ? TreeViewModel.ReadingInventoryText : UiText.LoadingEllipsis;
 
     public EntryKind Kind { get; }
 
@@ -69,6 +73,12 @@ public sealed partial class FileTreeNode : ObservableObject
     public bool IsTraversed { get; }
 
     public bool IsPlaceholder { get; }
+
+    /// <summary>
+    /// The placeholder under the root while the inventory is read ("Reading the folder..."):
+    /// the only placeholder the tree shows as a line of its own.
+    /// </summary>
+    public bool IsReadingInventoryMessage { get; private init; }
 
     /// <summary>The children shown; a single placeholder while they are not (see <see cref="AreChildrenLoaded"/>).</summary>
     public BulkObservableCollection<FileTreeNode> Children { get; } = [];
@@ -114,25 +124,11 @@ public sealed partial class FileTreeNode : ObservableObject
     public bool IsDecidedByFilter => PlanReason is not null && EffectiveMode != RuleMode;
 
     /// <summary>Text of the source column: the rule source, or "Filter" when a filter decided.</summary>
-    public string SourceDisplayText => IsDecidedByFilter ? "Filter" : RuleSourceText;
+    public string SourceDisplayText => IsDecidedByFilter ? UiText.RuleSourceFilter : RuleSourceText;
 
-    public string EffectiveModeText => EffectiveMode switch
-    {
-        CollectionMode.Full => "Full",
-        CollectionMode.Signatures => "Signatures",
-        CollectionMode.Listed => "Listed",
-        CollectionMode.Excluded => "Excluded",
-        _ => throw new ArgumentOutOfRangeException()
-    };
+    public string EffectiveModeText => UiText.ModeName(EffectiveMode);
 
-    public string RuleSourceText => RuleSource switch
-    {
-        RuleSource.System => "System",
-        RuleSource.Local => "Local",
-        RuleSource.Inherited => "Inherited",
-        RuleSource.Global => "Global",
-        _ => throw new ArgumentOutOfRangeException()
-    };
+    public string RuleSourceText => UiText.RuleSourceName(RuleSource);
 
     public bool IsDimmed => !IsAccessible || IsReparsePoint || IsPlaceholder || EffectiveMode == CollectionMode.Excluded;
 
@@ -145,22 +141,22 @@ public sealed partial class FileTreeNode : ObservableObject
         IsExpanded && AreChildrenLoaded && Children.Count > 0 ? FolderOpenGlyph : FolderGlyph;
 
     public string StatusText =>
-        IsPlaceholder ? "Loading" :
-        !IsAccessible ? "Unavailable" :
-        IsReparsePoint ? "Reparse point" :
-        IsDirectory && !IsTraversed ? "Folder (not read)" :
-        IsDirectory ? "Folder" : "File";
+        IsPlaceholder ? UiText.Loading :
+        !IsAccessible ? UiText.Unavailable :
+        IsReparsePoint ? UiText.ReparsePoint :
+        IsDirectory && !IsTraversed ? UiText.FolderNotRead :
+        IsDirectory ? UiText.Folder : UiText.File;
 
     public string ToolTipText => !string.IsNullOrWhiteSpace(AccessError)
         ? $"{FullPath}{Environment.NewLine}{AccessError}"
         : IsReparsePoint
-            ? $"{FullPath}{Environment.NewLine}Reparse point (symbolic link or junction); it is traversed only when \"Follow reparse points\" is enabled."
+            ? UiText.ReparsePointSymbolicLinkJunctionTraversed(FullPath)
             : IsDirectory && !IsTraversed
                 ? SystemExclusions.IsVcsMetadataName(DisplayName)
-                    ? $"{FullPath}{Environment.NewLine}Version-control metadata: its content is never read or collected."
-                    : $"{FullPath}{Environment.NewLine}Its content is not read: the folder is nested too deep."
+                    ? UiText.VersionControlMetadataContentNeverRead(FullPath)
+                    : UiText.ContentNotReadFolderNestedToo(FullPath)
                 : PlanReason is not null
-                    ? $"{FullPath}{Environment.NewLine}{EffectiveModeText}: {PlanReason}"
+                    ? $"{FullPath}{Environment.NewLine}{EffectiveModeText}: {UiText.ReasonDescription(PlanReason)}"
                     : FullPath;
 
     public static FileTreeNode CreateRoot(string rootPath)
@@ -181,10 +177,22 @@ public sealed partial class FileTreeNode : ObservableObject
         return new FileTreeNode(entry.FullPath, entry.RelativePath, name, EntryKind.File, entry.IsReparsePoint, entry.IsAccessible, entry.AccessError, false, false);
     }
 
-    /// <param name="text">"Loading..." under a folder; a message under the root while the inventory is read.</param>
-    public static FileTreeNode CreatePlaceholder(string text = "Loading...")
+    /// <param name="isReadingInventoryMessage">
+    /// <see langword="true"/> for the message under the root while the inventory is read;
+    /// <see langword="false"/> for "Loading..." under a folder.
+    /// </param>
+    public static FileTreeNode CreatePlaceholder(bool isReadingInventoryMessage = false)
     {
-        return new FileTreeNode(string.Empty, string.Empty, text, EntryKind.File, false, true, null, false, true);
+        return new FileTreeNode(string.Empty, string.Empty, string.Empty, EntryKind.File, false, true, null, false, true)
+        {
+            IsReadingInventoryMessage = isReadingInventoryMessage
+        };
+    }
+
+    /// <summary>The language changed: every text of the node is read again.</summary>
+    public void RefreshTexts()
+    {
+        OnPropertyChanged(string.Empty);
     }
 
     /// <summary>
@@ -208,15 +216,15 @@ public sealed partial class FileTreeNode : ObservableObject
     }
 
     /// <summary>The children are not shown yet: a placeholder gives the folder its expander when it has any.</summary>
-    internal void SetChildrenNotLoaded(bool hasChildren, string placeholderText = "Loading...")
+    internal void SetChildrenNotLoaded(bool hasChildren, bool isReadingInventory = false)
     {
         AreChildrenLoaded = false;
         Source = default;
         if (hasChildren)
         {
-            if (Children is not [{ IsPlaceholder: true } placeholder] || placeholder.DisplayName != placeholderText)
+            if (Children is not [{ IsPlaceholder: true } placeholder] || placeholder.IsReadingInventoryMessage != isReadingInventory)
             {
-                Children.ReplaceAll([CreatePlaceholder(placeholderText)]);
+                Children.ReplaceAll([CreatePlaceholder(isReadingInventory)]);
             }
         }
         else if (Children.Count > 0)

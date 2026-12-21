@@ -4,6 +4,7 @@ using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Presets;
 using FilesCollector.Core.Rules;
 using FilesCollector.Core.Settings;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 using Microsoft.Extensions.Logging;
@@ -92,8 +93,8 @@ public sealed partial class PresetsViewModel : ObservableObject
             OnPropertyChanged();
             UpdateDirtyState();
             _session.StatusText = value
-                ? $"Preset '{ActiveName}' remembers its folder once saved."
-                : $"Preset '{ActiveName}' keeps the open folder once saved.";
+                ? UiText.PresetRemembersFolderOnceSaved(ActiveName)
+                : UiText.PresetKeepsOpenFolderOnceSaved(ActiveName);
         }
     }
 
@@ -134,7 +135,7 @@ public sealed partial class PresetsViewModel : ObservableObject
             return true;
         }
 
-        var decision = _ui.Dialogs.AskToSaveChanges("Unsaved changes", $"Save changes to preset '{ActiveName}'?");
+        var decision = _ui.Dialogs.AskToSaveChanges(UiText.UnsavedChanges, UiText.SaveChangesPreset(ActiveName));
         if (decision == UnsavedChangesDecision.Save && !SaveCurrent())
         {
             return false;
@@ -151,7 +152,7 @@ public sealed partial class PresetsViewModel : ObservableObject
             return;
         }
 
-        var name = RequestValidName("New preset", "Preset name:", string.Empty, null);
+        var name = RequestValidName(UiText.NewPreset, UiText.PresetName, string.Empty, null);
         if (name is null)
         {
             return;
@@ -174,7 +175,7 @@ public sealed partial class PresetsViewModel : ObservableObject
         _repository.Save(preset);
         LoadList();
         Activate(_repository.Get(preset.Id) ?? preset);
-        _session.StatusText = $"Preset created: {preset.Name}";
+        _session.StatusText = UiText.PresetCreated(preset.Name);
     }
 
     [RelayCommand]
@@ -186,7 +187,7 @@ public sealed partial class PresetsViewModel : ObservableObject
     [RelayCommand]
     private void SaveAs()
     {
-        var name = RequestValidName("Save preset as", "New preset name:", ActiveName, null);
+        var name = RequestValidName(UiText.SavePreset, UiText.NewPresetName, ActiveName, null);
         if (name is null)
         {
             return;
@@ -197,7 +198,7 @@ public sealed partial class PresetsViewModel : ObservableObject
         _repository.Save(preset);
         LoadList();
         Activate(_repository.Get(preset.Id) ?? preset);
-        _session.StatusText = $"Preset saved as: {preset.Name}";
+        _session.StatusText = UiText.PresetSavedAs(preset.Name);
     }
 
     /// <summary>
@@ -208,7 +209,7 @@ public sealed partial class PresetsViewModel : ObservableObject
     private void Rename()
     {
         var active = _session.ActivePreset;
-        var newName = RequestValidName("Rename preset", "Preset name:", ActiveName, active.Id);
+        var newName = RequestValidName(UiText.RenamePreset, UiText.PresetName, ActiveName, active.Id);
         if (newName is null)
         {
             return;
@@ -219,7 +220,7 @@ public sealed partial class PresetsViewModel : ObservableObject
             var stored = _repository.Get(active.Id);
             if (stored is null)
             {
-                _session.StatusText = "The preset is no longer available and cannot be renamed.";
+                _session.StatusText = UiText.PresetNoLongerAvailableCannotRenamed;
                 return;
             }
 
@@ -234,8 +235,8 @@ public sealed partial class PresetsViewModel : ObservableObject
             });
             OnPropertyChanged(nameof(SelectedId));
             _session.StatusText = IsDirty
-                ? $"Preset renamed: {newName}. Other changes are still unsaved."
-                : $"Preset renamed: {newName}";
+                ? UiText.PresetRenamedOtherChangesStillUnsaved(newName)
+                : UiText.PresetRenamed(newName);
         }
         catch (ArgumentException exception)
         {
@@ -243,7 +244,7 @@ public sealed partial class PresetsViewModel : ObservableObject
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _session.StatusText = $"Preset rename failed: {exception.Message}";
+            _session.StatusText = UiText.PresetRenameFailed(exception.Message);
             _logger.LogWarning(exception, "Preset rename failed.");
         }
     }
@@ -251,7 +252,7 @@ public sealed partial class PresetsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRenameOrDelete))]
     private void Delete()
     {
-        if (!_ui.Dialogs.Confirm("Delete preset", $"Delete preset '{ActiveName}'? This cannot be undone.", DialogSeverity.Warning))
+        if (!_ui.Dialogs.Confirm(UiText.DeletePreset, UiText.DeletePresetCannotUndone(ActiveName), DialogSeverity.Warning))
         {
             return;
         }
@@ -265,7 +266,7 @@ public sealed partial class PresetsViewModel : ObservableObject
         {
             LoadList();
             Activate(GetDefaultPreset());
-            _session.StatusText = "Preset deleted.";
+            _session.StatusText = UiText.PresetDeleted;
         }
     }
 
@@ -284,14 +285,14 @@ public sealed partial class PresetsViewModel : ObservableObject
         }
 
         Activate(saved);
-        _session.StatusText = "Unsaved preset changes discarded.";
+        _session.StatusText = UiText.UnsavedPresetChangesDiscarded;
     }
 
     [RelayCommand]
     private void Export()
     {
         var suggestedFileName = $"{FileNames.Sanitize(ActiveName, "preset")}.preset.json";
-        var filePath = _ui.FilePicker.PickFileToSave("Export preset", PresetFileTransfer.FileFilters, suggestedFileName);
+        var filePath = _ui.FilePicker.PickFileToSave(UiText.ExportPreset, PresetFileTransfer.FileFilters, suggestedFileName);
         if (string.IsNullOrWhiteSpace(filePath))
         {
             return;
@@ -304,11 +305,11 @@ public sealed partial class PresetsViewModel : ObservableObject
             // assembled from the current state.
             var active = _session.ActivePreset;
             PresetFileTransfer.Export(CreateCurrentPreset(active.Id, ActiveName, active.CreatedAt, active.UpdatedAt), filePath);
-            _session.StatusText = $"Preset exported: {filePath}";
+            _session.StatusText = UiText.PresetExported(filePath);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _session.StatusText = $"Preset export failed: {exception.Message}";
+            _session.StatusText = UiText.PresetExportFailed(exception.Message);
             _logger.LogWarning(exception, "Preset export failed for {FilePath}.", filePath);
         }
     }
@@ -316,7 +317,7 @@ public sealed partial class PresetsViewModel : ObservableObject
     [RelayCommand]
     private void Import()
     {
-        var filePath = _ui.FilePicker.PickFileToOpen("Import preset", PresetFileTransfer.FileFilters);
+        var filePath = _ui.FilePicker.PickFileToOpen(UiText.ImportPreset, PresetFileTransfer.FileFilters);
         if (string.IsNullOrWhiteSpace(filePath))
         {
             return;
@@ -345,7 +346,7 @@ public sealed partial class PresetsViewModel : ObservableObject
             LoadList();
             Activate(_repository.Get(preset.Id) ?? preset);
             ResetDirtyState();
-            _session.StatusText = $"Preset imported: {preset.Name}";
+            _session.StatusText = UiText.PresetImported(preset.Name);
         }
         catch (ArgumentException exception)
         {
@@ -354,7 +355,7 @@ public sealed partial class PresetsViewModel : ObservableObject
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(exception, "The imported preset could not be saved.");
-            ReportImportFailure(filePath, $"The imported preset could not be saved: {exception.Message}");
+            ReportImportFailure(filePath, UiText.ImportedPresetCouldNotSaved(exception.Message));
         }
     }
 
@@ -377,7 +378,7 @@ public sealed partial class PresetsViewModel : ObservableObject
         var preset = _repository.Get(id);
         if (preset is null)
         {
-            _session.StatusText = "The selected preset is no longer available.";
+            _session.StatusText = UiText.SelectedPresetNoLongerAvailable;
             RestoreSelection();
             return;
         }
@@ -395,7 +396,7 @@ public sealed partial class PresetsViewModel : ObservableObject
             : _session.ScanRoot;
         ScanRootRequested?.Invoke(this, presetRoot);
         ResetDirtyState();
-        _session.StatusText = $"Preset selected: {preset.Name}";
+        _session.StatusText = UiText.PresetSelected(preset.Name);
     }
 
     /// <summary>
@@ -457,7 +458,7 @@ public sealed partial class PresetsViewModel : ObservableObject
                 Activate(_repository.Get(preset.Id) ?? preset);
             });
             OnPropertyChanged(nameof(SelectedId));
-            _session.StatusText = $"Preset saved: {preset.Name}";
+            _session.StatusText = UiText.PresetSaved(preset.Name);
             return true;
         }
         catch (ArgumentException exception)
@@ -467,7 +468,7 @@ public sealed partial class PresetsViewModel : ObservableObject
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _session.StatusText = $"Preset save failed: {exception.Message}";
+            _session.StatusText = UiText.PresetSaveFailed(exception.Message);
             return false;
         }
     }
@@ -530,13 +531,13 @@ public sealed partial class PresetsViewModel : ObservableObject
 
     private void ReportImportFailure(string filePath, string details)
     {
-        _session.StatusText = $"Preset import failed: {Path.GetFileName(filePath)}";
+        _session.StatusText = UiText.PresetImportFailedFile(Path.GetFileName(filePath));
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("Preset import rejected for {FilePath}: {Details}", filePath, details);
         }
 
-        _ui.Dialogs.ShowMessage("Preset import failed", $"{filePath}{Environment.NewLine}{Environment.NewLine}{details}");
+        _ui.Dialogs.ShowMessage(UiText.PresetImportFailed, $"{filePath}{Environment.NewLine}{Environment.NewLine}{details}");
     }
 
     private void RestoreSelection()

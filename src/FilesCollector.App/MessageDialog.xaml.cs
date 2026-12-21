@@ -4,6 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using FilesCollector.App.Services;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 
 namespace FilesCollector.App;
@@ -54,10 +55,10 @@ internal sealed partial class MessageDialog : Window
         AutomationProperties.SetName(this, title);
         var (glyph, brush, name) = severity switch
         {
-            DialogSeverity.Information => ("\uE946", "AccentBrush", "Information"),
-            DialogSeverity.Question => ("\uE9CE", "AccentBrush", "Question"),
-            DialogSeverity.Error => ("\uEA39", "DangerBrush", "Error"),
-            _ => ("\uE7BA", "WarningBrush", "Warning")
+            DialogSeverity.Information => ("\uE946", "AccentBrush", UiText.Information),
+            DialogSeverity.Question => ("\uE9CE", "AccentBrush", UiText.Question),
+            DialogSeverity.Error => ("\uEA39", "DangerBrush", UiText.Error),
+            _ => ("\uE7BA", "WarningBrush", UiText.Warning)
         };
         IconText.Text = glyph;
         IconText.SetResourceReference(TextBlock.ForegroundProperty, brush);
@@ -68,16 +69,16 @@ internal sealed partial class MessageDialog : Window
         switch (buttons)
         {
             case MessageDialogButtons.YesNo:
-                AddButton("_Yes", MessageDialogResult.Primary, isDefault: true, isCancel: false);
-                AddButton("_No", MessageDialogResult.Secondary, isDefault: false, isCancel: true);
+                AddButton(UiText.DialogYes, MessageDialogResult.Primary, isDefault: true, isCancel: false);
+                AddButton(UiText.DialogNo, MessageDialogResult.Secondary, isDefault: false, isCancel: true);
                 break;
             case MessageDialogButtons.SaveDiscardCancel:
-                AddButton("_Save", MessageDialogResult.Primary, isDefault: true, isCancel: false);
-                AddButton("Do_n't save", MessageDialogResult.Secondary, isDefault: false, isCancel: false);
-                AddButton("Cancel", MessageDialogResult.Cancel, isDefault: false, isCancel: true);
+                AddButton(UiText.DialogSave, MessageDialogResult.Primary, isDefault: true, isCancel: false);
+                AddButton(UiText.DontSave, MessageDialogResult.Secondary, isDefault: false, isCancel: false);
+                AddButton(UiText.Cancel, MessageDialogResult.Cancel, isDefault: false, isCancel: true);
                 break;
             default:
-                AddButton("OK", MessageDialogResult.Primary, isDefault: true, isCancel: true);
+                AddButton(UiText.DialogOk, MessageDialogResult.Primary, isDefault: true, isCancel: true);
                 break;
         }
 

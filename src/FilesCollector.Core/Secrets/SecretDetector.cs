@@ -1,3 +1,5 @@
+using FilesCollector.Core.Localization;
+
 namespace FilesCollector.Core.Secrets;
 
 /// <summary>One kind of possible secret found in a file: what it looks like and where.</summary>
@@ -84,6 +86,39 @@ public static partial class SecretDetector
     /// <summary>The identifiers of every rule (name and content), for documentation and tests.</summary>
     public static IReadOnlyList<string> RuleIds { get; } =
         ["env_file", "private_key_file", "ssh_key_file", "secrets_file", .. ContentRules.Select(rule => rule.Id), ConfigurationRule.Id];
+
+    /// <summary>
+    /// The description of a rule in the interface language; <see langword="null"/> for an
+    /// unknown rule. <see cref="SecretMatch.Description"/> keeps the English sentence.
+    /// </summary>
+    public static string? DescribeRule(string ruleId)
+    {
+        return ruleId switch
+        {
+            "env_file" => CoreText.SecretRuleEnvFile,
+            "ssh_key_file" => CoreText.SecretRuleSshKeyFile,
+            "private_key_file" => CoreText.SecretRulePrivateKeyFile,
+            "secrets_file" => CoreText.SecretRuleSecretsFile,
+            "private_key" => CoreText.SecretRulePrivateKey,
+            "aws_access_key" => CoreText.SecretRuleAwsAccessKey,
+            "aws_secret_key" => CoreText.SecretRuleAwsSecretKey,
+            "github_token" => CoreText.SecretRuleGithubToken,
+            "gitlab_token" => CoreText.SecretRuleGitlabToken,
+            "slack_token" => CoreText.SecretRuleSlackToken,
+            "google_api_key" => CoreText.SecretRuleGoogleApiKey,
+            "stripe_key" => CoreText.SecretRuleStripeKey,
+            "ai_api_key" => CoreText.SecretRuleAiApiKey,
+            "npm_token" => CoreText.SecretRuleNpmToken,
+            "azure_storage_key" => CoreText.SecretRuleAzureStorageKey,
+            "jwt" => CoreText.SecretRuleJwt,
+            "url_credentials" => CoreText.SecretRuleUrlCredentials,
+            "connection_string_password" => CoreText.SecretRuleConnectionStringPassword,
+            "assigned_secret" => CoreText.SecretRuleAssignedSecret,
+            "env_secret" => CoreText.SecretRuleEnvSecret,
+            "config_secret" => CoreText.SecretRuleConfigSecret,
+            _ => null
+        };
+    }
 
     /// <summary>The rules that match the name of the file at <paramref name="relativePath"/> ("/" separated).</summary>
     public static IReadOnlyList<SecretMatch> CheckName(string relativePath)

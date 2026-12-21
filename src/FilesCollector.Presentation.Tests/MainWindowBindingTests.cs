@@ -206,9 +206,22 @@ public sealed partial class MainWindowBindingTests
     [Theory]
     [InlineData("C", "Control+Shift", "QuickReport.CopyToClipboardCommand")]
     [InlineData("E", "Control", "QuickReport.ExportArchiveCommand")]
+    [InlineData("P", "Control+Shift", "QuickReport.ExportPdfCommand")]
     public void The_quick_report_window_has_its_own_shortcuts(string key, string? modifiers, string command)
     {
         KeyBindings("QuickReportWindow.xaml", key, modifiers).Should().ContainSingle().Which.Attribute("Command")!.Value.Should().Be($"{{Binding {command}}}");
+    }
+
+    [Theory]
+    [InlineData("QuickReport.CreateReportCommand")]
+    [InlineData("QuickReport.CopyToClipboardCommand")]
+    [InlineData("QuickReport.ExportArchiveCommand")]
+    [InlineData("QuickReport.ExportPdfCommand")]
+    public void The_quick_report_window_has_a_button_for_each_export(string command)
+    {
+        XDocument.Load(FindXaml("QuickReportWindow.xaml")).Descendants()
+            .Where(element => element.Name.LocalName == "Button" && (string?)element.Attribute("Command") == $"{{Binding {command}}}")
+            .Should().ContainSingle().Which.Attribute("ToolTip").Should().NotBeNull("the button explains what it makes");
     }
 
     [Fact]

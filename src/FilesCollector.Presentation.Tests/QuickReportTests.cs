@@ -2,6 +2,7 @@ using System.IO.Compression;
 using FilesCollector.Core.Inventory;
 using FilesCollector.Core.Rules;
 using FilesCollector.Core.Settings;
+using FilesCollector.Core.Tests;
 using FilesCollector.Infrastructure.Settings;
 using FluentAssertions;
 using Xunit;
@@ -51,9 +52,14 @@ public sealed class QuickReportTests : IDisposable
         quick.CreateReportCommand.CanExecute(null).Should().BeFalse("a wrong line must be corrected first");
         quick.CopyToClipboardCommand.CanExecute(null).Should().BeFalse();
         quick.ExportArchiveCommand.CanExecute(null).Should().BeFalse();
+        quick.ExportPdfCommand.CanExecute(null).Should().BeFalse();
+        var pdfButtonUpdates = 0;
+        quick.ExportPdfCommand.CanExecuteChanged += (_, _) => pdfButtonUpdates++;
 
         TypeAndWait(host, "src/Program.cs\nsrc/Util/");
 
+        pdfButtonUpdates.Should().BePositive("the PDF button becomes available once the lines are right");
+        quick.ExportPdfCommand.CanExecute(null).Should().BeTrue();
         quick.HasErrors.Should().BeFalse();
         quick.Summary.Should().Be("2 files, ~43 B, ~10 tokens");
         quick.CreateReportCommand.CanExecute(null).Should().BeTrue();
@@ -171,6 +177,42 @@ public sealed class QuickReportTests : IDisposable
         using var archive = ZipFile.OpenRead(host.ViewModel.Export.LastOutputPath!);
         archive.Entries.Select(entry => entry.FullName).Should().BeEquivalentTo("project/docs/guide.md", "project/src/Program.cs");
         Path.GetFileName(host.ViewModel.Export.LastOutputPath).Should().EndWith("_Quick_report.zip");
+    }
+
+    [Fact]
+    public void The_report_is_saved_as_a_pdf_of_the_listed_files_only()
+    {
+        using var host = CreateHost();
+        Open(host, "docs/guide.md\nsrc/Util");
+
+        Run(host, host.ViewModel.QuickReport.ExportPdfCommand);
+
+        var path = host.ViewModel.Export.LastOutputPath!;
+        Path.GetFileName(path).Should().EndWith("_Quick_report.pdf");
+        OutputFiles(host).Should().Equal([path], "only the PDF is written, no Markdown file next to it");
+        host.ViewModel.Export.GenerationStatus.Should().Be($"PDF created: {Path.GetFileName(path)} (1 page(s), 10 pt, 2 files).");
+        var text = string.Join("\n", new PdfTestReader(File.ReadAllBytes(path)).ReadLines());
+        text.Should().Contain("# Guide").And.Contain("static class Strings { }").And.Contain("Quick report");
+        text.Should().NotContain("class Program").And.NotContain("# Demo").And.NotContain(".secret", "the hidden file of the folder is left out by the filters");
+        var item = host.ViewModel.History.Items.Should().ContainSingle().Which;
+        item.IsPdf.Should().BeTrue();
+        item.FilePath.Should().Be(path);
+    }
+
+    [Fact]
+    public void The_pdf_follows_the_page_limit_of_the_settings_and_leaves_nothing_when_the_text_does_not_fit()
+    {
+        using var host = CreateHost();
+        host.ViewModel.Settings.PdfMaxPages = 1;
+        host.ViewModel.Settings.PdfAllowColumns = false;
+        Open(host, "src/Program.cs");
+        File.WriteAllText(Path.Combine(host.ProjectRoot, "src", "Program.cs"), string.Concat(Enumerable.Repeat("// a line of code that is long enough to matter\n", 30_000)));
+
+        Run(host, host.ViewModel.QuickReport.ExportPdfCommand);
+
+        host.ViewModel.Export.GenerationStatus.Should().MatchRegex(@"^The report does not fit into 1 page\(s\) even at 1 pt \(it needs \d+\)\.");
+        OutputFiles(host).Should().BeEmpty();
+        host.ViewModel.QuickReport.ExportPdfCommand.CanExecute(null).Should().BeTrue("the window can try again after the setting is changed");
     }
 
     [Fact]

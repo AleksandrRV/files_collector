@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Rules;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 
@@ -44,8 +45,8 @@ public sealed partial class SearchViewModel : ObservableObject, ISearchResultCon
     /// <summary>The pause after typing before the search runs.</summary>
     public static readonly TimeSpan DefaultDelay = TimeSpan.FromMilliseconds(200);
 
-    private const string NotReadyMessage = "The list appears when the inventory of the scan root is ready.";
-    private const string NothingFoundMessage = "Nothing found.";
+    private static string NotReadyMessage => UiText.ListAppearsWhenInventoryScanRoot;
+    private static string NothingFoundMessage => UiText.NothingFound;
 
     private readonly SessionState _session;
     private readonly PlanService _plan;
@@ -187,10 +188,10 @@ public sealed partial class SearchViewModel : ObservableObject, ISearchResultCon
         var modeName = SearchResultItem.ModeName(mode);
         _session.StatusText = count switch
         {
-            0 => "Nothing selected.",
-            1 when selected[0].IsDirectory => $"Directory rule applied recursively: {selected[0].Name} → {modeName}",
-            1 => $"File rule applied: {selected[0].Name} → {modeName}",
-            _ => $"Rule applied to {count} items → {modeName}"
+            0 => UiText.NothingSelected,
+            1 when selected[0].IsDirectory => UiText.DirectoryRuleAppliedRecursively(selected[0].Name, modeName),
+            1 => UiText.FileRuleApplied(selected[0].Name, modeName),
+            _ => UiText.RuleAppliedItems(count, modeName)
         };
     }
 
@@ -209,9 +210,9 @@ public sealed partial class SearchViewModel : ObservableObject, ISearchResultCon
         var count = _tree.ResetRules(withRule.Select(item => item.RuleTarget).ToList());
         _session.StatusText = count switch
         {
-            0 => "The selected items have no rule of their own.",
-            1 => $"Local rule reset: {withRule[0].Name}",
-            _ => $"Local rules reset on {count} items."
+            0 => UiText.SelectedItemsHaveNoRuleTheir,
+            1 => UiText.LocalRuleReset(withRule[0].Name),
+            _ => UiText.LocalRulesResetItems(count)
         };
     }
 
@@ -224,8 +225,8 @@ public sealed partial class SearchViewModel : ObservableObject, ISearchResultCon
             .Select(item => item.DisplayPath)
             .ToList();
         _session.StatusText = _clipboard.TrySetText(string.Join(Environment.NewLine, paths))
-            ? paths.Count == 1 ? $"Path copied: {paths[0]}" : $"{paths.Count} paths copied."
-            : "The clipboard is used by another program. Try again.";
+            ? paths.Count == 1 ? UiText.PathCopied(paths[0]) : UiText.PathsCopied(paths.Count)
+            : UiText.ClipboardUsedAnotherProgramTryAgain;
     }
 
     /// <summary>Clears the search field (Esc): the tree comes back as it was.</summary>
@@ -301,6 +302,15 @@ public sealed partial class SearchViewModel : ObservableObject, ISearchResultCon
                 NotifyRows();
                 break;
         }
+    }
+
+    /// <summary>
+    /// The language changed: the summary and the messages are built again and the rows read
+    /// their texts again (a search with the same rows only notifies them).
+    /// </summary>
+    public void RefreshTexts()
+    {
+        Refresh(resort: false);
     }
 
     /// <summary>
@@ -445,19 +455,14 @@ public sealed partial class SearchViewModel : ObservableObject, ISearchResultCon
             return;
         }
 
-        var found = $"Found: {Results.Count}";
+        var found = UiText.FoundCount(Results.Count);
         if (_settings.SearchIncludeFolders)
         {
             var folders = Results.Count(row => row.IsDirectory);
             var files = Results.Count - folders;
-            found += $" ({Count(files, "file")}, {Count(folders, "folder")})";
+            found += $" ({DisplayFormat.Files(files)}, {DisplayFormat.Folders(folders)})";
         }
 
-        Summary = SelectedItems.Count > 1 ? $"{found} · {SelectedItems.Count} selected" : found;
-    }
-
-    private static string Count(int count, string noun)
-    {
-        return count == 1 ? $"1 {noun}" : $"{count} {noun}s";
+        Summary = SelectedItems.Count > 1 ? UiText.FoundSelected(found, SelectedItems.Count) : found;
     }
 }

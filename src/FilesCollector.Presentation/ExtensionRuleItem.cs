@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using FilesCollector.Core.Rules;
+using FilesCollector.Presentation.Localization;
 
 namespace FilesCollector.Presentation;
 
@@ -18,6 +19,9 @@ public sealed partial class ExtensionRuleItem : ObservableObject
 
     public string Extension { get; }
 
+    /// <summary>The name of the mode list of this row for screen readers ("Mode for .png").</summary>
+    public string ModeAccessibleName => UiText.ModeFor(Extension);
+
     [ObservableProperty]
     private int count;
 
@@ -29,6 +33,12 @@ public sealed partial class ExtensionRuleItem : ObservableObject
 
     /// <summary>Raised when the user changes <see cref="Enabled"/> or <see cref="Mode"/>.</summary>
     public event EventHandler? Changed;
+
+    /// <summary>The language changed: the texts of the row are read again.</summary>
+    public void RefreshTexts()
+    {
+        OnPropertyChanged(nameof(ModeAccessibleName));
+    }
 
     /// <summary>
     /// Shows new values from the plan without reporting them as a user change. The row stays

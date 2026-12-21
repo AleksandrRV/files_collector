@@ -1,4 +1,5 @@
 using FilesCollector.Core.Reporting;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 
 namespace FilesCollector.Presentation;
@@ -70,13 +71,10 @@ public sealed class ReportClipboard
             return true;
         }
 
-        var files = fileCount is { } count ? $", {DisplayFormat.Files(count)}" : string.Empty;
+        var files = fileCount is { } count ? UiText.CommaSuffix(DisplayFormat.Files(count)) : string.Empty;
         return _ui.Dialogs.Confirm(
-            "Copy a large report",
-            $"The report is {DisplayFormat.Size(utf8Bytes)} ({DisplayFormat.Tokens(tokens)}{files}). " +
-            $"That is more than most chat assistants accept in one message (about {DisplayFormat.Tokens(ConfirmationTokens)}), " +
-            "and pasting it may make the target application slow." + Environment.NewLine + Environment.NewLine +
-            "Copy it to the clipboard anyway?");
+            UiText.CopyLargeReport,
+            UiText.CopyLargeReportQuestion(DisplayFormat.Size(utf8Bytes), DisplayFormat.Tokens(tokens), files, DisplayFormat.Tokens(ConfirmationTokens)));
     }
 
     /// <summary>

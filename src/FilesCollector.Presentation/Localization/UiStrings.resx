@@ -1,0 +1,1792 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="About" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="AboutFilesCollector" xml:space="preserve">
+    <value>About Files Collector</value>
+  </data>
+  <data name="ActivePreset" xml:space="preserve">
+    <value>Active preset</value>
+  </data>
+  <data name="AllFilesFilter" xml:space="preserve">
+    <value>All files (*.*)</value>
+  </data>
+  <data name="AlsoSaveReportFileWhenCopying" xml:space="preserve">
+    <value>Also save the report file when copying to the clipboard</value>
+  </data>
+  <data name="AndMoreFiles" xml:space="preserve">
+    <value>…and {0} more.</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="AndMorePatterns" xml:space="preserve">
+    <value>&#10;... and {0} more</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="ApplicationCouldNotContinueWillClose" xml:space="preserve">
+    <value>The application could not continue and will close.&#10;&#10;{0}&#10;&#10;{1}</value>
+    <comment>Arguments: exceptionMessage, logHint</comment>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="ApplyPresetFiltersInsideFolders" xml:space="preserve">
+    <value>Apply the preset's filters inside folders</value>
+  </data>
+  <data name="ArchiveCreatedWithout" xml:space="preserve">
+    <value>{0} was created without {1}:</value>
+    <comment>Arguments: archiveName, files</comment>
+  </data>
+  <data name="Archiving" xml:space="preserve">
+    <value>Archiving</value>
+  </data>
+  <data name="AutoLookingGitignoreFiles" xml:space="preserve">
+    <value>Auto: looking for .gitignore files...</value>
+  </data>
+  <data name="AutoNoGitignoreFilesFound" xml:space="preserve">
+    <value>Auto: no .gitignore files found.</value>
+  </data>
+  <data name="AutomaticScanRootFoldersGitRepository" xml:space="preserve">
+    <value>Automatic: the scan root, its folders and its Git repository</value>
+  </data>
+  <data name="AvoidWholeDriveYourUserFolder" xml:space="preserve">
+    <value>Avoid a whole drive, your user folder and Downloads: reading them takes long, and the report could gather private files such as keys and passwords.</value>
+  </data>
+  <data name="BinaryFileMode" xml:space="preserve">
+    <value>Binary file mode</value>
+  </data>
+  <data name="BinaryFileModeLabel" xml:space="preserve">
+    <value>Binary file mode:</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>Change...</value>
+  </data>
+  <data name="ChangedFromRecommendedExclusions" xml:space="preserve">
+    <value>Changed from the recommended exclusions.</value>
+  </data>
+  <data name="ChangesFolderCannotDetectedAutomaticallyUse" xml:space="preserve">
+    <value>Changes in this folder cannot be detected automatically. Use "Refresh inventory" after changing files.</value>
+  </data>
+  <data name="CheckEachLine" xml:space="preserve">
+    <value>Check of each line</value>
+  </data>
+  <data name="CheckSecretsBeforeEveryExportRecommended" xml:space="preserve">
+    <value>Check for secrets before every export (recommended)</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Checking...</value>
+  </data>
+  <data name="CheckingContents" xml:space="preserve">
+    <value> · Checking contents of {0} file(s)...</value>
+    <comment>Arguments: pendingContentChecks</comment>
+  </data>
+  <data name="CheckingFilesForSecrets" xml:space="preserve">
+    <value>Checking files for secrets...</value>
+  </data>
+  <data name="CheckingFilesForSecretsProgress" xml:space="preserve">
+    <value>Checking files for secrets {0}/{1}...</value>
+    <comment>Arguments: checkedFiles, totalFiles</comment>
+  </data>
+  <data name="ChooseAnother" xml:space="preserve">
+    <value>Choose another...</value>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Choose folder...</value>
+  </data>
+  <data name="ChooseFolderCollect" xml:space="preserve">
+    <value>Choose the folder to collect.</value>
+  </data>
+  <data name="ChooseFolderToCollect" xml:space="preserve">
+    <value>Choose the folder to collect</value>
+  </data>
+  <data name="ChooseGitignoreFile" xml:space="preserve">
+    <value>Choose a .gitignore file</value>
+  </data>
+  <data name="ChooseScanRootFirst" xml:space="preserve">
+    <value>Choose a scan root first.</value>
+  </data>
+  <data name="ClearList" xml:space="preserve">
+    <value>Clear list</value>
+  </data>
+  <data name="ClipboardBusyReport" xml:space="preserve">
+    <value>Could not copy the report: the clipboard is in use by another program. Try again.</value>
+  </data>
+  <data name="ClipboardBusySaved" xml:space="preserve">
+    <value>Could not copy the report: the clipboard is in use by another program. Try again.{0}</value>
+    <comment>Arguments: saved</comment>
+  </data>
+  <data name="ClipboardReportTooLarge" xml:space="preserve">
+    <value>The report is larger than {0}, too large for the clipboard. Use Create report instead.</value>
+    <comment>Arguments: size</comment>
+  </data>
+  <data name="ClipboardReportTooLargeSaved" xml:space="preserve">
+    <value>The report is larger than {0}, too large for the clipboard.{1}</value>
+    <comment>Arguments: size, saved</comment>
+  </data>
+  <data name="ClipboardUsedAnotherProgramTryAgain" xml:space="preserve">
+    <value>The clipboard is used by another program. Try again.</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="CodePageName" xml:space="preserve">
+    <value>code page {0}</value>
+    <comment>Arguments: systemCodePage</comment>
+  </data>
+  <data name="CollectionModeLabel" xml:space="preserve">
+    <value>Collection mode:</value>
+  </data>
+  <data name="CollectionModeName" xml:space="preserve">
+    <value>Collection mode</value>
+  </data>
+  <data name="CommaSuffix" xml:space="preserve">
+    <value>, {0}</value>
+    <comment>Arguments: text</comment>
+  </data>
+  <data name="ContentNotReadFolderNestedToo" xml:space="preserve">
+    <value>{0}&#10;Its content is not read: the folder is nested too deep.</value>
+    <comment>Arguments: fullPath</comment>
+  </data>
+  <data name="ContinueAnyway" xml:space="preserve">
+    <value>Continue anyway</value>
+  </data>
+  <data name="CopiedToClipboardItem" xml:space="preserve">
+    <value>Copied to the clipboard: {0} ({1}).</value>
+    <comment>Arguments: name, description</comment>
+  </data>
+  <data name="CopiedToClipboardSaved" xml:space="preserve">
+    <value>Copied to the clipboard: {0}.{1}</value>
+    <comment>Arguments: description, saved</comment>
+  </data>
+  <data name="CopiedToast" xml:space="preserve">
+    <value>Copied: {0}</value>
+    <comment>Arguments: description</comment>
+  </data>
+  <data name="CopyClipboard" xml:space="preserve">
+    <value>Copy to clipboard</value>
+  </data>
+  <data name="CopyContent" xml:space="preserve">
+    <value>Copy content</value>
+  </data>
+  <data name="CopyLargeReport" xml:space="preserve">
+    <value>Copy a large report</value>
+  </data>
+  <data name="CopyLargeReportQuestion" xml:space="preserve">
+    <value>The report is {0} ({1}{2}). That is more than most chat assistants accept in one message (about {3}), and pasting it may make the target application slow.&#10;&#10;Copy it to the clipboard anyway?</value>
+    <comment>Arguments: size, tokens, files, limit</comment>
+  </data>
+  <data name="CopyPath" xml:space="preserve">
+    <value>Copy path</value>
+  </data>
+  <data name="CopyingCanceled" xml:space="preserve">
+    <value>Copying to the clipboard canceled.</value>
+  </data>
+  <data name="CopyingCanceledSaved" xml:space="preserve">
+    <value>Copying to the clipboard canceled.{0}</value>
+    <comment>Arguments: saved</comment>
+  </data>
+  <data name="CouldNotCopyPathClipboardUse" xml:space="preserve">
+    <value>Could not copy the path: the clipboard is in use by another program. Try again.</value>
+  </data>
+  <data name="CouldNotReadReport" xml:space="preserve">
+    <value>Could not read the report: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="CreateManifestJsonNextEachReport" xml:space="preserve">
+    <value>Create manifest.json next to each report</value>
+  </data>
+  <data name="CreateReport" xml:space="preserve">
+    <value>Create report</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="DefaultMode" xml:space="preserve">
+    <value>Default mode</value>
+  </data>
+  <data name="DefaultModeLabel" xml:space="preserve">
+    <value>Default mode:</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeletePrefixPreset" xml:space="preserve">
+    <value>Delete prefix preset</value>
+  </data>
+  <data name="DeletePrefixPresetCannotUndone" xml:space="preserve">
+    <value>Delete prefix preset '{0}'? This cannot be undone.</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="DeletePreset" xml:space="preserve">
+    <value>Delete preset</value>
+  </data>
+  <data name="DeletePresetCannotUndone" xml:space="preserve">
+    <value>Delete preset '{0}'? This cannot be undone.</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="DetailSuffix" xml:space="preserve">
+    <value> ({0})</value>
+    <comment>Arguments: detail</comment>
+  </data>
+  <data name="DetailsWereWrittenLog" xml:space="preserve">
+    <value>Details were written to the log:&#10;{0}</value>
+    <comment>Arguments: logFilePath</comment>
+  </data>
+  <data name="DetailsWereWrittenLogWhenPossible" xml:space="preserve">
+    <value>Details were written to the log when possible.</value>
+  </data>
+  <data name="DialogNo" xml:space="preserve">
+    <value>_No</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="DialogSave" xml:space="preserve">
+    <value>_Save</value>
+  </data>
+  <data name="DialogYes" xml:space="preserve">
+    <value>_Yes</value>
+  </data>
+  <data name="DirectoryRuleAppliedRecursively" xml:space="preserve">
+    <value>Directory rule applied recursively: {0} → {1}</value>
+    <comment>Arguments: name, modeName</comment>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="DontSave" xml:space="preserve">
+    <value>Do_n't save</value>
+  </data>
+  <data name="DropFolderOntoWindow" xml:space="preserve">
+    <value>or drop a folder onto this window</value>
+  </data>
+  <data name="DropOneFolderOntoWindowCollect" xml:space="preserve">
+    <value>Drop one folder onto the window to collect it.</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Exclude" xml:space="preserve">
+    <value>Exclude</value>
+  </data>
+  <data name="ExcludeAndContinueNote" xml:space="preserve">
+    <value>Exclude and continue: the files are left out of this export.</value>
+  </data>
+  <data name="ExcludeAndContinueWithRule" xml:space="preserve">
+    <value>Exclude and continue: the files are left out of this export and get an "Excluded" rule, so later exports leave them out too (Reset local rule includes a file again; the preset changes only when you save it).</value>
+  </data>
+  <data name="ExcludeContinue" xml:space="preserve">
+    <value>Exclude and continue</value>
+  </data>
+  <data name="ExcludePatterns" xml:space="preserve">
+    <value>Exclude patterns</value>
+  </data>
+  <data name="ExcludePatternsOnePerLine" xml:space="preserve">
+    <value>Exclude patterns, one per line:</value>
+  </data>
+  <data name="ExcludePatternsResetRecommendedOnes" xml:space="preserve">
+    <value>Exclude patterns reset to the recommended ones.</value>
+  </data>
+  <data name="ExcludedByPatterns" xml:space="preserve">
+    <value>Excluded by patterns: {0} file(s)</value>
+    <comment>Arguments: excludedByPatterns</comment>
+  </data>
+  <data name="ExcludedCtrlZUndoes" xml:space="preserve">
+    <value>Excluded: {0} (Ctrl+Z undoes)</value>
+    <comment>Arguments: relativePath</comment>
+  </data>
+  <data name="ExcludedOnly" xml:space="preserve">
+    <value>Excluded only</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Export...</value>
+  </data>
+  <data name="ExportCanceledSecrets" xml:space="preserve">
+    <value>Export canceled: {0} file(s) may hold secrets.</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="ExportPreset" xml:space="preserve">
+    <value>Export preset</value>
+  </data>
+  <data name="ExportWouldIncludeThemKeysTokens" xml:space="preserve">
+    <value>The export would include them. Keys, tokens and passwords in a report or an archive leave your computer with it, for example in a chat. Only where something was found is shown here, never the secret itself.</value>
+  </data>
+  <data name="Extension" xml:space="preserve">
+    <value>Extension</value>
+  </data>
+  <data name="Extensions" xml:space="preserve">
+    <value>Extensions</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="FileCouldNotOpened" xml:space="preserve">
+    <value>The file could not be opened:&#10;{0}&#10;&#10;{1}</value>
+    <comment>Arguments: path, error</comment>
+  </data>
+  <data name="FileCouldNotRead" xml:space="preserve">
+    <value>The file could not be read: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="FileCount_One" xml:space="preserve">
+    <value>{0} file</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="FileCount_Other" xml:space="preserve">
+    <value>{0} files</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="FileFolderNoLongerExists" xml:space="preserve">
+    <value>The file or folder no longer exists:&#10;{0}</value>
+    <comment>Arguments: path</comment>
+  </data>
+  <data name="FileLeftOut" xml:space="preserve">
+    <value>file, left out: {0}</value>
+    <comment>Arguments: reason</comment>
+  </data>
+  <data name="FileLine" xml:space="preserve">
+    <value>file, {0}</value>
+    <comment>Arguments: size</comment>
+  </data>
+  <data name="FileListedWithoutContent" xml:space="preserve">
+    <value>file, {0}, listed without content: {1}</value>
+    <comment>Arguments: size, reason</comment>
+  </data>
+  <data name="FilePresetFilesLargerThanNot" xml:space="preserve">
+    <value>The file is {0}; preset files larger than {1} are not accepted.</value>
+    <comment>Arguments: size, limit</comment>
+  </data>
+  <data name="FileRuleApplied" xml:space="preserve">
+    <value>File rule applied: {0} → {1}</value>
+    <comment>Arguments: name, modeName</comment>
+  </data>
+  <data name="FileTree" xml:space="preserve">
+    <value>File tree</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="FilesCollectorAlreadyRunningButNot" xml:space="preserve">
+    <value>Files Collector is already running but is not responding.&#10;&#10;Wait until it finishes the current operation and try again, or close it in Task Manager.</value>
+  </data>
+  <data name="FilesCollectorAlreadyRunningButWindow" xml:space="preserve">
+    <value>Files Collector is already running, but its window could not be shown.&#10;&#10;Switch to it using the taskbar.</value>
+  </data>
+  <data name="FilesCollectorReadsEveryFileFolder" xml:space="preserve">
+    <value>Files Collector reads every file in the folder and puts the ones you choose into one report for an LLM or a colleague.</value>
+  </data>
+  <data name="FilesCollectorVersionStorageModeApplication" xml:space="preserve">
+    <value>Files Collector&#10;Version {0}&#10;Storage mode: {1}&#10;&#10;Application folder:&#10;{2}</value>
+    <comment>Arguments: applicationVersion, storageMode, applicationDirectory</comment>
+  </data>
+  <data name="FilesFoldersOnePerLine" xml:space="preserve">
+    <value>Files and folders, one per line</value>
+  </data>
+  <data name="FilesMayHoldSecrets" xml:space="preserve">
+    <value>{0} files may hold secrets</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="FilesThatMayHoldSecrets" xml:space="preserve">
+    <value>Files that may hold secrets</value>
+  </data>
+  <data name="Filter" xml:space="preserve">
+    <value>Filter: {0}</value>
+    <comment>Arguments: planReason</comment>
+  </data>
+  <data name="Filters" xml:space="preserve">
+    <value>Filters</value>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Folder</value>
+  </data>
+  <data name="FolderCount_One" xml:space="preserve">
+    <value>{0} folder</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="FolderCount_Other" xml:space="preserve">
+    <value>{0} folders</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="FolderDoesNotExist" xml:space="preserve">
+    <value>The folder does not exist: {0}</value>
+    <comment>Arguments: fullPath</comment>
+  </data>
+  <data name="FolderFilesCollectorItself" xml:space="preserve">
+    <value>a folder of Files Collector itself</value>
+  </data>
+  <data name="FolderLine" xml:space="preserve">
+    <value>folder, {0}, {1}{2}</value>
+    <comment>Arguments: files, size, leftOut</comment>
+  </data>
+  <data name="FolderNoFiles" xml:space="preserve">
+    <value>folder, no files</value>
+  </data>
+  <data name="FolderNoFilesLeftOutFilters" xml:space="preserve">
+    <value>folder, no files ({0} left out by the filters)</value>
+    <comment>Arguments: leftOutFiles</comment>
+  </data>
+  <data name="FolderNotRead" xml:space="preserve">
+    <value>Folder (not read)</value>
+  </data>
+  <data name="FolderPresetNoLongerExistsChoose" xml:space="preserve">
+    <value>The folder of the preset no longer exists: {0}. Choose the folder to collect.</value>
+    <comment>Arguments: savedRoot</comment>
+  </data>
+  <data name="FolderRuleWasNotApplied" xml:space="preserve">
+    <value>The folder rule was not applied.</value>
+  </data>
+  <data name="FolderRulesApplyRecursively" xml:space="preserve">
+    <value>Folder rules apply recursively. Rules: </value>
+  </data>
+  <data name="FolderTarget" xml:space="preserve">
+    <value>folder {0}</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="FolderWasNotOpened" xml:space="preserve">
+    <value>The folder was not opened.</value>
+  </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Folders</value>
+  </data>
+  <data name="FoldersFilesCollectorItselfCannotScanned" xml:space="preserve">
+    <value>The folders of Files Collector itself cannot be scanned. Choose another folder.</value>
+  </data>
+  <data name="FollowReparsePoints" xml:space="preserve">
+    <value>Follow reparse points</value>
+  </data>
+  <data name="FollowWindows" xml:space="preserve">
+    <value>Follow Windows</value>
+  </data>
+  <data name="FollowWindowsMenu" xml:space="preserve">
+    <value>_Follow Windows</value>
+  </data>
+  <data name="Formats" xml:space="preserve">
+    <value>Formats</value>
+  </data>
+  <data name="FoundCount" xml:space="preserve">
+    <value>Found: {0}</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="FoundSelected" xml:space="preserve">
+    <value>{0} · {1} selected</value>
+    <comment>Arguments: found, selected</comment>
+  </data>
+  <data name="FullPaths" xml:space="preserve">
+    <value>Full paths</value>
+  </data>
+  <data name="GitIgnoreAboveRoot" xml:space="preserve">
+    <value>+{0} above the root</value>
+    <comment>Arguments: above</comment>
+  </data>
+  <data name="GitIgnoreFile" xml:space="preserve">
+    <value>File: {0}</value>
+    <comment>Arguments: gitIgnorePath</comment>
+  </data>
+  <data name="GitIgnoreFileFilter" xml:space="preserve">
+    <value>Git ignore files (.gitignore)</value>
+  </data>
+  <data name="GitIgnoreFilesWithExtras" xml:space="preserve">
+    <value>.gitignore files ({0})</value>
+    <comment>Arguments: extras</comment>
+  </data>
+  <data name="GitIgnoreKindAbove" xml:space="preserve">
+    <value>folder above the root</value>
+  </data>
+  <data name="GitIgnoreKindChosen" xml:space="preserve">
+    <value>chosen file</value>
+  </data>
+  <data name="GitIgnoreKindInside" xml:space="preserve">
+    <value>folder inside the root</value>
+  </data>
+  <data name="GitIgnoreKindRepositoryExclude" xml:space="preserve">
+    <value>repository exclude file</value>
+  </data>
+  <data name="GitIgnoreKindScanRoot" xml:space="preserve">
+    <value>scan root</value>
+  </data>
+  <data name="GitIgnoreLabel" xml:space="preserve">
+    <value>.gitignore:</value>
+  </data>
+  <data name="GitIgnoreLookingNested" xml:space="preserve">
+    <value>; looking for nested files...</value>
+  </data>
+  <data name="GitIgnoreNested" xml:space="preserve">
+    <value>+{0} nested</value>
+    <comment>Arguments: nested</comment>
+  </data>
+  <data name="GitIgnoreRootWithExtras" xml:space="preserve">
+    <value>.gitignore ({0})</value>
+    <comment>Arguments: extras</comment>
+  </data>
+  <data name="GitIgnoreSomeUnreadable" xml:space="preserve">
+    <value>{0} Some files could not be read.</value>
+    <comment>Arguments: text</comment>
+  </data>
+  <data name="GitIgnoreSourceRules" xml:space="preserve">
+    <value>{0} — {1}, {2} rule(s)</value>
+    <comment>Arguments: path, kind, ruleCount</comment>
+  </data>
+  <data name="GitIgnoreUsing" xml:space="preserve">
+    <value>Using: {0} — {1} rule(s)</value>
+    <comment>Arguments: path, ruleCount</comment>
+  </data>
+  <data name="GitignoreFileChosen" xml:space="preserve">
+    <value>.gitignore file chosen: {0}</value>
+    <comment>Arguments: storedPath</comment>
+  </data>
+  <data name="GitignoreFilesFoundAutomaticallyAgain" xml:space="preserve">
+    <value>The .gitignore files are found automatically again.</value>
+  </data>
+  <data name="GitignoreRulesCouldNotLoaded" xml:space="preserve">
+    <value>The .gitignore rules could not be loaded: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="GitignoreRulesReloaded" xml:space="preserve">
+    <value>.gitignore rules reloaded: {0}</value>
+    <comment>Arguments: storedPath</comment>
+  </data>
+  <data name="GitignoreRulesRemovedFromPreset" xml:space="preserve">
+    <value>The .gitignore rules are removed from this preset.</value>
+  </data>
+  <data name="GitignoreRulesWillAppliedOnceScan" xml:space="preserve">
+    <value>The .gitignore rules will be applied once a scan root is loaded.</value>
+  </data>
+  <data name="HeaviestFiles" xml:space="preserve">
+    <value>Heaviest files</value>
+  </data>
+  <data name="HighContrast" xml:space="preserve">
+    <value>high contrast</value>
+  </data>
+  <data name="HighContrastWindowsColorsUsed" xml:space="preserve">
+    <value>High contrast is on: the Windows colors are used</value>
+  </data>
+  <data name="History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="HistoryReportTooLargeForClipboard" xml:space="preserve">
+    <value>The report is larger than {0}, too large for the clipboard: {1}</value>
+    <comment>Arguments: size, name</comment>
+  </data>
+  <data name="Import" xml:space="preserve">
+    <value>Import...</value>
+  </data>
+  <data name="ImportPreset" xml:space="preserve">
+    <value>Import preset</value>
+  </data>
+  <data name="ImportedPreset" xml:space="preserve">
+    <value>Imported preset</value>
+  </data>
+  <data name="ImportedPresetCouldNotSaved" xml:space="preserve">
+    <value>The imported preset could not be saved: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="IncludeAllExtensions" xml:space="preserve">
+    <value>Include all extensions</value>
+  </data>
+  <data name="IncludeFolders" xml:space="preserve">
+    <value>Include folders</value>
+  </data>
+  <data name="IncludeHiddenFiles" xml:space="preserve">
+    <value>Include hidden files</value>
+  </data>
+  <data name="IncludePatterns" xml:space="preserve">
+    <value>Include patterns</value>
+  </data>
+  <data name="IncludePatternsOnePerLine" xml:space="preserve">
+    <value>Include patterns, one per line:</value>
+  </data>
+  <data name="IncludeReportInZip" xml:space="preserve">
+    <value>Include the Markdown report in the ZIP archive</value>
+  </data>
+  <data name="IncludeSystemFiles" xml:space="preserve">
+    <value>Include system files</value>
+  </data>
+  <data name="IncludeYamlMetadata" xml:space="preserve">
+    <value>Include per-file YAML metadata blocks</value>
+  </data>
+  <data name="Information" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="InterfaceLanguageChanged" xml:space="preserve">
+    <value>Interface language: {0}</value>
+    <comment>Arguments: language</comment>
+  </data>
+  <data name="InventoryCacheLoadedFiles" xml:space="preserve">
+    <value>Inventory cache loaded: {0} files</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="InventoryCacheUnavailableRefreshingInventory" xml:space="preserve">
+    <value>Inventory cache is unavailable. Refreshing the inventory...</value>
+  </data>
+  <data name="InventoryCannotRefreshedBecauseScanRoot" xml:space="preserve">
+    <value>Inventory cannot be refreshed because the scan root is unavailable.</value>
+  </data>
+  <data name="InventoryFilesFolders" xml:space="preserve">
+    <value>Inventory: {0} files, {1} folders</value>
+    <comment>Arguments: discoveredFiles, discoveredDirectories</comment>
+  </data>
+  <data name="InventoryNotLoaded" xml:space="preserve">
+    <value>Inventory is not loaded.</value>
+  </data>
+  <data name="InventoryRefreshCanceled" xml:space="preserve">
+    <value>Inventory refresh canceled.</value>
+  </data>
+  <data name="InventoryRefreshFailed" xml:space="preserve">
+    <value>Inventory refresh failed: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="InventoryRefreshFailedUnexpectedly" xml:space="preserve">
+    <value>Inventory refresh failed unexpectedly: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="InventoryScanRootNotReadyYet" xml:space="preserve">
+    <value>The inventory of the scan root is not ready yet.</value>
+  </data>
+  <data name="InventoryUnavailableFoldersFilesCollectorItself" xml:space="preserve">
+    <value>Inventory is unavailable: the folders of Files Collector itself cannot be scanned.</value>
+  </data>
+  <data name="InventoryUpdatedFiles" xml:space="preserve">
+    <value>Inventory updated: {0} files</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="ItemsToMode" xml:space="preserve">
+    <value>{0} items → {1}</value>
+    <comment>Arguments: count, modeName</comment>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Interface language</value>
+  </data>
+  <data name="LanguageCode" xml:space="preserve">
+    <value>EN</value>
+  </data>
+  <data name="LanguageEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="LanguageLabel" xml:space="preserve">
+    <value>Interface language:</value>
+  </data>
+  <data name="LanguageRussian" xml:space="preserve">
+    <value>Русский</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>Windows language ({0})</value>
+    <comment>Arguments: language</comment>
+  </data>
+  <data name="LargePrivateFolder" xml:space="preserve">
+    <value>Large or private folder</value>
+  </data>
+  <data name="LargeReportWarning" xml:space="preserve">
+    <value>Large report warning</value>
+  </data>
+  <data name="LargeReportWarningSuffix" xml:space="preserve">
+    <value> · Large report warning</value>
+  </data>
+  <data name="LeftOutByFiltersSuffix" xml:space="preserve">
+    <value> ({0} left out by the filters)</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="LegacyEncoding" xml:space="preserve">
+    <value>Encoding of non-UTF-8 text</value>
+  </data>
+  <data name="LegacyEncodingLabel" xml:space="preserve">
+    <value>Encoding of non-UTF-8 text:</value>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="LinesCouldNotChecked" xml:space="preserve">
+    <value>The lines could not be checked: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="LinesNeedCorrection" xml:space="preserve">
+    <value>{0}. {1} lines need a correction.</value>
+    <comment>Arguments: summary, errors</comment>
+  </data>
+  <data name="ListAppearsWhenInventoryScanRoot" xml:space="preserve">
+    <value>The list appears when the inventory of the scan root is ready.</value>
+  </data>
+  <data name="ListFilesFoldersReportOnePer" xml:space="preserve">
+    <value>List the files and folders of the report, one per line.</value>
+  </data>
+  <data name="LoadedItemsFrom" xml:space="preserve">
+    <value>Loaded {0} item(s) from {1}</value>
+    <comment>Arguments: count, folder</comment>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading</value>
+  </data>
+  <data name="LoadingEllipsis" xml:space="preserve">
+    <value>Loading...</value>
+  </data>
+  <data name="LoadingInventoryCache" xml:space="preserve">
+    <value>Loading inventory cache...</value>
+  </data>
+  <data name="LocalApplicationData" xml:space="preserve">
+    <value>Local application data</value>
+  </data>
+  <data name="LocalRuleReset" xml:space="preserve">
+    <value>Local rule reset: {0}</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="LocalRulesOnly" xml:space="preserve">
+    <value>Local rules only</value>
+  </data>
+  <data name="LocalRulesResetItems" xml:space="preserve">
+    <value>Local rules reset on {0} items.</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="LogFileCouldNotOpenedSo" xml:space="preserve">
+    <value>The log file could not be opened, so the details were not saved.</value>
+  </data>
+  <data name="MatchCase" xml:space="preserve">
+    <value>Match case</value>
+  </data>
+  <data name="MaximumFileSize" xml:space="preserve">
+    <value>Maximum file size, KiB</value>
+  </data>
+  <data name="MaximumFileSizeLabel" xml:space="preserve">
+    <value>Maximum file size, KiB:</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="ModeExcluded" xml:space="preserve">
+    <value>Excluded</value>
+  </data>
+  <data name="ModeFor" xml:space="preserve">
+    <value>Mode for {0}</value>
+    <comment>Arguments: extension</comment>
+  </data>
+  <data name="ModeFull" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="ModeLabel" xml:space="preserve">
+    <value>Mode:</value>
+  </data>
+  <data name="ModeListed" xml:space="preserve">
+    <value>Listed</value>
+  </data>
+  <data name="ModeSignatures" xml:space="preserve">
+    <value>Signatures</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="NewPrefixPreset" xml:space="preserve">
+    <value>New prefix preset</value>
+  </data>
+  <data name="NewPrefixPresetName" xml:space="preserve">
+    <value>New prefix preset name:</value>
+  </data>
+  <data name="NewPreset" xml:space="preserve">
+    <value>New preset</value>
+  </data>
+  <data name="NewPresetName" xml:space="preserve">
+    <value>New preset name:</value>
+  </data>
+  <data name="NoFoldersYet" xml:space="preserve">
+    <value>No folders yet</value>
+  </data>
+  <data name="NoGitignoreFileChosen" xml:space="preserve">
+    <value>No .gitignore file is chosen.</value>
+  </data>
+  <data name="NoPrefix" xml:space="preserve">
+    <value>No prefix</value>
+  </data>
+  <data name="NoReportHasBeenCreated" xml:space="preserve">
+    <value>No report has been created.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>not found</value>
+  </data>
+  <data name="NotIncludedByPatterns" xml:space="preserve">
+    <value>Not included by include patterns: {0} file(s)</value>
+    <comment>Arguments: notIncludedByPatterns</comment>
+  </data>
+  <data name="NotPathWildcardsNotSupported" xml:space="preserve">
+    <value>not a path (wildcards are not supported)</value>
+  </data>
+  <data name="NotValidFolder" xml:space="preserve">
+    <value>Not a valid folder: {0}</value>
+    <comment>Arguments: folder</comment>
+  </data>
+  <data name="NothingArchiveNoFileFullSignatures" xml:space="preserve">
+    <value>Nothing to archive: no file is in Full or Signatures mode.</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Nothing found.</value>
+  </data>
+  <data name="NothingRedo" xml:space="preserve">
+    <value>Nothing to redo</value>
+  </data>
+  <data name="NothingSelected" xml:space="preserve">
+    <value>Nothing selected.</value>
+  </data>
+  <data name="NothingUndo" xml:space="preserve">
+    <value>Nothing to undo</value>
+  </data>
+  <data name="NumberOutOfRangeKib" xml:space="preserve">
+    <value>Enter a whole number from 1 to 2097151 (KiB).</value>
+  </data>
+  <data name="NumberOutOfRangeMinutes" xml:space="preserve">
+    <value>Enter a whole number from 0 to 1440 (minutes).</value>
+  </data>
+  <data name="NumberOutOfRangePages" xml:space="preserve">
+    <value>Enter a whole number from 1 to 10000 (pages).</value>
+  </data>
+  <data name="OffArchiveHoldsOnlyOriginalFiles" xml:space="preserve">
+    <value>Off: the archive holds only the original files in Full and Signatures mode.</value>
+  </data>
+  <data name="OffCopiedReportExistsOnlyClipboard" xml:space="preserve">
+    <value>Off: the copied report exists only on the clipboard. Reports larger than about 200K tokens are copied after a confirmation; the limit is 64 MiB.</value>
+  </data>
+  <data name="OffNoGitignoreRulesApplied" xml:space="preserve">
+    <value>Off: no .gitignore rules are applied.</value>
+  </data>
+  <data name="OffOnlyMdReportWrittenOutputs" xml:space="preserve">
+    <value>Off: only the .md report is written to the outputs folder. On: a .manifest.json with checksums is written next to it.</value>
+  </data>
+  <data name="OffRemovedPreset" xml:space="preserve">
+    <value>Off (removed in this preset)</value>
+  </data>
+  <data name="OneFileFolderPerLinePath" xml:space="preserve">
+    <value>One file or folder per line: a path from the scan root or a full path inside it. / and \, quotes and ./ are accepted; empty lines and lines starting with # are skipped. A listed file is always taken; the files of a listed folder can go through the preset's filters.</value>
+  </data>
+  <data name="OneFileMayHoldSecret" xml:space="preserve">
+    <value>1 file may hold a secret</value>
+  </data>
+  <data name="OneLineNeedsCorrection" xml:space="preserve">
+    <value>{0}. 1 line needs a correction.</value>
+    <comment>Arguments: summary</comment>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="OpenFolderAnyway" xml:space="preserve">
+    <value>{0}&#10;&#10;{1}&#10;&#10;Open this folder anyway?</value>
+    <comment>Arguments: warningMessage, advice</comment>
+  </data>
+  <data name="OpenFolderContainsFilesCollector" xml:space="preserve">
+    <value>or open the folder that contains Files Collector:</value>
+  </data>
+  <data name="OpenOutputs" xml:space="preserve">
+    <value>Open outputs</value>
+  </data>
+  <data name="OpenResult" xml:space="preserve">
+    <value>Open result</value>
+  </data>
+  <data name="OutsideScanRoot" xml:space="preserve">
+    <value>outside the scan root</value>
+  </data>
+  <data name="Path" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="PathCopied" xml:space="preserve">
+    <value>Path copied: {0}</value>
+    <comment>Arguments: path</comment>
+  </data>
+  <data name="PathsCopied" xml:space="preserve">
+    <value>{0} paths copied.</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="Pdf" xml:space="preserve">
+    <value>PDF</value>
+  </data>
+  <data name="PdfColumns" xml:space="preserve">
+    <value>, {0} columns</value>
+    <comment>Arguments: columns</comment>
+  </data>
+  <data name="PdfCreated" xml:space="preserve">
+    <value>PDF created: {0} ({1}, {2}).</value>
+    <comment>Arguments: fileName, summary, files</comment>
+  </data>
+  <data name="PdfCreatedToast" xml:space="preserve">
+    <value>PDF created: {0}</value>
+    <comment>Arguments: summary</comment>
+  </data>
+  <data name="PdfMaxPages" xml:space="preserve">
+    <value>PDF: maximum number of pages</value>
+  </data>
+  <data name="PdfMaxPagesLabel" xml:space="preserve">
+    <value>PDF: maximum number of pages (1–10000):</value>
+  </data>
+  <data name="PdfReportTooLarge" xml:space="preserve">
+    <value>The report is larger than {0}, too large for a PDF. Use Create report instead.</value>
+    <comment>Arguments: size</comment>
+  </data>
+  <data name="PdfSummary" xml:space="preserve">
+    <value>{0} page(s), {1:0.#} pt{2}</value>
+    <comment>Arguments: pageCount, fontSize, columns</comment>
+  </data>
+  <data name="PdfUseColumns" xml:space="preserve">
+    <value>PDF: use columns when the text gets small</value>
+  </data>
+  <data name="PeriodicRefresh" xml:space="preserve">
+    <value>Periodic inventory refresh, minutes</value>
+  </data>
+  <data name="PeriodicRefreshLabel" xml:space="preserve">
+    <value>Periodic inventory refresh, minutes (0 = off, minimum 5):</value>
+  </data>
+  <data name="PlanNotCalculated" xml:space="preserve">
+    <value>Plan not calculated.</value>
+  </data>
+  <data name="PlanSummary" xml:space="preserve">
+    <value>Full: {0} · Signatures: {1} · Listed: {2} · Excluded: {3} · Estimated: {4}{5}{6}</value>
+    <comment>Arguments: fullCount, signaturesCount, listedCount, excludedCount, size, warning, probing</comment>
+  </data>
+  <data name="PlanTotal" xml:space="preserve">
+    <value>Report ~= {0} | {1} file(s) | {2}</value>
+    <comment>Arguments: size, collectedFiles, tokens</comment>
+  </data>
+  <data name="PlanUnavailableUntilInventoryLoaded" xml:space="preserve">
+    <value>Plan is unavailable until the inventory is loaded.</value>
+  </data>
+  <data name="Portable" xml:space="preserve">
+    <value>Portable</value>
+  </data>
+  <data name="PossibleSecrets" xml:space="preserve">
+    <value>Possible secrets</value>
+  </data>
+  <data name="Prefix" xml:space="preserve">
+    <value>Prefix</value>
+  </data>
+  <data name="PrefixLabel" xml:space="preserve">
+    <value>Prefix:</value>
+  </data>
+  <data name="PrefixPreset" xml:space="preserve">
+    <value>Prefix preset</value>
+  </data>
+  <data name="PrefixPresetName" xml:space="preserve">
+    <value>Prefix preset name:</value>
+  </data>
+  <data name="PrefixPresetOperationFailed" xml:space="preserve">
+    <value>The prefix preset operation failed: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="PrefixText" xml:space="preserve">
+    <value>Prefix text</value>
+  </data>
+  <data name="PreparingReportGeneration" xml:space="preserve">
+    <value>Preparing report generation...</value>
+  </data>
+  <data name="Preset" xml:space="preserve">
+    <value>Preset</value>
+  </data>
+  <data name="PresetCreated" xml:space="preserve">
+    <value>Preset created: {0}</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="PresetDeleted" xml:space="preserve">
+    <value>Preset deleted.</value>
+  </data>
+  <data name="PresetExportFailed" xml:space="preserve">
+    <value>Preset export failed: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="PresetExported" xml:space="preserve">
+    <value>Preset exported: {0}</value>
+    <comment>Arguments: filePath</comment>
+  </data>
+  <data name="PresetFileFilter" xml:space="preserve">
+    <value>JSON preset (*.json)</value>
+  </data>
+  <data name="PresetImportFailed" xml:space="preserve">
+    <value>Preset import failed</value>
+  </data>
+  <data name="PresetImportFailedFile" xml:space="preserve">
+    <value>Preset import failed: {0}</value>
+    <comment>Arguments: fileName</comment>
+  </data>
+  <data name="PresetImported" xml:space="preserve">
+    <value>Preset imported: {0}</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="PresetKeepsOpenFolderOnceSaved" xml:space="preserve">
+    <value>Preset '{0}' keeps the open folder once saved.</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="PresetName" xml:space="preserve">
+    <value>Preset name:</value>
+  </data>
+  <data name="PresetNoLongerAvailableCannotRenamed" xml:space="preserve">
+    <value>The preset is no longer available and cannot be renamed.</value>
+  </data>
+  <data name="PresetRemembersFolderOnceSaved" xml:space="preserve">
+    <value>Preset '{0}' remembers its folder once saved.</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="PresetRenameFailed" xml:space="preserve">
+    <value>Preset rename failed: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="PresetRenamed" xml:space="preserve">
+    <value>Preset renamed: {0}</value>
+    <comment>Arguments: newName</comment>
+  </data>
+  <data name="PresetRenamedOtherChangesStillUnsaved" xml:space="preserve">
+    <value>Preset renamed: {0}. Other changes are still unsaved.</value>
+    <comment>Arguments: newName</comment>
+  </data>
+  <data name="PresetSaveFailed" xml:space="preserve">
+    <value>Preset save failed: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="PresetSaved" xml:space="preserve">
+    <value>Preset saved: {0}</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="PresetSavedAs" xml:space="preserve">
+    <value>Preset saved as: {0}</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="PresetSelected" xml:space="preserve">
+    <value>Preset selected: {0}</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="PreviewAppearsWhenPlanReady" xml:space="preserve">
+    <value>The preview appears when the plan is ready.</value>
+  </data>
+  <data name="Processing" xml:space="preserve">
+    <value>Processing</value>
+  </data>
+  <data name="Question" xml:space="preserve">
+    <value>Question</value>
+  </data>
+  <data name="QuickReportCorrectRemoveLinesMarked" xml:space="preserve">
+    <value>Quick report: correct or remove the lines marked ✗ first.</value>
+  </data>
+  <data name="QuickReportEllipsis" xml:space="preserve">
+    <value>Quick report...</value>
+  </data>
+  <data name="QuickReportListCouldNotSaved" xml:space="preserve">
+    <value>The quick report list could not be saved: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="QuickReportNoFileFolderListed" xml:space="preserve">
+    <value>Quick report: no file or folder is listed.</value>
+  </data>
+  <data name="QuickReportTitle" xml:space="preserve">
+    <value>Quick report</value>
+  </data>
+  <data name="ReadingFolder" xml:space="preserve">
+    <value>Reading the folder...</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Ready.</value>
+  </data>
+  <data name="ReasonAccessDenied" xml:space="preserve">
+    <value>Access to the file was denied.</value>
+  </data>
+  <data name="ReasonBinaryExtension" xml:space="preserve">
+    <value>The file extension is a known binary format.</value>
+  </data>
+  <data name="ReasonBinaryFile" xml:space="preserve">
+    <value>The file contains binary data.</value>
+  </data>
+  <data name="ReasonContentOmitted" xml:space="preserve">
+    <value>The content was omitted by the collection mode.</value>
+  </data>
+  <data name="ReasonDecodeFailed" xml:space="preserve">
+    <value>The text encoding could not be decoded.</value>
+  </data>
+  <data name="ReasonDirectoryNotFound" xml:space="preserve">
+    <value>The folder no longer exists.</value>
+  </data>
+  <data name="ReasonDirectoryReadFailed" xml:space="preserve">
+    <value>The folder could not be read.</value>
+  </data>
+  <data name="ReasonExcludedPattern" xml:space="preserve">
+    <value>The file matches an exclusion pattern.</value>
+  </data>
+  <data name="ReasonExtensionDisabled" xml:space="preserve">
+    <value>The file extension is disabled by the active preset.</value>
+  </data>
+  <data name="ReasonFileLink" xml:space="preserve">
+    <value>The file is a symbolic link or another reparse point; its content is read only when following reparse points is enabled.</value>
+  </data>
+  <data name="ReasonFileUnavailable" xml:space="preserve">
+    <value>The file was not accessible when the inventory was built.</value>
+  </data>
+  <data name="ReasonHiddenFile" xml:space="preserve">
+    <value>The file is hidden and hidden files are disabled.</value>
+  </data>
+  <data name="ReasonInvalidPath" xml:space="preserve">
+    <value>The path cannot be stored safely in an archive.</value>
+  </data>
+  <data name="ReasonNotIncludedPattern" xml:space="preserve">
+    <value>The file does not match an inclusion pattern.</value>
+  </data>
+  <data name="ReasonPossibleSecret" xml:space="preserve">
+    <value>The file probably holds a secret and was left out before the export.</value>
+  </data>
+  <data name="ReasonReadFailed" xml:space="preserve">
+    <value>The file could not be read.</value>
+  </data>
+  <data name="ReasonSignatureEmpty" xml:space="preserve">
+    <value>The file declares nothing the signatures show (no visible declarations).</value>
+  </data>
+  <data name="ReasonSignatureExtractionFailed" xml:space="preserve">
+    <value>The signature extractor could not process the file.</value>
+  </data>
+  <data name="ReasonSignatureExtractorUnavailable" xml:space="preserve">
+    <value>No signature extractor is available for this file.</value>
+  </data>
+  <data name="ReasonSignatureSyntaxWarning" xml:space="preserve">
+    <value>Signatures were extracted from a file with syntax errors.</value>
+  </data>
+  <data name="ReasonSizeLimit" xml:space="preserve">
+    <value>The file exceeds the configured size limit.</value>
+  </data>
+  <data name="ReasonSystemFile" xml:space="preserve">
+    <value>The file is a system file and system files are disabled.</value>
+  </data>
+  <data name="ReasonUnknown" xml:space="preserve">
+    <value>The file was omitted by the active collection policy.</value>
+  </data>
+  <data name="ReasonVcsMetadata" xml:space="preserve">
+    <value>Version-control metadata (.git, .svn, .hg, .bzr) is always excluded.</value>
+  </data>
+  <data name="Recalculating" xml:space="preserve">
+    <value>Recalculating...</value>
+  </data>
+  <data name="Recent" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="RecentFolders" xml:space="preserve">
+    <value>Recent folders</value>
+  </data>
+  <data name="RecommendedExclusionsBuildOutputDependenciesCaches" xml:space="preserve">
+    <value>The recommended exclusions: build output, dependencies, caches, IDE folders and files that usually hold secrets.</value>
+  </data>
+  <data name="RedactRootPathOutput" xml:space="preserve">
+    <value>Redact root path in output</value>
+  </data>
+  <data name="RedoCtrlY" xml:space="preserve">
+    <value>Redo: {0} (Ctrl+Y)</value>
+    <comment>Arguments: description</comment>
+  </data>
+  <data name="RedoRuleChange" xml:space="preserve">
+    <value>Redo rule change</value>
+  </data>
+  <data name="Redone" xml:space="preserve">
+    <value>Redone: {0}</value>
+    <comment>Arguments: description</comment>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Refreshed" xml:space="preserve">
+    <value>Refreshed: {0}</value>
+    <comment>Arguments: rootPath</comment>
+  </data>
+  <data name="Refreshing" xml:space="preserve">
+    <value>Refreshing: {0}</value>
+    <comment>Arguments: rootPath</comment>
+  </data>
+  <data name="RefreshingInventory" xml:space="preserve">
+    <value>Refreshing inventory...</value>
+  </data>
+  <data name="RememberScanRootPreset" xml:space="preserve">
+    <value>Remember scan root in preset</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="RenamePrefixPreset" xml:space="preserve">
+    <value>Rename prefix preset</value>
+  </data>
+  <data name="RenamePreset" xml:space="preserve">
+    <value>Rename preset</value>
+  </data>
+  <data name="ReparsePoint" xml:space="preserve">
+    <value>Reparse point</value>
+  </data>
+  <data name="ReparsePointSymbolicLinkJunctionTraversed" xml:space="preserve">
+    <value>{0}&#10;Reparse point (symbolic link or junction); it is traversed only when "Follow reparse points" is enabled.</value>
+    <comment>Arguments: fullPath</comment>
+  </data>
+  <data name="RepeatsLine" xml:space="preserve">
+    <value>repeats line {0}</value>
+    <comment>Arguments: duplicateOfLine</comment>
+  </data>
+  <data name="ReplaceRulesInsideFolder" xml:space="preserve">
+    <value>Replace rules inside the folder</value>
+  </data>
+  <data name="ReportArchive" xml:space="preserve">
+    <value>Report / archive</value>
+  </data>
+  <data name="ReportBeingGeneratedCancelExit" xml:space="preserve">
+    <value>A report is being generated. Cancel it and exit?</value>
+  </data>
+  <data name="ReportCreated" xml:space="preserve">
+    <value>Report created: {0}</value>
+    <comment>Arguments: created</comment>
+  </data>
+  <data name="ReportDoesNotFitIntoPage" xml:space="preserve">
+    <value>The report does not fit into {0} page(s) even at {1} pt (it needs {2}). Raise the page limit in Settings or collect fewer files.</value>
+    <comment>Arguments: maxPages, minimumFontSize, requiredPages</comment>
+  </data>
+  <data name="ReportGenerationCanceled" xml:space="preserve">
+    <value>Report generation canceled.</value>
+  </data>
+  <data name="ReportGenerationFailed" xml:space="preserve">
+    <value>Report generation failed: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="ReportGenerationFailedUnexpectedly" xml:space="preserve">
+    <value>Report generation failed unexpectedly: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="ReportGenerationProgress" xml:space="preserve">
+    <value>Report generation in progress</value>
+  </data>
+  <data name="ReportHistory" xml:space="preserve">
+    <value>Report history</value>
+  </data>
+  <data name="ReportNoLongerExists" xml:space="preserve">
+    <value>The report no longer exists: {0}</value>
+    <comment>Arguments: lastOutputPath</comment>
+  </data>
+  <data name="ReportPlanDoesNotMatchCurrent" xml:space="preserve">
+    <value>The report plan does not match the current scan root. Refresh the inventory.</value>
+  </data>
+  <data name="ReportPlanNotAvailable" xml:space="preserve">
+    <value>The report plan is not available.</value>
+  </data>
+  <data name="ReportPreview" xml:space="preserve">
+    <value>Report preview</value>
+  </data>
+  <data name="ReportsStayEnglish" xml:space="preserve">
+    <value>The text of reports is always English, whatever the interface language.</value>
+  </data>
+  <data name="Reset1Rule" xml:space="preserve">
+    <value>Reset 1 rule</value>
+  </data>
+  <data name="ResetExcludePatterns" xml:space="preserve">
+    <value>Reset exclude patterns</value>
+  </data>
+  <data name="ResetLocalRule" xml:space="preserve">
+    <value>Reset local rule</value>
+  </data>
+  <data name="ResetRecommended" xml:space="preserve">
+    <value>Reset to recommended</value>
+  </data>
+  <data name="ResetRule" xml:space="preserve">
+    <value>Reset rule</value>
+  </data>
+  <data name="ResetRuleOf" xml:space="preserve">
+    <value>Reset rule of {0}</value>
+    <comment>Arguments: target</comment>
+  </data>
+  <data name="ResetRules" xml:space="preserve">
+    <value>Reset {0} rules</value>
+    <comment>Arguments: removed</comment>
+  </data>
+  <data name="ResizePanels" xml:space="preserve">
+    <value>Resize the panels</value>
+  </data>
+  <data name="RestoreAuto" xml:space="preserve">
+    <value>Restore auto</value>
+  </data>
+  <data name="RuleAppliedItems" xml:space="preserve">
+    <value>Rule applied to {0} items → {1}</value>
+    <comment>Arguments: count, modeName</comment>
+  </data>
+  <data name="RuleButtonExcluded" xml:space="preserve">
+    <value>4 Excluded</value>
+  </data>
+  <data name="RuleButtonFull" xml:space="preserve">
+    <value>1 Full</value>
+  </data>
+  <data name="RuleButtonListed" xml:space="preserve">
+    <value>3 Listed</value>
+  </data>
+  <data name="RuleButtonReset" xml:space="preserve">
+    <value>0 Reset rule</value>
+  </data>
+  <data name="RuleButtonSignatures" xml:space="preserve">
+    <value>2 Signatures</value>
+  </data>
+  <data name="RuleForSelectedLabel" xml:space="preserve">
+    <value>Rule for selected:</value>
+  </data>
+  <data name="RuleSourceFilter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="RuleSourceGlobal" xml:space="preserve">
+    <value>Global</value>
+  </data>
+  <data name="RuleSourceInherited" xml:space="preserve">
+    <value>Inherited</value>
+  </data>
+  <data name="RuleSourceLocal" xml:space="preserve">
+    <value>Local</value>
+  </data>
+  <data name="RuleSourceSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="RulesInsideFilesFoldersWillReplaced" xml:space="preserve">
+    <value>{0} rules inside "{1}" (on files and folders) will be replaced by the folder rule.&#10;&#10;Ctrl+Z brings them back. Continue?</value>
+    <comment>Arguments: replacedRules, folder</comment>
+  </data>
+  <data name="RulesInsideReplacedSuffix" xml:space="preserve">
+    <value> ({0} rule(s) inside replaced; Ctrl+Z undoes)</value>
+    <comment>Arguments: replaced</comment>
+  </data>
+  <data name="SameMainWindow" xml:space="preserve">
+    <value>Same as the main window ({0})</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SaveAs" xml:space="preserve">
+    <value>Save as...</value>
+  </data>
+  <data name="SaveChangesPrefixPreset" xml:space="preserve">
+    <value>Save changes to prefix preset '{0}'?</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="SaveChangesPreset" xml:space="preserve">
+    <value>Save changes to preset '{0}'?</value>
+    <comment>Arguments: name</comment>
+  </data>
+  <data name="SavePrefixPreset" xml:space="preserve">
+    <value>Save prefix preset as</value>
+  </data>
+  <data name="SavePreset" xml:space="preserve">
+    <value>Save preset as</value>
+  </data>
+  <data name="SavedSuffix" xml:space="preserve">
+    <value> Saved: {0}.</value>
+    <comment>Arguments: savedName</comment>
+  </data>
+  <data name="ScanRoot" xml:space="preserve">
+    <value>Scan root</value>
+  </data>
+  <data name="ScanRootLabel" xml:space="preserve">
+    <value>Scan root:</value>
+  </data>
+  <data name="ScanRootLine" xml:space="preserve">
+    <value>(scan root)</value>
+  </data>
+  <data name="ScanRootLoaded" xml:space="preserve">
+    <value>Scan root loaded: {0}</value>
+    <comment>Arguments: normalizedRootPath</comment>
+  </data>
+  <data name="ScanRootPrefix" xml:space="preserve">
+    <value>Scan root: </value>
+  </data>
+  <data name="SearchFiles" xml:space="preserve">
+    <value>Search files</value>
+  </data>
+  <data name="SearchResults" xml:space="preserve">
+    <value>Search results</value>
+  </data>
+  <data name="SecretFilesExcluded" xml:space="preserve">
+    <value>{0} file(s) that may hold secrets were excluded (rule "Excluded"; use Reset local rule to include them again).</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="SelectFileFolderViewDetails" xml:space="preserve">
+    <value>Select a file or folder to view details.</value>
+  </data>
+  <data name="SelectScanRoot" xml:space="preserve">
+    <value>Select the scan root.</value>
+  </data>
+  <data name="SelectedItemHasNoLocalRule" xml:space="preserve">
+    <value>The selected item has no local rule.</value>
+  </data>
+  <data name="SelectedItemsHaveNoRuleTheir" xml:space="preserve">
+    <value>The selected items have no rule of their own.</value>
+  </data>
+  <data name="SelectedPresetNoLongerAvailable" xml:space="preserve">
+    <value>The selected preset is no longer available.</value>
+  </data>
+  <data name="SelectedScanRootDoesNotExist" xml:space="preserve">
+    <value>The selected scan root does not exist.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SettingsCouldNotSaved" xml:space="preserve">
+    <value>The settings could not be saved: {0}</value>
+    <comment>Arguments: exceptionMessage</comment>
+  </data>
+  <data name="SignaturesIncludePrivateMembers" xml:space="preserve">
+    <value>Signatures: include private members</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="SizeBytes" xml:space="preserve">
+    <value>{0} B</value>
+    <comment>Arguments: bytes</comment>
+  </data>
+  <data name="SizeKib" xml:space="preserve">
+    <value>{0:F1} KiB</value>
+    <comment>Arguments: kibibytes</comment>
+  </data>
+  <data name="SizeMib" xml:space="preserve">
+    <value>{0:F1} MiB</value>
+    <comment>Arguments: mebibytes</comment>
+  </data>
+  <data name="SkippedFileLine" xml:space="preserve">
+    <value>• {0} — {1}{2}</value>
+    <comment>Arguments: path, reason, detail</comment>
+  </data>
+  <data name="SomeFilesWereNotArchived" xml:space="preserve">
+    <value>Some files were not archived</value>
+  </data>
+  <data name="SourceReason" xml:space="preserve">
+    <value>Source / reason</value>
+  </data>
+  <data name="SystemDefaultEncoding" xml:space="preserve">
+    <value>System default: {0}</value>
+    <comment>Arguments: systemName</comment>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="ThemeMenuDark" xml:space="preserve">
+    <value>_Dark</value>
+  </data>
+  <data name="ThemeMenuLight" xml:space="preserve">
+    <value>_Light</value>
+  </data>
+  <data name="ThemeShownDark" xml:space="preserve">
+    <value>dark</value>
+  </data>
+  <data name="ThemeShownLight" xml:space="preserve">
+    <value>light</value>
+  </data>
+  <data name="ThemeTooltip" xml:space="preserve">
+    <value>Theme: {0} (now {1})</value>
+    <comment>Arguments: chosen, shown</comment>
+  </data>
+  <data name="ThesePatternsNotAmongRecommendedOnes" xml:space="preserve">
+    <value>These patterns are not among the recommended ones and will be removed:&#10;&#10;{0}&#10;&#10;Reset to the recommended patterns?</value>
+    <comment>Arguments: shown</comment>
+  </data>
+  <data name="TheseSettingsApplyEveryPresetSaved" xml:space="preserve">
+    <value>These settings apply to every preset and are saved at once.</value>
+  </data>
+  <data name="TipAlsoListFoldersWhosePathContains" xml:space="preserve">
+    <value>Also list the folders whose path contains the text (remembered)</value>
+  </data>
+  <data name="TipApplyNoGitignoreRulesPreset" xml:space="preserve">
+    <value>Apply no .gitignore rules in this preset</value>
+  </data>
+  <data name="TipApplyOneChosenFileInsteadStored" xml:space="preserve">
+    <value>Apply one chosen file instead; it is stored relative to the scan root</value>
+  </data>
+  <data name="TipCopyClipboardCtrlShiftCThen" xml:space="preserve">
+    <value>Copy to clipboard (Ctrl+Shift+C) then also writes the report to the outputs folder and the history, like Create report.</value>
+  </data>
+  <data name="TipCreateReportCtrlEnter" xml:space="preserve">
+    <value>Create the report (Ctrl+Enter)</value>
+  </data>
+  <data name="TipCreateReportPutTextClipboardReady" xml:space="preserve">
+    <value>Create the report and put its text on the clipboard, ready to paste into a chat or an editor (Ctrl+Shift+C). The file is saved too only if Settings say so.</value>
+  </data>
+  <data name="TipDragPressArrowKeysResizePanels" xml:space="preserve">
+    <value>Drag, or press the arrow keys, to resize the panels</value>
+  </data>
+  <data name="TipExcludeFileFromReportCtrlZ" xml:space="preserve">
+    <value>Exclude this file from the report (Ctrl+Z undoes)</value>
+  </data>
+  <data name="TipExcludedKey4" xml:space="preserve">
+    <value>Excluded (key 4)</value>
+  </data>
+  <data name="TipFileChangesDetectedAutomaticallySoPeriodic" xml:space="preserve">
+    <value>File changes are detected automatically, so a periodic full walk is rarely needed. Values from 1 to 4 act as 5.</value>
+  </data>
+  <data name="TipFilesFoldersMatchedGitignoreRulesHidden" xml:space="preserve">
+    <value>Files and folders matched by the .gitignore rules are hidden from the tree and excluded from the report, the ZIP archive and the statistics.</value>
+  </data>
+  <data name="TipFilesListedFolderGoThroughPreset" xml:space="preserve">
+    <value>The files of a listed folder go through the preset's filters: hidden and system files, patterns, extensions, .gitignore. A listed file is always taken.</value>
+  </data>
+  <data name="TipFilesWhoseContentTakesMostReport" xml:space="preserve">
+    <value>The files whose content takes the most of the report, by estimated tokens (about 4 bytes per token).</value>
+  </data>
+  <data name="TipFindFilesPartNamePathSame" xml:space="preserve">
+    <value>Find files by a part of the name or path; / and \ are the same. The list replaces the tree until the field is cleared (Esc). Ctrl+F comes back here, ↓ or Enter goes to the list.</value>
+  </data>
+  <data name="TipFindGitignoreFilesScanRootFolders" xml:space="preserve">
+    <value>Find the .gitignore files of the scan root, its folders and its Git repository automatically</value>
+  </data>
+  <data name="TipFolderWhoseFilesCollectedChangeChange" xml:space="preserve">
+    <value>The folder whose files are collected. Change it with Change..., Recent or by dropping a folder onto the window.</value>
+  </data>
+  <data name="TipFoldersOpenedRecently" xml:space="preserve">
+    <value>The folders opened recently</value>
+  </data>
+  <data name="TipFullKey1" xml:space="preserve">
+    <value>Full (key 1)</value>
+  </data>
+  <data name="TipIncludeReportInZip" xml:space="preserve">
+    <value>ZIP archive (Ctrl+E) then also puts the report (and the manifest, if it is on) at the top of the archive, next to the folder of the original files.</value>
+  </data>
+  <data name="TipLanguage" xml:space="preserve">
+    <value>The language of the window texts. The text of reports stays English; numbers and dates keep the format of Windows.</value>
+  </data>
+  <data name="TipLanguageButton" xml:space="preserve">
+    <value>Interface language: the language of Windows, English or Russian</value>
+  </data>
+  <data name="TipLegacyEncoding" xml:space="preserve">
+    <value>Used for text files that are neither UTF-8 nor UTF-16, such as files saved by older Windows programs. UTF-8 is always tried first.</value>
+  </data>
+  <data name="TipListKeptNextTimeEsc" xml:space="preserve">
+    <value>The list is kept for next time (Esc)</value>
+  </data>
+  <data name="TipListedKey3" xml:space="preserve">
+    <value>Listed (key 3)</value>
+  </data>
+  <data name="TipManifestListsEveryFilePlanMode" xml:space="preserve">
+    <value>The manifest lists every file of the plan with its mode, size, status and SHA-256, and the SHA-256 of the report. Most users need only the report.</value>
+  </data>
+  <data name="TipMarkdownReportOutputsFolderCtrlEnter" xml:space="preserve">
+    <value>The Markdown report in the outputs folder (Ctrl+Enter)</value>
+  </data>
+  <data name="TipMatchCaseTellUpperLowerCase" xml:space="preserve">
+    <value>Match case: tell upper and lower case apart (remembered)</value>
+  </data>
+  <data name="TipModeFilesWithoutFileFolderExtension" xml:space="preserve">
+    <value>Mode of files without a file, folder or extension rule.</value>
+  </data>
+  <data name="TipOffSignaturesShowWhatOtherCode" xml:space="preserve">
+    <value>Off: signatures show what other code can use — public, protected and internal declarations (a member without an access modifier counts by the language's defaults). On: private members too, including TypeScript private and #private members and Python names starting with an underscore.</value>
+  </data>
+  <data name="TipOnlyStructureCodeFilesClassesFunctions" xml:space="preserve">
+    <value>Only the structure of code files (classes, functions, keys)</value>
+  </data>
+  <data name="TipOpenResult" xml:space="preserve">
+    <value>Open the last report, ZIP archive or PDF created</value>
+  </data>
+  <data name="TipPdfExport" xml:space="preserve">
+    <value>Save the full text of the report as one PDF in the outputs folder; the font is made smaller until it fits into the page limit from Settings. The text stays text: it can be selected and copied (Ctrl+Shift+P).</value>
+  </data>
+  <data name="TipPdfNeverMorePages" xml:space="preserve">
+    <value>The PDF never has more pages: the font is made smaller (down to 1 pt) until the whole report fits. A shorter report keeps 10 pt and takes fewer pages.</value>
+  </data>
+  <data name="TipPlanBeingCalculatedLatestChanges" xml:space="preserve">
+    <value>The plan is being calculated for the latest changes.</value>
+  </data>
+  <data name="TipPutTextReportClipboardOnlyMarkdown" xml:space="preserve">
+    <value>Put the text of the report on the clipboard (only for Markdown reports)</value>
+  </data>
+  <data name="TipPutsBackRecommendedExclusionsNodeModules" xml:space="preserve">
+    <value>Puts back the recommended exclusions: node_modules, bin, obj, dist, build, .venv, __pycache__, .idea, .vs, coverage, .env*, *.pem, *.key, *.pfx, id_rsa*, secrets.json. Patterns of your own are named before they are removed.</value>
+  </data>
+  <data name="TipQuickPdf" xml:space="preserve">
+    <value>The full text of the report as one PDF in the outputs folder; the font is made smaller until it fits into the page limit from Settings. The text can be selected and copied (Ctrl+Shift+P)</value>
+  </data>
+  <data name="TipQuickReportExample" xml:space="preserve">
+    <value>src/App.cs&#10;docs\&#10;"C:\Projects\Demo\README.md"&#10;# a comment</value>
+  </data>
+  <data name="TipQuickZip" xml:space="preserve">
+    <value>The listed files in Full and Signatures mode in a ZIP archive in the outputs folder (Ctrl+E)</value>
+  </data>
+  <data name="TipReadsFolderAgainF5GitignoreFiles" xml:space="preserve">
+    <value>Reads the folder again (F5): the .gitignore files, the tree, the plan and the history at once, and the disk in the background. File changes are normally picked up automatically.</value>
+  </data>
+  <data name="TipRefreshF5WalksFolderAgainNow" xml:space="preserve">
+    <value>Refresh (F5) walks the folder again now.</value>
+  </data>
+  <data name="TipRemoveRulesSetItemsSelectedSearch" xml:space="preserve">
+    <value>Remove the rules set on the items selected in the search list (Del)</value>
+  </data>
+  <data name="TipRemoveRulesSetSelectedItemsThemselves" xml:space="preserve">
+    <value>Remove the rules set on the selected items themselves (key 0)</value>
+  </data>
+  <data name="TipReportFilesFoldersYouListOne" xml:space="preserve">
+    <value>A report of the files and folders you list, one per line, without the rules of the preset (Ctrl+R)</value>
+  </data>
+  <data name="TipSecretCheck" xml:space="preserve">
+    <value>Before a report, a clipboard copy, a ZIP archive or a PDF is made, the files it would read are checked for private keys, tokens and passwords, by name and by content.</value>
+  </data>
+  <data name="TipSelectingPresetOpensFolderWasSaved" xml:space="preserve">
+    <value>On: selecting this preset opens the folder it was saved with. Off: the preset works on whatever folder is open and stores none.</value>
+  </data>
+  <data name="TipSetModeItemsSelectedSearchList" xml:space="preserve">
+    <value>Set the mode on the items selected in the search list</value>
+  </data>
+  <data name="TipShareReportContent" xml:space="preserve">
+    <value>Share of the report content</value>
+  </data>
+  <data name="TipShortLinesThenFillWidthPage" xml:space="preserve">
+    <value>Short lines then fill the width of the page and the font stays larger. Columns are read top to bottom, left to right, so copied text keeps its order.</value>
+  </data>
+  <data name="TipShowFullPathsInsteadPathsFrom" xml:space="preserve">
+    <value>Show full paths instead of paths from the scan root (remembered)</value>
+  </data>
+  <data name="TipSignaturesKey2" xml:space="preserve">
+    <value>Signatures (key 2)</value>
+  </data>
+  <data name="TipTextReportClipboardReadyPasteInto" xml:space="preserve">
+    <value>The text of the report on the clipboard, ready to paste into a chat or an editor (Ctrl+Shift+C)</value>
+  </data>
+  <data name="TipThemeFollowWindowsLightDark" xml:space="preserve">
+    <value>Theme: follow Windows, light or dark</value>
+  </data>
+  <data name="TipUnsavedPresetChanges" xml:space="preserve">
+    <value>Unsaved preset changes</value>
+  </data>
+  <data name="TipWholeContentEveryFile" xml:space="preserve">
+    <value>The whole content of every file</value>
+  </data>
+  <data name="TipZipExport" xml:space="preserve">
+    <value>Copy the original files in Full and Signatures mode into a ZIP archive in the outputs folder, under a folder named after the scan root (Ctrl+E).</value>
+  </data>
+  <data name="TokenCount_One" xml:space="preserve">
+    <value>~{0} tokens</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="TokenCount_Other" xml:space="preserve">
+    <value>~{0} tokens</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="TokensMillions" xml:space="preserve">
+    <value>~{0:F1}M tokens</value>
+    <comment>Arguments: millions</comment>
+  </data>
+  <data name="TokensThousands" xml:space="preserve">
+    <value>~{0}K tokens</value>
+    <comment>Arguments: thousands</comment>
+  </data>
+  <data name="TreeDetails" xml:space="preserve">
+    <value>Path: {0}&#10;Mode: {1}{2}&#10;Source: {3}&#10;Status: {4}</value>
+    <comment>Arguments: path, effectiveModeText, reason, sourceDisplayText, statusText</comment>
+  </data>
+  <data name="TreeDetailsReason" xml:space="preserve">
+    <value>&#10;Reason: {0}</value>
+    <comment>Arguments: planReason</comment>
+  </data>
+  <data name="TreeReloaded" xml:space="preserve">
+    <value>Tree reloaded: {0}</value>
+    <comment>Arguments: scanRoot</comment>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="UndoCtrlZ" xml:space="preserve">
+    <value>Undo: {0} (Ctrl+Z)</value>
+    <comment>Arguments: description</comment>
+  </data>
+  <data name="UndoRuleChange" xml:space="preserve">
+    <value>Undo rule change</value>
+  </data>
+  <data name="Undone" xml:space="preserve">
+    <value>Undone: {0}</value>
+    <comment>Arguments: description</comment>
+  </data>
+  <data name="UnexpectedErrorOccurredLastOperationMay" xml:space="preserve">
+    <value>An unexpected error occurred. The last operation may not have completed, but the application keeps running.&#10;&#10;{0}&#10;&#10;{1}</value>
+    <comment>Arguments: exceptionMessage, logHint</comment>
+  </data>
+  <data name="UnsavedChanges" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="UnsavedPrefixChanges" xml:space="preserve">
+    <value>Unsaved prefix changes</value>
+  </data>
+  <data name="UnsavedPresetChangesDiscarded" xml:space="preserve">
+    <value>Unsaved preset changes discarded.</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Use</value>
+  </data>
+  <data name="VersionControlMetadataContentNeverRead" xml:space="preserve">
+    <value>{0}&#10;Version-control metadata: its content is never read or collected.</value>
+    <comment>Arguments: fullPath</comment>
+  </data>
+  <data name="Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="WhenFilesMayHoldSecretsYou" xml:space="preserve">
+    <value>On: when files may hold secrets, you choose to leave them out, to export them anyway or to cancel. Files exported anyway are not asked about again until they change.</value>
+  </data>
+  <data name="WithManifest" xml:space="preserve">
+    <value>{0} (with manifest)</value>
+    <comment>Arguments: reportFileName</comment>
+  </data>
+  <data name="WithReportSuffix" xml:space="preserve">
+    <value>, with the report</value>
+  </data>
+  <data name="WritingPdfPage" xml:space="preserve">
+    <value>Writing PDF page</value>
+  </data>
+  <data name="ZipArchive" xml:space="preserve">
+    <value>ZIP archive</value>
+  </data>
+  <data name="ZipArchiveCreated" xml:space="preserve">
+    <value>ZIP archive created: {0} ({1}).</value>
+    <comment>Arguments: name, summary</comment>
+  </data>
+  <data name="ZipArchiveCreatedSkipped" xml:space="preserve">
+    <value>ZIP archive created: {0} ({1}); {2} skipped.</value>
+    <comment>Arguments: name, summary, files</comment>
+  </data>
+  <data name="ZipArchiveCreatedSkippedToast" xml:space="preserve">
+    <value>ZIP archive created: {0}; {1} skipped</value>
+    <comment>Arguments: summary, skippedCount</comment>
+  </data>
+  <data name="ZipArchiveCreatedToast" xml:space="preserve">
+    <value>ZIP archive created: {0}</value>
+    <comment>Arguments: summary</comment>
+  </data>
+</root>

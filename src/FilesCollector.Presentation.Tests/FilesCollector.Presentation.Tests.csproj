@@ -31,4 +31,8 @@
     </PackageReference>
     <PackageReference Include="FluentAssertions" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Reads back the text of a PDF the way a viewer copies it; the same file as in the Core tests. -->
+    <Compile Include="../FilesCollector.Core.Tests/PdfTestReader.cs" Link="PdfTestReader.cs" />
+  </ItemGroup>
 </Project>

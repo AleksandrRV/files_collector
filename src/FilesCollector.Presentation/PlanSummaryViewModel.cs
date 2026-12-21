@@ -4,6 +4,7 @@ using FilesCollector.Core;
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Reporting;
 using FilesCollector.Core.Rules;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Session;
 
 namespace FilesCollector.Presentation;
@@ -26,6 +27,8 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
     private readonly SessionState _session;
     private readonly PlanService _plan;
     private readonly PrefixPresetsViewModel _prefixPresets;
+    private bool _isPlanShown;
+    private bool _isPreviewShown;
 
     public PlanSummaryViewModel(SessionState session, PlanService plan, PrefixPresetsViewModel prefixPresets)
     {
@@ -59,7 +62,7 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
     public event EventHandler<string>? FileExclusionRequested;
 
     [ObservableProperty]
-    private string summary = "Plan not calculated.";
+    private string summary = UiText.PlanNotCalculated;
 
     [ObservableProperty]
     private int fullCount;
@@ -86,7 +89,30 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
     private string notIncludedByPatternsText = string.Empty;
 
     [ObservableProperty]
-    private string previewText = "The preview appears when the plan is ready.";
+    private string previewText = UiText.PreviewAppearsWhenPlanReady;
+
+    /// <summary>
+    /// The language changed: the summary, the totals and the heaviest files are described
+    /// again. The preview is a part of the report and stays English.
+    /// </summary>
+    public void RefreshTexts()
+    {
+        if (_isPlanShown)
+        {
+            OnPlanChanged();
+            // The rows are equal records, so they are replaced to show their texts again.
+            ReplaceHeaviestFiles([.. HeaviestFiles]);
+        }
+        else
+        {
+            Summary = UiText.PlanNotCalculated;
+        }
+
+        if (!_isPreviewShown)
+        {
+            PreviewText = UiText.PreviewAppearsWhenPlanReady;
+        }
+    }
 
     /// <summary>Builds the preview of the report from the preset, the prefix and the plan.</summary>
     public void UpdatePreview()
@@ -95,6 +121,8 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
         {
             return;
         }
+
+        _isPreviewShown = true;
 
         var preset = _session.ActivePreset;
         var lines = new List<string>
@@ -111,7 +139,7 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
 
         lines.Add("## Report metadata");
         lines.Add($"preset: {preset.Name}");
-        lines.Add($"prefix_preset: {_prefixPresets.SelectedName}");
+        lines.Add($"prefix_preset: {_prefixPresets.ReportName}");
         lines.Add($"root: {(preset.ScanOptions.RedactRootPath ? "<redacted>" : _session.ScanRoot)}");
         lines.Add(string.Empty);
         lines.Add("## File index");
@@ -172,6 +200,11 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
             return;
         }
 
+        ReplaceHeaviestFiles(items);
+    }
+
+    private void ReplaceHeaviestFiles(IReadOnlyList<HeavyFileItem> items)
+    {
         HeaviestFiles.Clear();
         foreach (var item in items)
         {
@@ -183,10 +216,11 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
 
     private void OnPlanChanged()
     {
+        _isPlanShown = true;
         var plan = _plan.Current;
         if (plan is null)
         {
-            Summary = "Plan is unavailable until the inventory is loaded.";
+            Summary = UiText.PlanUnavailableUntilInventoryLoaded;
             FullCount = 0;
             SignaturesCount = 0;
             ListedCount = 0;
@@ -206,14 +240,14 @@ public sealed partial class PlanSummaryViewModel : ObservableObject
         ExcludedCount = plan.ExcludedCount;
         IsLargeReport = plan.EstimatedBytes > LargeReportBytes;
         var collectedFiles = plan.FullCount + plan.SignaturesCount + plan.ListedCount;
-        TotalText = $"Report ~= {DisplayFormat.Size(plan.EstimatedBytes)} | {collectedFiles} file(s) | {DisplayFormat.Tokens(ReportFormat.EstimateTokens(plan.EstimatedBytes))}";
+        TotalText = UiText.PlanTotal(DisplayFormat.Size(plan.EstimatedBytes), collectedFiles, DisplayFormat.Tokens(ReportFormat.EstimateTokens(plan.EstimatedBytes)));
         var excludedByPatterns = plan.Items.Count(item => item.Reason == ReasonCodes.ExcludedPattern);
-        ExcludedByPatternsText = excludedByPatterns > 0 ? $"Excluded by patterns: {excludedByPatterns} file(s)" : string.Empty;
+        ExcludedByPatternsText = excludedByPatterns > 0 ? UiText.ExcludedByPatterns(excludedByPatterns) : string.Empty;
         var notIncludedByPatterns = plan.Items.Count(item => item.Reason == ReasonCodes.NotIncludedPattern);
-        NotIncludedByPatternsText = notIncludedByPatterns > 0 ? $"Not included by include patterns: {notIncludedByPatterns} file(s)" : string.Empty;
-        var warning = IsLargeReport ? " · Large report warning" : string.Empty;
-        var probing = _plan.PendingContentChecks > 0 ? $" · Checking contents of {_plan.PendingContentChecks} file(s)..." : string.Empty;
-        Summary = $"Full: {plan.FullCount} · Signatures: {plan.SignaturesCount} · Listed: {plan.ListedCount} · Excluded: {plan.ExcludedCount} · Estimated: {DisplayFormat.Size(plan.EstimatedBytes)}{warning}{probing}";
+        NotIncludedByPatternsText = notIncludedByPatterns > 0 ? UiText.NotIncludedByPatterns(notIncludedByPatterns) : string.Empty;
+        var warning = IsLargeReport ? UiText.LargeReportWarningSuffix : string.Empty;
+        var probing = _plan.PendingContentChecks > 0 ? UiText.CheckingContents(_plan.PendingContentChecks) : string.Empty;
+        Summary = UiText.PlanSummary(plan.FullCount, plan.SignaturesCount, plan.ListedCount, plan.ExcludedCount, DisplayFormat.Size(plan.EstimatedBytes), warning, probing);
         UpdateHeaviestFiles(plan);
         UpdatePreview();
     }
@@ -243,7 +277,7 @@ public sealed record HeavyFileItem(string RelativePath, CollectionMode Mode, lon
     /// <summary>The bar width of the share, 0 to 100.</summary>
     public double SharePercent => Share * 100;
 
-    public string ModeText => Mode == CollectionMode.Signatures ? "Signatures" : "Full";
+    public string ModeText => UiText.ModeName(Mode);
 
     public string FileName => RelativePath[(RelativePath.LastIndexOf('/') + 1)..];
 }

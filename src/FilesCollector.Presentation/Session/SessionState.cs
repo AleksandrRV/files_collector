@@ -3,6 +3,7 @@ using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Ignore;
 using FilesCollector.Core.Presets;
 using FilesCollector.Core.Rules;
+using FilesCollector.Presentation.Localization;
 
 namespace FilesCollector.Presentation.Session;
 
@@ -27,7 +28,7 @@ public sealed partial class SessionState : ObservableObject
 
     /// <summary>The message in the status bar.</summary>
     [ObservableProperty]
-    private string statusText = "Ready.";
+    private string statusText = UiText.Ready;
 
     /// <summary>
     /// The working copy of the active preset. Filters, formats and the default mode are

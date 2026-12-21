@@ -46,4 +46,10 @@ public sealed record AppSettings
     /// it would read for secrets and asks what to do with them. On by default.
     /// </summary>
     public bool CheckSecretsBeforeExport { get; init; } = true;
+
+    /// <summary>
+    /// The interface language: empty (the default) follows the language of Windows; <c>en</c>
+    /// or <c>ru</c> is fixed (see <see cref="Localization.UiCulture"/>). Reports stay English.
+    /// </summary>
+    public string Language { get; init; } = Localization.UiCulture.SystemLanguage;
 }

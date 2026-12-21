@@ -2,8 +2,9 @@ using System.Buffers;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using FilesCollector.Core.Rules;
 using FilesCollector.Core.FileSystem;
+using FilesCollector.Core.Localization;
+using FilesCollector.Core.Rules;
 
 namespace FilesCollector.Core.Presets;
 
@@ -42,9 +43,7 @@ public static class PresetImportException
     {
         var shown = errors.Take(PresetImportValidator.MaxReportedErrors).ToArray();
         var builder = new System.Text.StringBuilder();
-        builder.Append("The preset file is invalid (")
-            .Append(errors.Count)
-            .Append(errors.Count == 1 ? " problem):" : " problems):");
+        builder.Append(CoreText.ImportFileInvalid(errors.Count));
         foreach (var error in shown)
         {
             builder.Append('\n').Append("- ").Append(error);
@@ -52,7 +51,7 @@ public static class PresetImportException
 
         if (errors.Count > shown.Length)
         {
-            builder.Append('\n').Append("- ... ").Append(errors.Count - shown.Length).Append(" more");
+            builder.Append('\n').Append(CoreText.ImportMoreProblems(errors.Count - shown.Length));
         }
 
         return Create(builder.ToString(), errors);
@@ -114,7 +113,7 @@ public static class PresetImportValidator
         var errors = new List<PresetImportError>();
         if (root.ValueKind != JsonValueKind.Object)
         {
-            errors.Add(new PresetImportError("$", $"the file must contain a JSON object, not {Describe(root)}."));
+            errors.Add(new PresetImportError("$", CoreText.ImportFileMustContainJSONObjectNot(Describe(root))));
             return errors;
         }
 
@@ -149,7 +148,7 @@ public static class PresetImportValidator
 
     private static void ValidateScan(JsonElement scan, string path, List<PresetImportError> errors)
     {
-        if (!ExpectKind(scan, JsonValueKind.Object, "an object", path, errors))
+        if (!ExpectKind(scan, JsonValueKind.Object, CoreText.ImportObject, path, errors))
         {
             return;
         }
@@ -187,7 +186,7 @@ public static class PresetImportValidator
                 var supported = string.Join(", ", LegacyTextEncodings.Options.Where(option => option.CodePage != LegacyTextEncodings.SystemDefault).Select(option => option.CodePage));
                 errors.Add(new PresetImportError(
                     $"{path}.legacyTextCodePage",
-                    $"Code page {codePage.GetInt32()} is not supported. Use 0 (system default) or one of: {supported}."));
+                    CoreText.ImportCodePageNotSupportedUse0(codePage.GetInt32(), supported)));
             }
         }
 
@@ -201,7 +200,7 @@ public static class PresetImportValidator
 
         var hasGitIgnorePath = false;
         if (properties.TryGetValue("gitIgnorePath", out var gitIgnorePath) && gitIgnorePath.ValueKind != JsonValueKind.Null &&
-            ExpectKind(gitIgnorePath, JsonValueKind.String, "a string or null", $"{path}.gitIgnorePath", errors))
+            ExpectKind(gitIgnorePath, JsonValueKind.String, CoreText.ImportStringNull, $"{path}.gitIgnorePath", errors))
         {
             hasGitIgnorePath = !string.IsNullOrWhiteSpace(gitIgnorePath.GetString());
         }
@@ -212,14 +211,14 @@ public static class PresetImportValidator
                 mode == GitIgnoreMode.Custom &&
                 !hasGitIgnorePath)
             {
-                errors.Add(new PresetImportError($"{path}.gitIgnorePath", "the property is required when gitIgnoreMode is \"Custom\", for example \".gitignore\"."));
+                errors.Add(new PresetImportError($"{path}.gitIgnorePath", CoreText.ImportPropertyRequiredWhenGitIgnoreModeCustomExample));
             }
         }
     }
 
     private static void ValidateExtensions(JsonElement extensions, string path, List<PresetImportError> errors)
     {
-        if (!ExpectKind(extensions, JsonValueKind.Array, "an array", path, errors))
+        if (!ExpectKind(extensions, JsonValueKind.Array, CoreText.ImportArray, path, errors))
         {
             return;
         }
@@ -229,14 +228,14 @@ public static class PresetImportValidator
         foreach (var entry in extensions.EnumerateArray())
         {
             var entryPath = $"{path}[{index}]";
-            if (ExpectKind(entry, JsonValueKind.Object, "an object", entryPath, errors))
+            if (ExpectKind(entry, JsonValueKind.Object, CoreText.ImportObject, entryPath, errors))
             {
                 var properties = ReadProperties(entry, entryPath, PropertyNamesBySection["extension"], errors);
                 if (!properties.TryGetValue("extension", out var extension))
                 {
-                    errors.Add(new PresetImportError($"{entryPath}.extension", "the property is required, for example \".png\"."));
+                    errors.Add(new PresetImportError($"{entryPath}.extension", CoreText.ImportPropertyRequiredExamplePng));
                 }
-                else if (ExpectKind(extension, JsonValueKind.String, "a string", $"{entryPath}.extension", errors))
+                else if (ExpectKind(extension, JsonValueKind.String, CoreText.ImportString, $"{entryPath}.extension", errors))
                 {
                     var value = extension.GetString()!;
                     if (ValidateExtensionValue(value, $"{entryPath}.extension", errors))
@@ -244,7 +243,7 @@ public static class PresetImportValidator
                         var normalized = FileExtensions.Normalize(value);
                         if (seen.TryGetValue(normalized, out var firstIndex))
                         {
-                            errors.Add(new PresetImportError($"{entryPath}.extension", $"\"{normalized}\" is already defined at {path}[{firstIndex}]."));
+                            errors.Add(new PresetImportError($"{entryPath}.extension", CoreText.ImportAlreadyDefined(normalized, path, firstIndex)));
                         }
                         else
                         {
@@ -279,19 +278,19 @@ public static class PresetImportValidator
         var body = trimmed.StartsWith('.') ? trimmed[1..] : trimmed;
         if (body.Length == 0)
         {
-            errors.Add(new PresetImportError(path, "the extension is empty; use for example \".png\" or \"[no extension]\"."));
+            errors.Add(new PresetImportError(path, CoreText.ImportExtensionEmptyUseExamplePngNo));
             return false;
         }
 
         if (body.Contains('.'))
         {
-            errors.Add(new PresetImportError(path, $"only the last extension is matched; use \"{Path.GetExtension(trimmed)}\" instead of \"{trimmed}\"."));
+            errors.Add(new PresetImportError(path, CoreText.ImportOnlyLastExtensionMatchedUseInstead(Path.GetExtension(trimmed), trimmed)));
             return false;
         }
 
         if (body.AsSpan().IndexOfAny(InvalidExtensionCharacters) >= 0 || body.Any(char.IsControl))
         {
-            errors.Add(new PresetImportError(path, $"\"{value}\" contains characters that cannot appear in a file extension."));
+            errors.Add(new PresetImportError(path, CoreText.ImportContainsCharactersCannotAppearFileExtension(value)));
             return false;
         }
 
@@ -300,7 +299,7 @@ public static class PresetImportValidator
 
     private static void ValidatePaths(JsonElement paths, string path, List<PresetImportError> errors)
     {
-        if (!ExpectKind(paths, JsonValueKind.Array, "an array", path, errors))
+        if (!ExpectKind(paths, JsonValueKind.Array, CoreText.ImportArray, path, errors))
         {
             return;
         }
@@ -310,7 +309,7 @@ public static class PresetImportValidator
         foreach (var entry in paths.EnumerateArray())
         {
             var entryPath = $"{path}[{index}]";
-            if (ExpectKind(entry, JsonValueKind.Object, "an object", entryPath, errors))
+            if (ExpectKind(entry, JsonValueKind.Object, CoreText.ImportObject, entryPath, errors))
             {
                 var properties = ReadProperties(entry, entryPath, PropertyNamesBySection["path"], errors);
                 var kind = PathRuleKind.Directory;
@@ -322,16 +321,16 @@ public static class PresetImportValidator
 
                 if (!properties.TryGetValue("path", out var rulePath))
                 {
-                    errors.Add(new PresetImportError($"{entryPath}.path", "the property is required, for example \"src/App.cs\"."));
+                    errors.Add(new PresetImportError($"{entryPath}.path", CoreText.ImportPropertyRequiredExampleSrcAppCs));
                 }
-                else if (ExpectKind(rulePath, JsonValueKind.String, "a string", $"{entryPath}.path", errors) &&
+                else if (ExpectKind(rulePath, JsonValueKind.String, CoreText.ImportString, $"{entryPath}.path", errors) &&
                     ValidateRelativePath(rulePath.GetString()!, kind, $"{entryPath}.path", errors) &&
                     hasValidKind)
                 {
                     var key = $"{kind}:{RuleSet.NormalizeRelativePath(rulePath.GetString()!)}";
                     if (seen.TryGetValue(key, out var firstIndex))
                     {
-                        errors.Add(new PresetImportError($"{entryPath}.path", $"the same {kind.ToString().ToLowerInvariant()} rule is already defined at {path}[{firstIndex}]."));
+                        errors.Add(new PresetImportError($"{entryPath}.path", CoreText.ImportSameRuleAlreadyDefined(kind.ToString().ToLowerInvariant(), path, firstIndex)));
                     }
                     else
                     {
@@ -356,7 +355,7 @@ public static class PresetImportValidator
         {
             if (kind == PathRuleKind.File)
             {
-                errors.Add(new PresetImportError(path, "a file rule needs a path; an empty path means the scan root and is valid for \"Directory\" rules only."));
+                errors.Add(new PresetImportError(path, CoreText.ImportFileRuleNeedsPathEmptyPath));
                 return false;
             }
 
@@ -365,13 +364,13 @@ public static class PresetImportValidator
 
         if (value.TrimStart().StartsWith("\\\\", StringComparison.Ordinal) || normalized.AsSpan().IndexOfAny(InvalidPathCharacters) >= 0 || normalized.Any(char.IsControl))
         {
-            errors.Add(new PresetImportError(path, $"\"{value}\" is not a relative path; use \"/\"-separated paths relative to the scan root, for example \"src/App.cs\"."));
+            errors.Add(new PresetImportError(path, CoreText.ImportNotRelativePathUseSeparatedPaths(value)));
             return false;
         }
 
         if (normalized.Split('/').Any(segment => segment is "." or ".." || segment.Length == 0))
         {
-            errors.Add(new PresetImportError(path, $"\"{value}\" must not contain empty, \".\" or \"..\" segments."));
+            errors.Add(new PresetImportError(path, CoreText.ImportMustNotContainEmptySegments(value)));
             return false;
         }
 
@@ -380,7 +379,7 @@ public static class PresetImportValidator
 
     private static void ValidateName(JsonElement name, string path, List<PresetImportError> errors)
     {
-        if (!ExpectKind(name, JsonValueKind.String, "a string", path, errors))
+        if (!ExpectKind(name, JsonValueKind.String, CoreText.ImportString, path, errors))
         {
             return;
         }
@@ -388,18 +387,18 @@ public static class PresetImportValidator
         var value = name.GetString()!.Trim();
         if (value.Length > MaxNameLength)
         {
-            errors.Add(new PresetImportError(path, $"the name is longer than {MaxNameLength} characters."));
+            errors.Add(new PresetImportError(path, CoreText.ImportNameLongerThanCharacters(MaxNameLength)));
         }
 
         if (value.AsSpan().IndexOfAny(InvalidNameCharacters) >= 0 || value.Any(char.IsControl))
         {
-            errors.Add(new PresetImportError(path, "the name contains characters that are not allowed in file names (< > : \" / \\ | ? *)."));
+            errors.Add(new PresetImportError(path, CoreText.ImportNameContainsCharactersNotAllowedFile));
         }
     }
 
     private static void ValidateStringArray(JsonElement array, string path, List<PresetImportError> errors)
     {
-        if (!ExpectKind(array, JsonValueKind.Array, "an array of strings", path, errors))
+        if (!ExpectKind(array, JsonValueKind.Array, CoreText.ImportArrayStrings, path, errors))
         {
             return;
         }
@@ -407,7 +406,7 @@ public static class PresetImportValidator
         var index = 0;
         foreach (var item in array.EnumerateArray())
         {
-            ExpectKind(item, JsonValueKind.String, "a string", $"{path}[{index}]", errors);
+            ExpectKind(item, JsonValueKind.String, CoreText.ImportString, $"{path}[{index}]", errors);
             index++;
         }
     }
@@ -426,7 +425,7 @@ public static class PresetImportValidator
         var allowed = string.Join(", ", names.Select(name => $"\"{name}\""));
         if (value.ValueKind != JsonValueKind.String)
         {
-            errors.Add(new PresetImportError(path, $"expected one of {allowed}, not {Describe(value)}."));
+            errors.Add(new PresetImportError(path, CoreText.ImportExpectedOneNot(allowed, Describe(value))));
             return false;
         }
 
@@ -434,7 +433,7 @@ public static class PresetImportValidator
         var match = names.FirstOrDefault(name => string.Equals(name, text.Trim(), StringComparison.OrdinalIgnoreCase));
         if (match is null)
         {
-            errors.Add(new PresetImportError(path, $"\"{text}\" is not allowed; expected one of {allowed}."));
+            errors.Add(new PresetImportError(path, CoreText.ImportNotAllowedExpectedOne(text, allowed)));
             return false;
         }
 
@@ -446,7 +445,7 @@ public static class PresetImportValidator
     {
         if (value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
         {
-            errors.Add(new PresetImportError(path, $"expected true or false, not {Describe(value)}."));
+            errors.Add(new PresetImportError(path, CoreText.ImportExpectedTrueFalseNot(Describe(value))));
         }
     }
 
@@ -454,13 +453,13 @@ public static class PresetImportValidator
     {
         if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt64(out var number))
         {
-            errors.Add(new PresetImportError(path, $"expected a whole number from {minimum} to {maximum}, not {Describe(value)}."));
+            errors.Add(new PresetImportError(path, CoreText.ImportExpectedWholeNumberFromNot(minimum, maximum, Describe(value))));
             return;
         }
 
         if (number < minimum || number > maximum)
         {
-            errors.Add(new PresetImportError(path, $"{number} is out of range; expected {minimum} to {maximum}."));
+            errors.Add(new PresetImportError(path, CoreText.ImportOutRangeExpected(number, minimum, maximum)));
         }
     }
 
@@ -471,7 +470,7 @@ public static class PresetImportValidator
             return true;
         }
 
-        errors.Add(new PresetImportError(path, $"expected {expected}, not {Describe(value)}."));
+        errors.Add(new PresetImportError(path, CoreText.ImportExpectedNot(expected, Describe(value))));
         return false;
     }
 
@@ -492,14 +491,14 @@ public static class PresetImportValidator
                 errors.Add(new PresetImportError(
                     propertyPath,
                     suggestion is null
-                        ? $"unknown property; allowed: {string.Join(", ", knownNames)}."
-                        : $"unknown property; did you mean \"{suggestion}\"?"));
+                        ? CoreText.UnknownPropertyAllowed(string.Join(", ", knownNames))
+                        : CoreText.ImportUnknownPropertyDidYouMean(suggestion)));
                 continue;
             }
 
             if (!result.TryAdd(canonical, property.Value))
             {
-                errors.Add(new PresetImportError(propertyPath, $"\"{canonical}\" is defined more than once (property names are case-insensitive)."));
+                errors.Add(new PresetImportError(propertyPath, CoreText.ImportDefinedMoreThanOncePropertyNames(canonical)));
             }
         }
 
@@ -544,12 +543,12 @@ public static class PresetImportValidator
         return value.ValueKind switch
         {
             JsonValueKind.Null => "null",
-            JsonValueKind.True or JsonValueKind.False => $"the boolean {value.GetRawText()}",
-            JsonValueKind.Number => $"the number {value.GetRawText()}",
-            JsonValueKind.String => $"the string {value.GetRawText()}",
-            JsonValueKind.Array => "an array",
-            JsonValueKind.Object => "an object",
-            _ => "an undefined value"
+            JsonValueKind.True or JsonValueKind.False => CoreText.ImportBoolean(value.GetRawText()),
+            JsonValueKind.Number => CoreText.ImportNumber(value.GetRawText()),
+            JsonValueKind.String => CoreText.ImportStringValue(value.GetRawText()),
+            JsonValueKind.Array => CoreText.ImportArray,
+            JsonValueKind.Object => CoreText.ImportObject,
+            _ => CoreText.ImportUndefinedValue
         };
     }
 

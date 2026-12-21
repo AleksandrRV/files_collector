@@ -1,13 +1,14 @@
 <Window x:Class="FilesCollector.App.QuickReportWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Quick report"
+        xmlns:app="clr-namespace:FilesCollector.App"
+        Title="{app:Loc QuickReportTitle}"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="{DynamicResource InterfaceFont}"
         Width="920"
         Height="620"
-        MinWidth="680"
+        MinWidth="760"
         MinHeight="440"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
@@ -20,6 +21,7 @@
     <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding QuickReport.CreateReportCommand}" />
     <KeyBinding Key="C" Modifiers="Control+Shift" Command="{Binding QuickReport.CopyToClipboardCommand}" />
     <KeyBinding Key="E" Modifiers="Control" Command="{Binding QuickReport.ExportArchiveCommand}" />
+    <KeyBinding Key="P" Modifiers="Control+Shift" Command="{Binding QuickReport.ExportPdfCommand}" />
   </Window.InputBindings>
 
   <Grid Margin="16">
@@ -34,9 +36,9 @@
     <StackPanel Grid.Row="0" Margin="0,0,0,10">
       <TextBlock TextWrapping="Wrap"
                  Foreground="{DynamicResource TextSecondaryBrush}"
-                 Text="One file or folder per line: a path from the scan root or a full path inside it. / and \, quotes and ./ are accepted; empty lines and lines starting with # are skipped. A listed file is always taken; the files of a listed folder can go through the preset's filters." />
+                 Text="{app:Loc OneFileFolderPerLinePath}" />
       <TextBlock Margin="0,6,0,0" TextTrimming="CharacterEllipsis">
-        <Run Foreground="{DynamicResource TextSecondaryBrush}" Text="Scan root: " />
+        <Run Foreground="{DynamicResource TextSecondaryBrush}" Text="{app:Loc ScanRootPrefix}" />
         <Run FontWeight="SemiBold" Text="{Binding QuickReport.ScanRoot, Mode=OneWay}" />
       </TextBlock>
     </StackPanel>
@@ -48,7 +50,7 @@
         <ColumnDefinition Width="*" MinWidth="220" />
       </Grid.ColumnDefinitions>
       <TextBox x:Name="LinesBox"
-               AutomationProperties.Name="Files and folders, one per line"
+               AutomationProperties.Name="{app:Loc FilesFoldersOnePerLine}"
                Text="{Binding QuickReport.Text, UpdateSourceTrigger=PropertyChanged}"
                AcceptsReturn="True"
                AcceptsTab="False"
@@ -58,7 +60,7 @@
                HorizontalScrollBarVisibility="Auto"
                FontFamily="{DynamicResource MonoFont}"
                FontSize="13"
-               ToolTip="src/App.cs&#x0a;docs\&#x0a;&quot;C:\Projects\Demo\README.md&quot;&#x0a;# a comment">
+               ToolTip="{app:Loc TipQuickReportExample}">
         <TextBox.InputBindings>
           <!-- Enter makes a new line; Ctrl+Enter creates the report. -->
           <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding QuickReport.CreateReportCommand}" />
@@ -70,7 +72,7 @@
               BorderThickness="1"
               CornerRadius="6">
         <ListBox ItemsSource="{Binding QuickReport.Lines}"
-                 AutomationProperties.Name="Check of each line"
+                 AutomationProperties.Name="{app:Loc CheckEachLine}"
                  Margin="4"
                  Background="Transparent"
                  BorderThickness="0"
@@ -116,30 +118,30 @@
     </Grid>
 
     <WrapPanel Grid.Row="2" Margin="0,12,0,0">
-      <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="Mode:" />
+      <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{app:Loc ModeLabel}" />
       <RadioButton Margin="0,0,12,0"
                    VerticalAlignment="Center"
                    Foreground="{DynamicResource TextPrimaryBrush}"
                    GroupName="QuickReportMode"
-                   Content="Full"
+                   Content="{app:Loc ModeFull}"
                    IsChecked="{Binding QuickReport.IsFullMode}"
-                   ToolTip="The whole content of every file" />
+                   ToolTip="{app:Loc TipWholeContentEveryFile}" />
       <RadioButton Margin="0,0,24,0"
                    VerticalAlignment="Center"
                    Foreground="{DynamicResource TextPrimaryBrush}"
                    GroupName="QuickReportMode"
-                   Content="Signatures"
+                   Content="{app:Loc ModeSignatures}"
                    IsChecked="{Binding QuickReport.IsSignaturesMode}"
-                   ToolTip="Only the structure of code files (classes, functions, keys)" />
+                   ToolTip="{app:Loc TipOnlyStructureCodeFilesClassesFunctions}" />
       <CheckBox Margin="0,0,24,0"
                 VerticalAlignment="Center"
-                Content="Apply the preset's filters inside folders"
+                Content="{app:Loc ApplyPresetFiltersInsideFolders}"
                 IsChecked="{Binding QuickReport.ApplyPresetFilters}"
-                ToolTip="The files of a listed folder go through the preset's filters: hidden and system files, patterns, extensions, .gitignore. A listed file is always taken." />
-      <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="Prefix:" />
+                ToolTip="{app:Loc TipFilesListedFolderGoThroughPreset}" />
+      <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" FontWeight="SemiBold" Text="{app:Loc PrefixLabel}" />
       <ComboBox Width="260"
                 VerticalAlignment="Center"
-                AutomationProperties.Name="Prefix" ItemsSource="{Binding QuickReport.PrefixChoices}"
+                AutomationProperties.Name="{app:Loc Prefix}" ItemsSource="{Binding QuickReport.PrefixChoices}"
                 DisplayMemberPath="Name"
                 SelectedItem="{Binding QuickReport.SelectedPrefix}" />
     </WrapPanel>
@@ -147,7 +149,7 @@
     <DockPanel Grid.Row="3" Margin="0,12,0,0">
       <TextBlock DockPanel.Dock="Right"
                  Foreground="{DynamicResource TextSecondaryBrush}"
-                 Text="Checking..."
+                 Text="{app:Loc Checking}"
                  Visibility="{Binding QuickReport.IsValidating, Converter={StaticResource BooleanToVisibilityConverter}}" />
       <TextBlock FontWeight="SemiBold" TextWrapping="Wrap" Text="{Binding QuickReport.Summary}" />
     </DockPanel>
@@ -157,23 +159,25 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-        <TextBlock MaxWidth="330"
-                   VerticalAlignment="Center"
+      <!-- The status gives way to the buttons when the window is narrow; Cancel stays visible next to it. -->
+      <DockPanel MaxWidth="400" Margin="0,0,8,0" HorizontalAlignment="Left" VerticalAlignment="Center">
+        <Button DockPanel.Dock="Right" Margin="10,0,0,0" Padding="8,2" Command="{Binding Export.CancelCommand}" Content="{app:Loc Cancel}" />
+        <TextBlock VerticalAlignment="Center"
                    Foreground="{DynamicResource TextSecondaryBrush}"
                    Text="{Binding Export.GenerationStatus}"
                    TextTrimming="CharacterEllipsis"
                    ToolTip="{Binding Export.GenerationStatus}" />
-        <Button Margin="10,0,0,0" Padding="8,2" Command="{Binding Export.CancelCommand}" Content="Cancel" />
-      </StackPanel>
+      </DockPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal">
-        <Button Margin="0,0,8,0" Padding="12,6" Command="{Binding QuickReport.ExportArchiveCommand}" Content="ZIP archive"
-                ToolTip="The listed files in Full and Signatures mode in a ZIP archive in the outputs folder (Ctrl+E)" />
-        <Button Margin="0,0,8,0" Padding="12,6" Command="{Binding QuickReport.CopyToClipboardCommand}" Content="Copy to clipboard"
-                ToolTip="The text of the report on the clipboard, ready to paste into a chat or an editor (Ctrl+Shift+C)" />
-        <Button Margin="0,0,8,0" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding QuickReport.CreateReportCommand}" Content="Create report"
-                ToolTip="The Markdown report in the outputs folder (Ctrl+Enter)" />
-        <Button Padding="12,6" Content="Close" IsCancel="True" Click="OnCloseClick" ToolTip="The list is kept for next time (Esc)" />
+        <Button Margin="0,0,8,0" Padding="12,6" Command="{Binding QuickReport.ExportArchiveCommand}" Content="{app:Loc ZipArchive}"
+                ToolTip="{app:Loc TipQuickZip}" />
+        <Button Margin="0,0,8,0" Padding="12,6" Command="{Binding QuickReport.ExportPdfCommand}" Content="{app:Loc Pdf}"
+                ToolTip="{app:Loc TipQuickPdf}" />
+        <Button Margin="0,0,8,0" Padding="12,6" Command="{Binding QuickReport.CopyToClipboardCommand}" Content="{app:Loc CopyClipboard}"
+                ToolTip="{app:Loc TipTextReportClipboardReadyPasteInto}" />
+        <Button Margin="0,0,8,0" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding QuickReport.CreateReportCommand}" Content="{app:Loc CreateReport}"
+                ToolTip="{app:Loc TipMarkdownReportOutputsFolderCtrlEnter}" />
+        <Button Padding="12,6" Content="{app:Loc Close}" IsCancel="True" Click="OnCloseClick" ToolTip="{app:Loc TipListKeptNextTimeEsc}" />
       </StackPanel>
     </Grid>
   </Grid>

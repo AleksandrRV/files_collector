@@ -5,6 +5,7 @@ using FilesCollector.Core;
 using FilesCollector.Core.Inventory;
 using FilesCollector.Core.Presets;
 using FilesCollector.Infrastructure.Inventory;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using Microsoft.Extensions.Logging;
 
@@ -35,7 +36,7 @@ namespace FilesCollector.Presentation.Session;
 public sealed partial class InventoryService : ObservableObject, IDisposable
 {
     /// <summary>Status shown when the scan root is a folder of Files Collector itself.</summary>
-    public const string ProgramDirectoryStatus = "Inventory is unavailable: the folders of Files Collector itself cannot be scanned.";
+    public static string ProgramDirectoryStatus => UiText.InventoryUnavailableFoldersFilesCollectorItself;
 
     /// <summary>Resume on the caller's context, and in a later callback even when the task has already finished.</summary>
     private const ConfigureAwaitOptions ResumeLater = ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.ForceYielding;
@@ -97,7 +98,10 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
     private bool isLoadingCache;
 
     [ObservableProperty]
-    private string status = "Inventory is not loaded.";
+    private string status = UiText.InventoryNotLoaded;
+
+    // How Status is built, so a change of the language can build it again.
+    private Func<string> _statusSource = () => UiText.InventoryNotLoaded;
 
     /// <summary>Whether a refresh can start now: the scan root exists, is not a program folder, and no refresh runs.</summary>
     public bool CanRefresh =>
@@ -138,7 +142,7 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
             ScanOptions.ToInventoryRefreshInterval(_session.ActivePreset.ScanOptions.InventoryRefreshMinutes));
         if (!isWatching)
         {
-            Status = "Changes in this folder cannot be detected automatically. Use \"Refresh inventory\" after changing files.";
+            ShowStatus(() => UiText.ChangesFolderCannotDetectedAutomaticallyUse);
         }
 
         _ = LoadCacheAsync(rootPath, _rootGeneration);
@@ -151,7 +155,7 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
     public void CloseForProgramDirectory()
     {
         ResetForNewRoot();
-        Status = ProgramDirectoryStatus;
+        ShowStatus(() => ProgramDirectoryStatus);
     }
 
     /// <summary>
@@ -200,13 +204,13 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         var rootPath = _session.ScanRoot;
         if (string.IsNullOrWhiteSpace(rootPath) || !Directory.Exists(rootPath))
         {
-            Status = "Inventory cannot be refreshed because the scan root is unavailable.";
+            ShowStatus(() => UiText.InventoryCannotRefreshedBecauseScanRoot);
             return;
         }
 
         if (_scanRootProvider.IsProgramDirectory(rootPath))
         {
-            Status = ProgramDirectoryStatus;
+            ShowStatus(() => ProgramDirectoryStatus);
             return;
         }
 
@@ -222,14 +226,15 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         // The walk sees every change made before it starts.
         _pendingChanges.Clear();
         IsRefreshing = true;
-        Status = "Refreshing inventory...";
+        ShowStatus(() => UiText.RefreshingInventory);
         var excludedDirectories = _session.ExcludedDirectories;
         var followReparsePoints = _session.FollowReparsePoints;
         var progress = new Progress<InventoryRefreshProgress>(value =>
         {
             if (generation == _refreshGeneration)
             {
-                Status = $"Inventory: {value.DiscoveredFiles} files, {value.DiscoveredDirectories} folders";
+                var (files, directories) = (value.DiscoveredFiles, value.DiscoveredDirectories);
+                ShowStatus(() => UiText.InventoryFilesFolders(files, directories));
             }
         });
 
@@ -248,14 +253,15 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         {
             if (generation == _refreshGeneration)
             {
-                Status = "Inventory refresh canceled.";
+                ShowStatus(() => UiText.InventoryRefreshCanceled);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             if (generation == _refreshGeneration)
             {
-                Status = $"Inventory refresh failed: {exception.Message}";
+                var message = exception.Message;
+                ShowStatus(() => UiText.InventoryRefreshFailed(message));
             }
 
             _logger.LogWarning(exception, "Inventory refresh failed for {RootPath}.", rootPath);
@@ -264,7 +270,8 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         {
             if (generation == _refreshGeneration)
             {
-                Status = $"Inventory refresh failed unexpectedly: {exception.Message}";
+                var message = exception.Message;
+                ShowStatus(() => UiText.InventoryRefreshFailedUnexpectedly(message));
             }
 
             _logger.LogError(exception, "Unexpected inventory refresh failure for {RootPath}.", rootPath);
@@ -308,7 +315,8 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         var snapshot = tree.Snapshot;
         Snapshot = snapshot;
         Tree = tree;
-        Status = $"Inventory updated: {snapshot.Files.Count} files";
+        var fileCount = snapshot.Files.Count;
+        ShowStatus(() => UiText.InventoryUpdatedFiles(fileCount));
         SnapshotChanged?.Invoke(this, EventArgs.Empty);
         _cacheWriter.Schedule(snapshot);
     }
@@ -415,6 +423,18 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
     /// (its generation becomes stale, so it finishes silently), a pending cache read and the
     /// file system watcher.
     /// </summary>
+    /// <summary>The language changed: the status is built again.</summary>
+    public void RefreshTexts()
+    {
+        Status = _statusSource();
+    }
+
+    private void ShowStatus(Func<string> source)
+    {
+        _statusSource = source;
+        Status = source();
+    }
+
     private void ResetForNewRoot()
     {
         _rootGeneration++;
@@ -438,7 +458,7 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
     private async Task LoadCacheAsync(string rootPath, int rootGeneration)
     {
         IsLoadingCache = true;
-        Status = "Loading inventory cache...";
+        ShowStatus(() => UiText.LoadingInventoryCache);
         InventoryTree? cachedTree = null;
         try
         {
@@ -460,12 +480,13 @@ public sealed partial class InventoryService : ObservableObject, IDisposable
         {
             Snapshot = cachedTree.Snapshot;
             Tree = cachedTree;
-            Status = $"Inventory cache loaded: {cachedTree.Snapshot.Files.Count} files";
+            var fileCount = cachedTree.Snapshot.Files.Count;
+            ShowStatus(() => UiText.InventoryCacheLoadedFiles(fileCount));
             SnapshotChanged?.Invoke(this, EventArgs.Empty);
         }
         else if (Snapshot is null)
         {
-            Status = "Inventory cache is unavailable. Refreshing the inventory...";
+            ShowStatus(() => UiText.InventoryCacheUnavailableRefreshingInventory);
         }
 
         if (!_hasRefreshStartedForRoot)

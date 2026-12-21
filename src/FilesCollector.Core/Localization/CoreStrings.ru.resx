@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EncodingArabic" xml:space="preserve">
+    <value>Арабская (Windows-1256)</value>
+  </data>
+  <data name="EncodingBaltic" xml:space="preserve">
+    <value>Балтийская (Windows-1257)</value>
+  </data>
+  <data name="EncodingCentralEuropean" xml:space="preserve">
+    <value>Центральноевропейская (Windows-1250)</value>
+  </data>
+  <data name="EncodingChineseSimplified" xml:space="preserve">
+    <value>Китайская упрощённая (GBK)</value>
+  </data>
+  <data name="EncodingChineseTraditional" xml:space="preserve">
+    <value>Китайская традиционная (Big5)</value>
+  </data>
+  <data name="EncodingCyrillicDos" xml:space="preserve">
+    <value>Кириллица DOS (CP866)</value>
+  </data>
+  <data name="EncodingCyrillicKoi8" xml:space="preserve">
+    <value>Кириллица (KOI8-R)</value>
+  </data>
+  <data name="EncodingCyrillicWindows" xml:space="preserve">
+    <value>Кириллица (Windows-1251)</value>
+  </data>
+  <data name="EncodingGreek" xml:space="preserve">
+    <value>Греческая (Windows-1253)</value>
+  </data>
+  <data name="EncodingHebrew" xml:space="preserve">
+    <value>Иврит (Windows-1255)</value>
+  </data>
+  <data name="EncodingJapanese" xml:space="preserve">
+    <value>Японская (Shift_JIS)</value>
+  </data>
+  <data name="EncodingKorean" xml:space="preserve">
+    <value>Корейская (Windows-949)</value>
+  </data>
+  <data name="EncodingOemUnitedStates" xml:space="preserve">
+    <value>OEM США (CP437)</value>
+  </data>
+  <data name="EncodingSystemDefault" xml:space="preserve">
+    <value>По умолчанию в системе</value>
+  </data>
+  <data name="EncodingThai" xml:space="preserve">
+    <value>Тайская (Windows-874)</value>
+  </data>
+  <data name="EncodingTurkish" xml:space="preserve">
+    <value>Турецкая (Windows-1254)</value>
+  </data>
+  <data name="EncodingVietnamese" xml:space="preserve">
+    <value>Вьетнамская (Windows-1258)</value>
+  </data>
+  <data name="EncodingWesternEuropean" xml:space="preserve">
+    <value>Западноевропейская (Windows-1252)</value>
+  </data>
+  <data name="ImportAlreadyDefined" xml:space="preserve">
+    <value>"{0}" уже задано в {1}[{2}].</value>
+  </data>
+  <data name="ImportArray" xml:space="preserve">
+    <value>массив</value>
+  </data>
+  <data name="ImportArrayStrings" xml:space="preserve">
+    <value>массив строк</value>
+  </data>
+  <data name="ImportBoolean" xml:space="preserve">
+    <value>логическое значение {0}</value>
+  </data>
+  <data name="ImportCodePageNotSupportedUse0" xml:space="preserve">
+    <value>Кодовая страница {0} не поддерживается. Используйте 0 (по умолчанию в системе) или одну из: {1}.</value>
+  </data>
+  <data name="ImportContainsCharactersCannotAppearFileExtension" xml:space="preserve">
+    <value>в "{0}" есть символы, недопустимые в расширении файла.</value>
+  </data>
+  <data name="ImportDefinedMoreThanOncePropertyNames" xml:space="preserve">
+    <value>"{0}" задано больше одного раза (регистр в именах свойств не учитывается).</value>
+  </data>
+  <data name="ImportExpectedNot" xml:space="preserve">
+    <value>ожидается {0}, а не {1}.</value>
+  </data>
+  <data name="ImportExpectedOneNot" xml:space="preserve">
+    <value>ожидается одно из {0}, а не {1}.</value>
+  </data>
+  <data name="ImportExpectedTrueFalseNot" xml:space="preserve">
+    <value>ожидается true или false, а не {0}.</value>
+  </data>
+  <data name="ImportExpectedWholeNumberFromNot" xml:space="preserve">
+    <value>ожидается целое число от {0} до {1}, а не {2}.</value>
+  </data>
+  <data name="ImportExtensionEmptyUseExamplePngNo" xml:space="preserve">
+    <value>расширение пустое; используйте, например, ".png" или "[no extension]".</value>
+  </data>
+  <data name="ImportFileInvalid_Few" xml:space="preserve">
+    <value>Файл пресета неверен ({0} ошибки):</value>
+  </data>
+  <data name="ImportFileInvalid_Many" xml:space="preserve">
+    <value>Файл пресета неверен ({0} ошибок):</value>
+  </data>
+  <data name="ImportFileInvalid_One" xml:space="preserve">
+    <value>Файл пресета неверен ({0} ошибка):</value>
+  </data>
+  <data name="ImportFileMustContainJSONObjectNot" xml:space="preserve">
+    <value>файл должен содержать объект JSON, а не {0}.</value>
+  </data>
+  <data name="ImportFileRuleNeedsPathEmptyPath" xml:space="preserve">
+    <value>правилу файла нужен путь; пустой путь означает корневую папку и допустим только для правил "Directory".</value>
+  </data>
+  <data name="ImportMoreProblems" xml:space="preserve">
+    <value>- ... и ещё {0}</value>
+  </data>
+  <data name="ImportMustNotContainEmptySegments" xml:space="preserve">
+    <value>в "{0}" не должно быть пустых частей, "." или "..".</value>
+  </data>
+  <data name="ImportNameContainsCharactersNotAllowedFile" xml:space="preserve">
+    <value>в имени есть символы, недопустимые в именах файлов (&lt; &gt; : " / \ | ? *).</value>
+  </data>
+  <data name="ImportNameLongerThanCharacters" xml:space="preserve">
+    <value>имя длиннее {0} символов.</value>
+  </data>
+  <data name="ImportNotAllowedExpectedOne" xml:space="preserve">
+    <value>"{0}" не допускается; ожидается одно из {1}.</value>
+  </data>
+  <data name="ImportNotRelativePathUseSeparatedPaths" xml:space="preserve">
+    <value>"{0}" — не относительный путь; используйте пути от корневой папки через "/", например "src/App.cs".</value>
+  </data>
+  <data name="ImportNumber" xml:space="preserve">
+    <value>число {0}</value>
+  </data>
+  <data name="ImportObject" xml:space="preserve">
+    <value>объект</value>
+  </data>
+  <data name="ImportOnlyLastExtensionMatchedUseInstead" xml:space="preserve">
+    <value>учитывается только последнее расширение; используйте "{0}" вместо "{1}".</value>
+  </data>
+  <data name="ImportOutRangeExpected" xml:space="preserve">
+    <value>{0} вне диапазона; ожидается от {1} до {2}.</value>
+  </data>
+  <data name="ImportPropertyRequiredExamplePng" xml:space="preserve">
+    <value>свойство обязательно, например ".png".</value>
+  </data>
+  <data name="ImportPropertyRequiredExampleSrcAppCs" xml:space="preserve">
+    <value>свойство обязательно, например "src/App.cs".</value>
+  </data>
+  <data name="ImportPropertyRequiredWhenGitIgnoreModeCustomExample" xml:space="preserve">
+    <value>свойство обязательно, когда gitIgnoreMode равно "Custom", например ".gitignore".</value>
+  </data>
+  <data name="ImportSameRuleAlreadyDefined" xml:space="preserve">
+    <value>такое же правило ({0}) уже задано в {1}[{2}].</value>
+  </data>
+  <data name="ImportString" xml:space="preserve">
+    <value>строка</value>
+  </data>
+  <data name="ImportStringNull" xml:space="preserve">
+    <value>строка или null</value>
+  </data>
+  <data name="ImportStringValue" xml:space="preserve">
+    <value>строка {0}</value>
+  </data>
+  <data name="ImportUndefinedValue" xml:space="preserve">
+    <value>неопределённое значение</value>
+  </data>
+  <data name="ImportUnknownPropertyDidYouMean" xml:space="preserve">
+    <value>неизвестное свойство; возможно, имелось в виду "{0}"?</value>
+  </data>
+  <data name="PrefixPresetNameInvalidCharacters" xml:space="preserve">
+    <value>В имени пресета префикса есть символы, недопустимые в именах файлов.</value>
+  </data>
+  <data name="PrefixPresetNameRequired" xml:space="preserve">
+    <value>Укажите имя пресета префикса.</value>
+  </data>
+  <data name="PrefixPresetNameTaken" xml:space="preserve">
+    <value>Пресет префикса с таким именем уже есть.</value>
+  </data>
+  <data name="PresetNameInvalidCharacters" xml:space="preserve">
+    <value>В имени пресета есть символы, недопустимые в именах файлов.</value>
+  </data>
+  <data name="PresetNameRequired" xml:space="preserve">
+    <value>Укажите имя пресета.</value>
+  </data>
+  <data name="PresetNameTaken" xml:space="preserve">
+    <value>Пресет с таким именем уже есть.</value>
+  </data>
+  <data name="ScanRootAdvice" xml:space="preserve">
+    <value>Лучше выберите папку одного проекта, например C:\Projects\MyApp.</value>
+  </data>
+  <data name="ScanRootContainsYourUserFolderDocumentsDownloads" xml:space="preserve">
+    <value>{0} содержит вашу папку пользователя ({1}) с документами, загрузками, данными браузеров и ключами, а её чтение займёт много времени.</value>
+  </data>
+  <data name="ScanRootWholeDriveReadingTakesLongTime" xml:space="preserve">
+    <value>{0} — это целый диск. Его чтение займёт много времени, а отчёт соберёт личные файлы (ключи, пароли, документы) всех программ и пользователей.</value>
+  </data>
+  <data name="ScanRootYourDownloadsFolderHoldsUnrelatedFiles" xml:space="preserve">
+    <value>{0} — ваша папка «Загрузки». В ней лежат посторонние файлы отовсюду: установщики, архивы и личные документы.</value>
+  </data>
+  <data name="ScanRootYourUserFolderHoldsDocumentsDownloads" xml:space="preserve">
+    <value>{0} — ваша папка пользователя. В ней документы, загрузки, данные браузеров и ключи (например .ssh), а её чтение займёт много времени.</value>
+  </data>
+  <data name="SecretMatchAtLine" xml:space="preserve">
+    <value>строка {0}: {1}</value>
+  </data>
+  <data name="SecretRuleAiApiKey" xml:space="preserve">
+    <value>Ключ API OpenAI или Anthropic.</value>
+  </data>
+  <data name="SecretRuleAssignedSecret" xml:space="preserve">
+    <value>Пароль, ключ или токен, присвоенный в коде или конфигурации.</value>
+  </data>
+  <data name="SecretRuleAwsAccessKey" xml:space="preserve">
+    <value>Идентификатор ключа доступа AWS.</value>
+  </data>
+  <data name="SecretRuleAwsSecretKey" xml:space="preserve">
+    <value>Секретный ключ доступа AWS.</value>
+  </data>
+  <data name="SecretRuleAzureStorageKey" xml:space="preserve">
+    <value>Ключ учётной записи хранилища Azure.</value>
+  </data>
+  <data name="SecretRuleConfigSecret" xml:space="preserve">
+    <value>Пароль, ключ или токен в файле конфигурации.</value>
+  </data>
+  <data name="SecretRuleConnectionStringPassword" xml:space="preserve">
+    <value>Пароль в строке подключения.</value>
+  </data>
+  <data name="SecretRuleEnvFile" xml:space="preserve">
+    <value>Файл окружения (.env); в таких файлах обычно хранятся пароли и ключи.</value>
+  </data>
+  <data name="SecretRuleEnvSecret" xml:space="preserve">
+    <value>Пароль, ключ или токен в присваивании переменной окружения.</value>
+  </data>
+  <data name="SecretRuleGithubToken" xml:space="preserve">
+    <value>Токен GitHub.</value>
+  </data>
+  <data name="SecretRuleGitlabToken" xml:space="preserve">
+    <value>Персональный токен доступа GitLab.</value>
+  </data>
+  <data name="SecretRuleGoogleApiKey" xml:space="preserve">
+    <value>Ключ API Google.</value>
+  </data>
+  <data name="SecretRuleJwt" xml:space="preserve">
+    <value>Токен JSON Web Token.</value>
+  </data>
+  <data name="SecretRuleNpmToken" xml:space="preserve">
+    <value>Токен доступа npm.</value>
+  </data>
+  <data name="SecretRulePrivateKey" xml:space="preserve">
+    <value>Блок закрытого ключа (-----BEGIN ... PRIVATE KEY-----).</value>
+  </data>
+  <data name="SecretRulePrivateKeyFile" xml:space="preserve">
+    <value>Файл ключей или хранилище сертификатов (.pem, .key, .pfx, ...).</value>
+  </data>
+  <data name="SecretRuleSecretsFile" xml:space="preserve">
+    <value>Файл для секретов или учётных данных.</value>
+  </data>
+  <data name="SecretRuleSlackToken" xml:space="preserve">
+    <value>Токен или webhook Slack.</value>
+  </data>
+  <data name="SecretRuleSshKeyFile" xml:space="preserve">
+    <value>Файл закрытого ключа SSH.</value>
+  </data>
+  <data name="SecretRuleStripeKey" xml:space="preserve">
+    <value>Боевой секретный ключ Stripe.</value>
+  </data>
+  <data name="SecretRuleUrlCredentials" xml:space="preserve">
+    <value>URL с именем пользователя и паролем.</value>
+  </data>
+  <data name="UnknownPropertyAllowed" xml:space="preserve">
+    <value>неизвестное свойство; допустимы: {0}.</value>
+  </data>
+</root>

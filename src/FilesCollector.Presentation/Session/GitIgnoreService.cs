@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Ignore;
 using FilesCollector.Core.Presets;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using Microsoft.Extensions.Logging;
 
@@ -75,11 +76,15 @@ public sealed partial class GitIgnoreService : ObservableObject, IDisposable
 
     /// <summary>What is applied, for example "Using: .gitignore (+3 nested)".</summary>
     [ObservableProperty]
-    private string statusText = "The .gitignore rules will be applied once a scan root is loaded.";
+    private string statusText = UiText.GitignoreRulesWillAppliedOnceScan;
 
     /// <summary>Every file read, one per line (for a tooltip).</summary>
     [ObservableProperty]
     private string sourcesText = string.Empty;
+
+    // How the two texts above are built, so a change of the language can build them again.
+    private Func<string> _statusSource = () => UiText.GitignoreRulesWillAppliedOnceScan;
+    private Func<string> _sourcesSource = () => string.Empty;
 
     /// <summary>The result of the last load.</summary>
     public GitIgnoreLoadResult? Current { get; private set; }
@@ -132,7 +137,7 @@ public sealed partial class GitIgnoreService : ObservableObject, IDisposable
         {
             StopWatching();
             Apply(GitIgnoreLoadResult.None(GitIgnoreMode.Off), string.Empty, isSearching: false);
-            StatusText = "The .gitignore rules will be applied once a scan root is loaded.";
+            ShowStatus(() => UiText.GitignoreRulesWillAppliedOnceScan);
             Complete();
             return;
         }
@@ -152,9 +157,9 @@ public sealed partial class GitIgnoreService : ObservableObject, IDisposable
 
         // Automatic rules of the same root stay until the search ends (the tree is not
         // rebuilt twice); a new root or a new mode shows its first rules at once.
-        if (Current?.Mode == GitIgnoreMode.Auto && IsAppliedRoot(root))
+        if (Current is { Mode: GitIgnoreMode.Auto } current && IsAppliedRoot(root))
         {
-            StatusText = Describe(Current, root, isSearching: true);
+            ShowStatus(() => Describe(current, root, isSearching: true));
         }
         else
         {
@@ -209,7 +214,7 @@ public sealed partial class GitIgnoreService : ObservableObject, IDisposable
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
             _logger.LogWarning(exception, "The .gitignore rules for {RootPath} could not be loaded.", request.RootPath);
-            return GitIgnoreLoadResult.None(request.Mode, $"The .gitignore rules could not be loaded: {exception.Message}");
+            return GitIgnoreLoadResult.None(request.Mode, UiText.GitignoreRulesCouldNotLoaded(exception.Message));
         }
     }
 
@@ -219,14 +224,28 @@ public sealed partial class GitIgnoreService : ObservableObject, IDisposable
         var isChanged = Current is null || Current.Signature != result.Signature || !IsAppliedRoot(root);
         Current = result;
         _appliedRoot = root;
-        StatusText = Describe(result, root, isSearching);
-        SourcesText = string.Join(Environment.NewLine, result.Sources.Select(source =>
-            $"{ToDisplayPath(source.FilePath, root)} — {DescribeKind(source.Kind)}, {source.RuleCount} rule(s)"));
+        ShowStatus(() => Describe(result, root, isSearching));
+        _sourcesSource = () => string.Join(Environment.NewLine, result.Sources.Select(source =>
+            UiText.GitIgnoreSourceRules(ToDisplayPath(source.FilePath, root), DescribeKind(source.Kind), source.RuleCount)));
+        SourcesText = _sourcesSource();
         if (isChanged)
         {
             _session.GitIgnoreFilter = result.Filter;
             FilterChanged?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    /// <summary>The language changed: the status and the list of files are built again.</summary>
+    public void RefreshTexts()
+    {
+        StatusText = _statusSource();
+        SourcesText = _sourcesSource();
+    }
+
+    private void ShowStatus(Func<string> source)
+    {
+        _statusSource = source;
+        StatusText = source();
     }
 
     private bool IsAppliedRoot(string root)
@@ -300,12 +319,12 @@ public sealed partial class GitIgnoreService : ObservableObject, IDisposable
         switch (result.Mode)
         {
             case GitIgnoreMode.Off:
-                return "Off: no .gitignore rules are applied.";
+                return UiText.OffNoGitignoreRulesApplied;
             case GitIgnoreMode.Custom:
                 return result.Problem
                     ?? (result.Sources.Count == 0
-                        ? "No .gitignore file is chosen."
-                        : $"Using: {ToDisplayPath(result.Sources[0].FilePath, root)} — {result.RuleCount} rule(s)");
+                        ? UiText.NoGitignoreFileChosen
+                        : UiText.GitIgnoreUsing(ToDisplayPath(result.Sources[0].FilePath, root), result.RuleCount));
         }
 
         var nested = result.Sources.Count(source => source.Kind == GitIgnoreSourceKind.Nested);
@@ -314,21 +333,21 @@ public sealed partial class GitIgnoreService : ObservableObject, IDisposable
         var extras = new List<string>();
         if (nested > 0)
         {
-            extras.Add($"+{nested} nested");
+            extras.Add(UiText.GitIgnoreNested(nested));
         }
 
         if (above > 0)
         {
-            extras.Add($"+{above} above the root");
+            extras.Add(UiText.GitIgnoreAboveRoot(above));
         }
 
         if (result.Sources.Any(source => source.Kind == GitIgnoreSourceKind.Root))
         {
-            parts.Add(extras.Count > 0 ? $".gitignore ({string.Join(", ", extras)})" : ".gitignore");
+            parts.Add(extras.Count > 0 ? UiText.GitIgnoreRootWithExtras(string.Join(", ", extras)) : ".gitignore");
         }
         else if (extras.Count > 0)
         {
-            parts.Add($".gitignore files ({string.Join(", ", extras).Replace("+", string.Empty, StringComparison.Ordinal)})");
+            parts.Add(UiText.GitIgnoreFilesWithExtras(string.Join(", ", extras).Replace("+", string.Empty, StringComparison.Ordinal)));
         }
 
         if (result.Sources.Any(source => source.Kind == GitIgnoreSourceKind.InfoExclude))
@@ -337,25 +356,25 @@ public sealed partial class GitIgnoreService : ObservableObject, IDisposable
         }
 
         var text = parts.Count == 0
-            ? (isSearching ? "Auto: looking for .gitignore files..." : "Auto: no .gitignore files found.")
-            : $"Using: {string.Join(", ", parts)} — {result.RuleCount} rule(s)";
+            ? (isSearching ? UiText.AutoLookingGitignoreFiles : UiText.AutoNoGitignoreFilesFound)
+            : UiText.GitIgnoreUsing(string.Join(", ", parts), result.RuleCount);
         if (parts.Count > 0 && isSearching)
         {
-            text += "; looking for nested files...";
+            text += UiText.GitIgnoreLookingNested;
         }
 
-        return result.Problem is null ? text : $"{text} Some files could not be read.";
+        return result.Problem is null ? text : UiText.GitIgnoreSomeUnreadable(text);
     }
 
     private static string DescribeKind(GitIgnoreSourceKind kind)
     {
         return kind switch
         {
-            GitIgnoreSourceKind.Root => "scan root",
-            GitIgnoreSourceKind.Nested => "folder inside the root",
-            GitIgnoreSourceKind.Ancestor => "folder above the root",
-            GitIgnoreSourceKind.InfoExclude => "repository exclude file",
-            _ => "chosen file"
+            GitIgnoreSourceKind.Root => UiText.GitIgnoreKindScanRoot,
+            GitIgnoreSourceKind.Nested => UiText.GitIgnoreKindInside,
+            GitIgnoreSourceKind.Ancestor => UiText.GitIgnoreKindAbove,
+            GitIgnoreSourceKind.InfoExclude => UiText.GitIgnoreKindRepositoryExclude,
+            _ => UiText.GitIgnoreKindChosen
         };
     }
 

@@ -1,0 +1,1650 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="About" xml:space="preserve">
+    <value>О программе</value>
+  </data>
+  <data name="AboutFilesCollector" xml:space="preserve">
+    <value>О программе Files Collector</value>
+  </data>
+  <data name="ActivePreset" xml:space="preserve">
+    <value>Активный пресет</value>
+  </data>
+  <data name="AllFilesFilter" xml:space="preserve">
+    <value>Все файлы (*.*)</value>
+  </data>
+  <data name="AlsoSaveReportFileWhenCopying" xml:space="preserve">
+    <value>Сохранять файл отчёта и при копировании в буфер</value>
+  </data>
+  <data name="AndMoreFiles" xml:space="preserve">
+    <value>…и ещё {0}.</value>
+  </data>
+  <data name="AndMorePatterns" xml:space="preserve">
+    <value>&#10;... и ещё {0}</value>
+  </data>
+  <data name="ApplicationCouldNotContinueWillClose" xml:space="preserve">
+    <value>Программа не может продолжить работу и будет закрыта.&#10;&#10;{0}&#10;&#10;{1}</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Применить</value>
+  </data>
+  <data name="ApplyPresetFiltersInsideFolders" xml:space="preserve">
+    <value>Применять фильтры пресета внутри папок</value>
+  </data>
+  <data name="ArchiveCreatedWithout" xml:space="preserve">
+    <value>{0} создан без следующих файлов ({1}):</value>
+  </data>
+  <data name="Archiving" xml:space="preserve">
+    <value>Архивирование</value>
+  </data>
+  <data name="AutoLookingGitignoreFiles" xml:space="preserve">
+    <value>Авто: поиск файлов .gitignore...</value>
+  </data>
+  <data name="AutoNoGitignoreFilesFound" xml:space="preserve">
+    <value>Авто: файлы .gitignore не найдены.</value>
+  </data>
+  <data name="AutomaticScanRootFoldersGitRepository" xml:space="preserve">
+    <value>Автоматически: корневая папка, её подпапки и её Git-репозиторий</value>
+  </data>
+  <data name="AvoidWholeDriveYourUserFolder" xml:space="preserve">
+    <value>Не выбирайте целый диск, папку пользователя и «Загрузки»: их чтение займёт много времени, а в отчёт могут попасть личные файлы, например ключи и пароли.</value>
+  </data>
+  <data name="BinaryFileMode" xml:space="preserve">
+    <value>Режим двоичных файлов</value>
+  </data>
+  <data name="BinaryFileModeLabel" xml:space="preserve">
+    <value>Режим двоичных файлов:</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Отмена</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>Изменить...</value>
+  </data>
+  <data name="ChangedFromRecommendedExclusions" xml:space="preserve">
+    <value>Изменено по сравнению с рекомендуемыми исключениями.</value>
+  </data>
+  <data name="ChangesFolderCannotDetectedAutomaticallyUse" xml:space="preserve">
+    <value>Изменения в этой папке нельзя отследить автоматически. После изменения файлов нажимайте «Обновить» (F5).</value>
+  </data>
+  <data name="CheckEachLine" xml:space="preserve">
+    <value>Проверка каждой строки</value>
+  </data>
+  <data name="CheckSecretsBeforeEveryExportRecommended" xml:space="preserve">
+    <value>Проверять на секреты перед каждым экспортом (рекомендуется)</value>
+  </data>
+  <data name="Checking" xml:space="preserve">
+    <value>Проверка...</value>
+  </data>
+  <data name="CheckingContents" xml:space="preserve">
+    <value> · Проверка содержимого файлов: {0}...</value>
+  </data>
+  <data name="CheckingFilesForSecrets" xml:space="preserve">
+    <value>Проверка файлов на секреты...</value>
+  </data>
+  <data name="CheckingFilesForSecretsProgress" xml:space="preserve">
+    <value>Проверка файлов на секреты {0}/{1}...</value>
+  </data>
+  <data name="ChooseAnother" xml:space="preserve">
+    <value>Выбрать другой...</value>
+  </data>
+  <data name="ChooseFolder" xml:space="preserve">
+    <value>Выбрать папку...</value>
+  </data>
+  <data name="ChooseFolderCollect" xml:space="preserve">
+    <value>Выберите папку для сбора.</value>
+  </data>
+  <data name="ChooseFolderToCollect" xml:space="preserve">
+    <value>Выберите папку для сбора</value>
+  </data>
+  <data name="ChooseGitignoreFile" xml:space="preserve">
+    <value>Выберите файл .gitignore</value>
+  </data>
+  <data name="ChooseScanRootFirst" xml:space="preserve">
+    <value>Сначала выберите корневую папку.</value>
+  </data>
+  <data name="ClearList" xml:space="preserve">
+    <value>Очистить список</value>
+  </data>
+  <data name="ClipboardBusyReport" xml:space="preserve">
+    <value>Не удалось скопировать отчёт: буфер обмена занят другой программой. Попробуйте снова.</value>
+  </data>
+  <data name="ClipboardBusySaved" xml:space="preserve">
+    <value>Не удалось скопировать отчёт: буфер обмена занят другой программой. Попробуйте снова.{0}</value>
+  </data>
+  <data name="ClipboardReportTooLarge" xml:space="preserve">
+    <value>Отчёт больше {0} — слишком велик для буфера обмена. Используйте «Создать отчёт».</value>
+  </data>
+  <data name="ClipboardReportTooLargeSaved" xml:space="preserve">
+    <value>Отчёт больше {0} — слишком велик для буфера обмена.{1}</value>
+  </data>
+  <data name="ClipboardUsedAnotherProgramTryAgain" xml:space="preserve">
+    <value>Буфер обмена занят другой программой. Попробуйте снова.</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрыть</value>
+  </data>
+  <data name="CodePageName" xml:space="preserve">
+    <value>кодовая страница {0}</value>
+  </data>
+  <data name="CollectionModeLabel" xml:space="preserve">
+    <value>Режим сбора:</value>
+  </data>
+  <data name="CollectionModeName" xml:space="preserve">
+    <value>Режим сбора</value>
+  </data>
+  <data name="CommaSuffix" xml:space="preserve">
+    <value>, {0}</value>
+  </data>
+  <data name="ContentNotReadFolderNestedToo" xml:space="preserve">
+    <value>{0}&#10;Содержимое не читается: папка вложена слишком глубоко.</value>
+  </data>
+  <data name="ContinueAnyway" xml:space="preserve">
+    <value>Всё равно продолжить</value>
+  </data>
+  <data name="CopiedToClipboardItem" xml:space="preserve">
+    <value>Скопировано в буфер обмена: {0} ({1}).</value>
+  </data>
+  <data name="CopiedToClipboardSaved" xml:space="preserve">
+    <value>Скопировано в буфер обмена: {0}.{1}</value>
+  </data>
+  <data name="CopiedToast" xml:space="preserve">
+    <value>Скопировано: {0}</value>
+  </data>
+  <data name="CopyClipboard" xml:space="preserve">
+    <value>Копировать в буфер</value>
+  </data>
+  <data name="CopyContent" xml:space="preserve">
+    <value>Копировать текст</value>
+  </data>
+  <data name="CopyLargeReport" xml:space="preserve">
+    <value>Копирование большого отчёта</value>
+  </data>
+  <data name="CopyLargeReportQuestion" xml:space="preserve">
+    <value>Размер отчёта — {0} ({1}{2}). Это больше, чем большинство чат-ассистентов принимает в одном сообщении (около {3}), и вставка может замедлить программу, куда вы её вставляете.&#10;&#10;Всё равно скопировать в буфер обмена?</value>
+  </data>
+  <data name="CopyPath" xml:space="preserve">
+    <value>Копировать путь</value>
+  </data>
+  <data name="CopyingCanceled" xml:space="preserve">
+    <value>Копирование в буфер обмена отменено.</value>
+  </data>
+  <data name="CopyingCanceledSaved" xml:space="preserve">
+    <value>Копирование в буфер обмена отменено.{0}</value>
+  </data>
+  <data name="CouldNotCopyPathClipboardUse" xml:space="preserve">
+    <value>Не удалось скопировать путь: буфер обмена занят другой программой. Попробуйте снова.</value>
+  </data>
+  <data name="CouldNotReadReport" xml:space="preserve">
+    <value>Не удалось прочитать отчёт: {0}</value>
+  </data>
+  <data name="CreateManifestJsonNextEachReport" xml:space="preserve">
+    <value>Создавать manifest.json рядом с каждым отчётом</value>
+  </data>
+  <data name="CreateReport" xml:space="preserve">
+    <value>Создать отчёт</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Создан</value>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>Тёмная</value>
+  </data>
+  <data name="DefaultMode" xml:space="preserve">
+    <value>Режим по умолчанию</value>
+  </data>
+  <data name="DefaultModeLabel" xml:space="preserve">
+    <value>Режим по умолчанию:</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Удалить</value>
+  </data>
+  <data name="DeletePrefixPreset" xml:space="preserve">
+    <value>Удалить пресет префикса</value>
+  </data>
+  <data name="DeletePrefixPresetCannotUndone" xml:space="preserve">
+    <value>Удалить пресет префикса «{0}»? Это нельзя отменить.</value>
+  </data>
+  <data name="DeletePreset" xml:space="preserve">
+    <value>Удалить пресет</value>
+  </data>
+  <data name="DeletePresetCannotUndone" xml:space="preserve">
+    <value>Удалить пресет «{0}»? Это нельзя отменить.</value>
+  </data>
+  <data name="DetailSuffix" xml:space="preserve">
+    <value> ({0})</value>
+  </data>
+  <data name="DetailsWereWrittenLog" xml:space="preserve">
+    <value>Подробности записаны в журнал:&#10;{0}</value>
+  </data>
+  <data name="DetailsWereWrittenLogWhenPossible" xml:space="preserve">
+    <value>Подробности по возможности записаны в журнал.</value>
+  </data>
+  <data name="DialogNo" xml:space="preserve">
+    <value>_Нет</value>
+  </data>
+  <data name="DialogOk" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="DialogSave" xml:space="preserve">
+    <value>_Сохранить</value>
+  </data>
+  <data name="DialogYes" xml:space="preserve">
+    <value>_Да</value>
+  </data>
+  <data name="DirectoryRuleAppliedRecursively" xml:space="preserve">
+    <value>Правило папки применено рекурсивно: {0} → {1}</value>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>Отменить изменения</value>
+  </data>
+  <data name="DontSave" xml:space="preserve">
+    <value>_Не сохранять</value>
+  </data>
+  <data name="DropFolderOntoWindow" xml:space="preserve">
+    <value>или перетащите папку на это окно</value>
+  </data>
+  <data name="DropOneFolderOntoWindowCollect" xml:space="preserve">
+    <value>Перетащите на окно одну папку, чтобы собрать её.</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Ошибка</value>
+  </data>
+  <data name="Exclude" xml:space="preserve">
+    <value>Исключить</value>
+  </data>
+  <data name="ExcludeAndContinueNote" xml:space="preserve">
+    <value>«Исключить и продолжить»: файлы не попадут в этот экспорт.</value>
+  </data>
+  <data name="ExcludeAndContinueWithRule" xml:space="preserve">
+    <value>«Исключить и продолжить»: файлы не попадут в этот экспорт и получат правило «Исключён», поэтому и следующие экспорты их пропустят («Сбросить своё правило» снова включит файл; пресет меняется, только когда вы его сохраните).</value>
+  </data>
+  <data name="ExcludeContinue" xml:space="preserve">
+    <value>Исключить и продолжить</value>
+  </data>
+  <data name="ExcludePatterns" xml:space="preserve">
+    <value>Шаблоны исключения</value>
+  </data>
+  <data name="ExcludePatternsOnePerLine" xml:space="preserve">
+    <value>Шаблоны исключения, по одному в строке:</value>
+  </data>
+  <data name="ExcludePatternsResetRecommendedOnes" xml:space="preserve">
+    <value>Шаблоны исключения возвращены к рекомендуемым.</value>
+  </data>
+  <data name="ExcludedByPatterns" xml:space="preserve">
+    <value>Исключено шаблонами: {0}</value>
+  </data>
+  <data name="ExcludedCtrlZUndoes" xml:space="preserve">
+    <value>Исключён: {0} (Ctrl+Z — отменить)</value>
+  </data>
+  <data name="ExcludedOnly" xml:space="preserve">
+    <value>Только исключённые</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Экспорт...</value>
+  </data>
+  <data name="ExportCanceledSecrets" xml:space="preserve">
+    <value>Экспорт отменён: файлов, где могут быть секреты, — {0}.</value>
+  </data>
+  <data name="ExportPreset" xml:space="preserve">
+    <value>Экспорт пресета</value>
+  </data>
+  <data name="ExportWouldIncludeThemKeysTokens" xml:space="preserve">
+    <value>Экспорт включил бы их. Ключи, токены и пароли в отчёте или архиве покидают ваш компьютер вместе с ним, например в чате. Здесь показано только, где что-то найдено, — сам секрет никогда.</value>
+  </data>
+  <data name="Extension" xml:space="preserve">
+    <value>Расширение</value>
+  </data>
+  <data name="Extensions" xml:space="preserve">
+    <value>Расширения</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>Файл</value>
+  </data>
+  <data name="FileCouldNotOpened" xml:space="preserve">
+    <value>Не удалось открыть файл:&#10;{0}&#10;&#10;{1}</value>
+  </data>
+  <data name="FileCouldNotRead" xml:space="preserve">
+    <value>Не удалось прочитать файл: {0}</value>
+  </data>
+  <data name="FileCount_Few" xml:space="preserve">
+    <value>{0} файла</value>
+  </data>
+  <data name="FileCount_Many" xml:space="preserve">
+    <value>{0} файлов</value>
+  </data>
+  <data name="FileCount_One" xml:space="preserve">
+    <value>{0} файл</value>
+  </data>
+  <data name="FileFolderNoLongerExists" xml:space="preserve">
+    <value>Файла или папки больше нет:&#10;{0}</value>
+  </data>
+  <data name="FileLeftOut" xml:space="preserve">
+    <value>файл, пропущен: {0}</value>
+  </data>
+  <data name="FileLine" xml:space="preserve">
+    <value>файл, {0}</value>
+  </data>
+  <data name="FileListedWithoutContent" xml:space="preserve">
+    <value>файл, {0}, только имя: {1}</value>
+  </data>
+  <data name="FilePresetFilesLargerThanNot" xml:space="preserve">
+    <value>Размер файла — {0}; файлы пресетов больше {1} не принимаются.</value>
+  </data>
+  <data name="FileRuleApplied" xml:space="preserve">
+    <value>Правило файла применено: {0} → {1}</value>
+  </data>
+  <data name="FileTree" xml:space="preserve">
+    <value>Дерево файлов</value>
+  </data>
+  <data name="Files" xml:space="preserve">
+    <value>Файлы</value>
+  </data>
+  <data name="FilesCollectorAlreadyRunningButNot" xml:space="preserve">
+    <value>Files Collector уже запущен, но не отвечает.&#10;&#10;Дождитесь окончания текущей операции и попробуйте снова или закройте его в диспетчере задач.</value>
+  </data>
+  <data name="FilesCollectorAlreadyRunningButWindow" xml:space="preserve">
+    <value>Files Collector уже запущен, но его окно не удалось показать.&#10;&#10;Перейдите к нему через панель задач.</value>
+  </data>
+  <data name="FilesCollectorReadsEveryFileFolder" xml:space="preserve">
+    <value>Files Collector читает все файлы папки и собирает выбранные вами в один отчёт для языковой модели или коллеги.</value>
+  </data>
+  <data name="FilesCollectorVersionStorageModeApplication" xml:space="preserve">
+    <value>Files Collector&#10;Версия {0}&#10;Режим хранения: {1}&#10;&#10;Папка программы:&#10;{2}</value>
+  </data>
+  <data name="FilesFoldersOnePerLine" xml:space="preserve">
+    <value>Файлы и папки, по одному в строке</value>
+  </data>
+  <data name="FilesMayHoldSecrets" xml:space="preserve">
+    <value>Файлов, где могут быть секреты: {0}</value>
+  </data>
+  <data name="FilesThatMayHoldSecrets" xml:space="preserve">
+    <value>Файлы, где могут быть секреты</value>
+  </data>
+  <data name="Filter" xml:space="preserve">
+    <value>Фильтр: {0}</value>
+  </data>
+  <data name="Filters" xml:space="preserve">
+    <value>Фильтры</value>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Папка</value>
+  </data>
+  <data name="FolderCount_Few" xml:space="preserve">
+    <value>{0} папки</value>
+  </data>
+  <data name="FolderCount_Many" xml:space="preserve">
+    <value>{0} папок</value>
+  </data>
+  <data name="FolderCount_One" xml:space="preserve">
+    <value>{0} папка</value>
+  </data>
+  <data name="FolderDoesNotExist" xml:space="preserve">
+    <value>Папки не существует: {0}</value>
+  </data>
+  <data name="FolderFilesCollectorItself" xml:space="preserve">
+    <value>папка самого Files Collector</value>
+  </data>
+  <data name="FolderLine" xml:space="preserve">
+    <value>папка, {0}, {1}{2}</value>
+  </data>
+  <data name="FolderNoFiles" xml:space="preserve">
+    <value>папка, файлов нет</value>
+  </data>
+  <data name="FolderNoFilesLeftOutFilters" xml:space="preserve">
+    <value>папка, файлов нет (пропущено фильтрами: {0})</value>
+  </data>
+  <data name="FolderNotRead" xml:space="preserve">
+    <value>Папка (не читается)</value>
+  </data>
+  <data name="FolderPresetNoLongerExistsChoose" xml:space="preserve">
+    <value>Папки пресета больше нет: {0}. Выберите папку для сбора.</value>
+  </data>
+  <data name="FolderRuleWasNotApplied" xml:space="preserve">
+    <value>Правило папки не применено.</value>
+  </data>
+  <data name="FolderRulesApplyRecursively" xml:space="preserve">
+    <value>Правила папок действуют рекурсивно. Правил: </value>
+  </data>
+  <data name="FolderTarget" xml:space="preserve">
+    <value>папка {0}</value>
+  </data>
+  <data name="FolderWasNotOpened" xml:space="preserve">
+    <value>Папка не открыта.</value>
+  </data>
+  <data name="Folders" xml:space="preserve">
+    <value>Папки</value>
+  </data>
+  <data name="FoldersFilesCollectorItselfCannotScanned" xml:space="preserve">
+    <value>Папки самого Files Collector сканировать нельзя. Выберите другую папку.</value>
+  </data>
+  <data name="FollowReparsePoints" xml:space="preserve">
+    <value>Переходить по ссылкам</value>
+  </data>
+  <data name="FollowWindows" xml:space="preserve">
+    <value>Как в Windows</value>
+  </data>
+  <data name="FollowWindowsMenu" xml:space="preserve">
+    <value>_Как в Windows</value>
+  </data>
+  <data name="Formats" xml:space="preserve">
+    <value>Форматы</value>
+  </data>
+  <data name="FoundCount" xml:space="preserve">
+    <value>Найдено: {0}</value>
+  </data>
+  <data name="FoundSelected" xml:space="preserve">
+    <value>{0} · выбрано: {1}</value>
+  </data>
+  <data name="FullPaths" xml:space="preserve">
+    <value>Полные пути</value>
+  </data>
+  <data name="GitIgnoreAboveRoot" xml:space="preserve">
+    <value>+{0} выше корня</value>
+  </data>
+  <data name="GitIgnoreFile" xml:space="preserve">
+    <value>Файл: {0}</value>
+  </data>
+  <data name="GitIgnoreFileFilter" xml:space="preserve">
+    <value>Файлы Git ignore (.gitignore)</value>
+  </data>
+  <data name="GitIgnoreFilesWithExtras" xml:space="preserve">
+    <value>файлы .gitignore ({0})</value>
+  </data>
+  <data name="GitIgnoreKindAbove" xml:space="preserve">
+    <value>папка выше корня</value>
+  </data>
+  <data name="GitIgnoreKindChosen" xml:space="preserve">
+    <value>выбранный файл</value>
+  </data>
+  <data name="GitIgnoreKindInside" xml:space="preserve">
+    <value>папка внутри корня</value>
+  </data>
+  <data name="GitIgnoreKindRepositoryExclude" xml:space="preserve">
+    <value>файл исключений репозитория</value>
+  </data>
+  <data name="GitIgnoreKindScanRoot" xml:space="preserve">
+    <value>корневая папка</value>
+  </data>
+  <data name="GitIgnoreLabel" xml:space="preserve">
+    <value>.gitignore:</value>
+  </data>
+  <data name="GitIgnoreLookingNested" xml:space="preserve">
+    <value>; поиск вложенных файлов...</value>
+  </data>
+  <data name="GitIgnoreNested" xml:space="preserve">
+    <value>+{0} вложенных</value>
+  </data>
+  <data name="GitIgnoreRootWithExtras" xml:space="preserve">
+    <value>.gitignore ({0})</value>
+  </data>
+  <data name="GitIgnoreSomeUnreadable" xml:space="preserve">
+    <value>{0} Некоторые файлы не удалось прочитать.</value>
+  </data>
+  <data name="GitIgnoreSourceRules" xml:space="preserve">
+    <value>{0} — {1}, правил: {2}</value>
+  </data>
+  <data name="GitIgnoreUsing" xml:space="preserve">
+    <value>Используется: {0} — правил: {1}</value>
+  </data>
+  <data name="GitignoreFileChosen" xml:space="preserve">
+    <value>Выбран файл .gitignore: {0}</value>
+  </data>
+  <data name="GitignoreFilesFoundAutomaticallyAgain" xml:space="preserve">
+    <value>Файлы .gitignore снова ищутся автоматически.</value>
+  </data>
+  <data name="GitignoreRulesCouldNotLoaded" xml:space="preserve">
+    <value>Не удалось загрузить правила .gitignore: {0}</value>
+  </data>
+  <data name="GitignoreRulesReloaded" xml:space="preserve">
+    <value>Правила .gitignore перечитаны: {0}</value>
+  </data>
+  <data name="GitignoreRulesRemovedFromPreset" xml:space="preserve">
+    <value>Правила .gitignore убраны из этого пресета.</value>
+  </data>
+  <data name="GitignoreRulesWillAppliedOnceScan" xml:space="preserve">
+    <value>Правила .gitignore начнут действовать, когда будет открыта папка.</value>
+  </data>
+  <data name="HeaviestFiles" xml:space="preserve">
+    <value>Самые тяжёлые файлы</value>
+  </data>
+  <data name="HighContrast" xml:space="preserve">
+    <value>высокая контрастность</value>
+  </data>
+  <data name="HighContrastWindowsColorsUsed" xml:space="preserve">
+    <value>Включена высокая контрастность: используются цвета Windows</value>
+  </data>
+  <data name="History" xml:space="preserve">
+    <value>История</value>
+  </data>
+  <data name="HistoryReportTooLargeForClipboard" xml:space="preserve">
+    <value>Отчёт больше {0} — слишком велик для буфера обмена: {1}</value>
+  </data>
+  <data name="Import" xml:space="preserve">
+    <value>Импорт...</value>
+  </data>
+  <data name="ImportPreset" xml:space="preserve">
+    <value>Импорт пресета</value>
+  </data>
+  <data name="ImportedPreset" xml:space="preserve">
+    <value>Импортированный пресет</value>
+  </data>
+  <data name="ImportedPresetCouldNotSaved" xml:space="preserve">
+    <value>Не удалось сохранить импортированный пресет: {0}</value>
+  </data>
+  <data name="IncludeAllExtensions" xml:space="preserve">
+    <value>Включить все расширения</value>
+  </data>
+  <data name="IncludeFolders" xml:space="preserve">
+    <value>Включая папки</value>
+  </data>
+  <data name="IncludeHiddenFiles" xml:space="preserve">
+    <value>Включать скрытые файлы</value>
+  </data>
+  <data name="IncludePatterns" xml:space="preserve">
+    <value>Шаблоны включения</value>
+  </data>
+  <data name="IncludePatternsOnePerLine" xml:space="preserve">
+    <value>Шаблоны включения, по одному в строке:</value>
+  </data>
+  <data name="IncludeReportInZip" xml:space="preserve">
+    <value>Класть отчёт Markdown в ZIP-архив</value>
+  </data>
+  <data name="IncludeSystemFiles" xml:space="preserve">
+    <value>Включать системные файлы</value>
+  </data>
+  <data name="IncludeYamlMetadata" xml:space="preserve">
+    <value>Добавлять блок YAML-метаданных к каждому файлу</value>
+  </data>
+  <data name="Information" xml:space="preserve">
+    <value>Сведения</value>
+  </data>
+  <data name="InterfaceLanguageChanged" xml:space="preserve">
+    <value>Язык интерфейса: {0}</value>
+  </data>
+  <data name="InventoryCacheLoadedFiles" xml:space="preserve">
+    <value>Кэш списка файлов загружен: файлов {0}</value>
+  </data>
+  <data name="InventoryCacheUnavailableRefreshingInventory" xml:space="preserve">
+    <value>Кэш списка файлов недоступен. Обновление списка файлов...</value>
+  </data>
+  <data name="InventoryCannotRefreshedBecauseScanRoot" xml:space="preserve">
+    <value>Список файлов нельзя обновить: папка недоступна.</value>
+  </data>
+  <data name="InventoryFilesFolders" xml:space="preserve">
+    <value>Список файлов: файлов {0}, папок {1}</value>
+  </data>
+  <data name="InventoryNotLoaded" xml:space="preserve">
+    <value>Список файлов не загружен.</value>
+  </data>
+  <data name="InventoryRefreshCanceled" xml:space="preserve">
+    <value>Обновление списка файлов отменено.</value>
+  </data>
+  <data name="InventoryRefreshFailed" xml:space="preserve">
+    <value>Не удалось обновить список файлов: {0}</value>
+  </data>
+  <data name="InventoryRefreshFailedUnexpectedly" xml:space="preserve">
+    <value>Непредвиденная ошибка при обновлении списка файлов: {0}</value>
+  </data>
+  <data name="InventoryScanRootNotReadyYet" xml:space="preserve">
+    <value>Список файлов папки ещё не готов.</value>
+  </data>
+  <data name="InventoryUnavailableFoldersFilesCollectorItself" xml:space="preserve">
+    <value>Список файлов недоступен: папки самого Files Collector сканировать нельзя.</value>
+  </data>
+  <data name="InventoryUpdatedFiles" xml:space="preserve">
+    <value>Список файлов обновлён: файлов {0}</value>
+  </data>
+  <data name="ItemsToMode" xml:space="preserve">
+    <value>элементы ({0}) → {1}</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Язык интерфейса</value>
+  </data>
+  <data name="LanguageCode" xml:space="preserve">
+    <value>RU</value>
+  </data>
+  <data name="LanguageEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="LanguageLabel" xml:space="preserve">
+    <value>Язык интерфейса:</value>
+  </data>
+  <data name="LanguageRussian" xml:space="preserve">
+    <value>Русский</value>
+  </data>
+  <data name="LanguageSystem" xml:space="preserve">
+    <value>Как в Windows ({0})</value>
+  </data>
+  <data name="LargePrivateFolder" xml:space="preserve">
+    <value>Большая или личная папка</value>
+  </data>
+  <data name="LargeReportWarning" xml:space="preserve">
+    <value>Большой отчёт</value>
+  </data>
+  <data name="LargeReportWarningSuffix" xml:space="preserve">
+    <value> · Большой отчёт</value>
+  </data>
+  <data name="LeftOutByFiltersSuffix" xml:space="preserve">
+    <value> (пропущено фильтрами: {0})</value>
+  </data>
+  <data name="LegacyEncoding" xml:space="preserve">
+    <value>Кодировка текста не в UTF-8</value>
+  </data>
+  <data name="LegacyEncodingLabel" xml:space="preserve">
+    <value>Кодировка текста не в UTF-8:</value>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="LinesCouldNotChecked" xml:space="preserve">
+    <value>Не удалось проверить строки: {0}</value>
+  </data>
+  <data name="LinesNeedCorrection" xml:space="preserve">
+    <value>{0}. Строк, которые нужно исправить: {1}.</value>
+  </data>
+  <data name="ListAppearsWhenInventoryScanRoot" xml:space="preserve">
+    <value>Список появится, когда будет готов список файлов папки.</value>
+  </data>
+  <data name="ListFilesFoldersReportOnePer" xml:space="preserve">
+    <value>Перечислите файлы и папки отчёта, по одному в строке.</value>
+  </data>
+  <data name="LoadedItemsFrom" xml:space="preserve">
+    <value>Загружено элементов: {0} из {1}</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Загрузка</value>
+  </data>
+  <data name="LoadingEllipsis" xml:space="preserve">
+    <value>Загрузка...</value>
+  </data>
+  <data name="LoadingInventoryCache" xml:space="preserve">
+    <value>Загрузка кэша списка файлов...</value>
+  </data>
+  <data name="LocalApplicationData" xml:space="preserve">
+    <value>Локальные данные приложения</value>
+  </data>
+  <data name="LocalRuleReset" xml:space="preserve">
+    <value>Своё правило сброшено: {0}</value>
+  </data>
+  <data name="LocalRulesOnly" xml:space="preserve">
+    <value>Только свои правила</value>
+  </data>
+  <data name="LocalRulesResetItems" xml:space="preserve">
+    <value>Свои правила сброшены у элементов: {0}.</value>
+  </data>
+  <data name="LogFileCouldNotOpenedSo" xml:space="preserve">
+    <value>Не удалось открыть файл журнала, поэтому подробности не сохранены.</value>
+  </data>
+  <data name="MatchCase" xml:space="preserve">
+    <value>Учитывать регистр</value>
+  </data>
+  <data name="MaximumFileSize" xml:space="preserve">
+    <value>Предельный размер файла, КиБ</value>
+  </data>
+  <data name="MaximumFileSizeLabel" xml:space="preserve">
+    <value>Предельный размер файла, КиБ:</value>
+  </data>
+  <data name="Mode" xml:space="preserve">
+    <value>Режим</value>
+  </data>
+  <data name="ModeExcluded" xml:space="preserve">
+    <value>Исключён</value>
+  </data>
+  <data name="ModeFor" xml:space="preserve">
+    <value>Режим для {0}</value>
+  </data>
+  <data name="ModeFull" xml:space="preserve">
+    <value>Полностью</value>
+  </data>
+  <data name="ModeLabel" xml:space="preserve">
+    <value>Режим:</value>
+  </data>
+  <data name="ModeListed" xml:space="preserve">
+    <value>Только имя</value>
+  </data>
+  <data name="ModeSignatures" xml:space="preserve">
+    <value>Сигнатуры</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Имя</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>Новый</value>
+  </data>
+  <data name="NewPrefixPreset" xml:space="preserve">
+    <value>Новый пресет префикса</value>
+  </data>
+  <data name="NewPrefixPresetName" xml:space="preserve">
+    <value>Имя нового пресета префикса:</value>
+  </data>
+  <data name="NewPreset" xml:space="preserve">
+    <value>Новый пресет</value>
+  </data>
+  <data name="NewPresetName" xml:space="preserve">
+    <value>Имя нового пресета:</value>
+  </data>
+  <data name="NoFoldersYet" xml:space="preserve">
+    <value>Папок пока нет</value>
+  </data>
+  <data name="NoGitignoreFileChosen" xml:space="preserve">
+    <value>Файл .gitignore не выбран.</value>
+  </data>
+  <data name="NoPrefix" xml:space="preserve">
+    <value>Без префикса</value>
+  </data>
+  <data name="NoReportHasBeenCreated" xml:space="preserve">
+    <value>Отчёт ещё не создавался.</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>не найдено</value>
+  </data>
+  <data name="NotIncludedByPatterns" xml:space="preserve">
+    <value>Не вошло по шаблонам включения: {0}</value>
+  </data>
+  <data name="NotPathWildcardsNotSupported" xml:space="preserve">
+    <value>не путь (подстановочные знаки не поддерживаются)</value>
+  </data>
+  <data name="NotValidFolder" xml:space="preserve">
+    <value>Недопустимая папка: {0}</value>
+  </data>
+  <data name="NothingArchiveNoFileFullSignatures" xml:space="preserve">
+    <value>Архивировать нечего: нет файлов в режиме «Полностью» или «Сигнатуры».</value>
+  </data>
+  <data name="NothingFound" xml:space="preserve">
+    <value>Ничего не найдено.</value>
+  </data>
+  <data name="NothingRedo" xml:space="preserve">
+    <value>Нечего повторять</value>
+  </data>
+  <data name="NothingSelected" xml:space="preserve">
+    <value>Ничего не выбрано.</value>
+  </data>
+  <data name="NothingUndo" xml:space="preserve">
+    <value>Нечего отменять</value>
+  </data>
+  <data name="NumberOutOfRangeKib" xml:space="preserve">
+    <value>Введите целое число от 1 до 2097151 (КиБ).</value>
+  </data>
+  <data name="NumberOutOfRangeMinutes" xml:space="preserve">
+    <value>Введите целое число от 0 до 1440 (минут).</value>
+  </data>
+  <data name="NumberOutOfRangePages" xml:space="preserve">
+    <value>Введите целое число от 1 до 10000 (страниц).</value>
+  </data>
+  <data name="OffArchiveHoldsOnlyOriginalFiles" xml:space="preserve">
+    <value>Выключено: в архиве только исходные файлы в режимах «Полностью» и «Сигнатуры».</value>
+  </data>
+  <data name="OffCopiedReportExistsOnlyClipboard" xml:space="preserve">
+    <value>Выключено: скопированный отчёт есть только в буфере обмена. Отчёты больше примерно 200 тыс. токенов копируются после подтверждения; предел — 64 МиБ.</value>
+  </data>
+  <data name="OffNoGitignoreRulesApplied" xml:space="preserve">
+    <value>Выключено: правила .gitignore не применяются.</value>
+  </data>
+  <data name="OffOnlyMdReportWrittenOutputs" xml:space="preserve">
+    <value>Выключено: в папку outputs записывается только отчёт .md. Включено: рядом записывается .manifest.json с контрольными суммами.</value>
+  </data>
+  <data name="OffRemovedPreset" xml:space="preserve">
+    <value>Выключено (убрано в этом пресете)</value>
+  </data>
+  <data name="OneFileFolderPerLinePath" xml:space="preserve">
+    <value>Один файл или папка в строке: путь от корневой папки или полный путь внутри неё. Допускаются / и \, кавычки и ./; пустые строки и строки, начинающиеся с #, пропускаются. Указанный файл берётся всегда; файлы указанной папки могут проходить фильтры пресета.</value>
+  </data>
+  <data name="OneFileMayHoldSecret" xml:space="preserve">
+    <value>В 1 файле может быть секрет</value>
+  </data>
+  <data name="OneLineNeedsCorrection" xml:space="preserve">
+    <value>{0}. Одну строку нужно исправить.</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Открыть</value>
+  </data>
+  <data name="OpenFolderAnyway" xml:space="preserve">
+    <value>{0}&#10;&#10;{1}&#10;&#10;Всё равно открыть эту папку?</value>
+  </data>
+  <data name="OpenFolderContainsFilesCollector" xml:space="preserve">
+    <value>или откройте папку, в которой лежит Files Collector:</value>
+  </data>
+  <data name="OpenOutputs" xml:space="preserve">
+    <value>Открыть outputs</value>
+  </data>
+  <data name="OpenResult" xml:space="preserve">
+    <value>Открыть результат</value>
+  </data>
+  <data name="OutsideScanRoot" xml:space="preserve">
+    <value>вне корневой папки</value>
+  </data>
+  <data name="Path" xml:space="preserve">
+    <value>Путь</value>
+  </data>
+  <data name="PathCopied" xml:space="preserve">
+    <value>Путь скопирован: {0}</value>
+  </data>
+  <data name="PathsCopied" xml:space="preserve">
+    <value>Скопировано путей: {0}.</value>
+  </data>
+  <data name="Pdf" xml:space="preserve">
+    <value>PDF</value>
+  </data>
+  <data name="PdfColumns" xml:space="preserve">
+    <value>, колонок: {0}</value>
+  </data>
+  <data name="PdfCreated" xml:space="preserve">
+    <value>PDF создан: {0} ({1}, {2}).</value>
+  </data>
+  <data name="PdfCreatedToast" xml:space="preserve">
+    <value>PDF создан: {0}</value>
+  </data>
+  <data name="PdfMaxPages" xml:space="preserve">
+    <value>PDF: наибольшее число страниц</value>
+  </data>
+  <data name="PdfMaxPagesLabel" xml:space="preserve">
+    <value>PDF: наибольшее число страниц (1–10000):</value>
+  </data>
+  <data name="PdfReportTooLarge" xml:space="preserve">
+    <value>Отчёт больше {0} — слишком велик для PDF. Используйте «Создать отчёт».</value>
+  </data>
+  <data name="PdfSummary" xml:space="preserve">
+    <value>{0} стр., {1:0.#} pt{2}</value>
+  </data>
+  <data name="PdfUseColumns" xml:space="preserve">
+    <value>PDF: использовать колонки, когда текст становится мелким</value>
+  </data>
+  <data name="PeriodicRefresh" xml:space="preserve">
+    <value>Периодическое обновление списка файлов, минут</value>
+  </data>
+  <data name="PeriodicRefreshLabel" xml:space="preserve">
+    <value>Периодическое обновление списка файлов, минут (0 — выключено, минимум 5):</value>
+  </data>
+  <data name="PlanNotCalculated" xml:space="preserve">
+    <value>План не рассчитан.</value>
+  </data>
+  <data name="PlanSummary" xml:space="preserve">
+    <value>Полностью: {0} · Сигнатуры: {1} · Только имя: {2} · Исключено: {3} · Оценка: {4}{5}{6}</value>
+  </data>
+  <data name="PlanTotal" xml:space="preserve">
+    <value>Отчёт ≈ {0} | файлов: {1} | {2}</value>
+  </data>
+  <data name="PlanUnavailableUntilInventoryLoaded" xml:space="preserve">
+    <value>План недоступен, пока не загружен список файлов.</value>
+  </data>
+  <data name="Portable" xml:space="preserve">
+    <value>Переносной</value>
+  </data>
+  <data name="PossibleSecrets" xml:space="preserve">
+    <value>Возможные секреты</value>
+  </data>
+  <data name="Prefix" xml:space="preserve">
+    <value>Префикс</value>
+  </data>
+  <data name="PrefixLabel" xml:space="preserve">
+    <value>Префикс:</value>
+  </data>
+  <data name="PrefixPreset" xml:space="preserve">
+    <value>Пресет префикса</value>
+  </data>
+  <data name="PrefixPresetName" xml:space="preserve">
+    <value>Имя пресета префикса:</value>
+  </data>
+  <data name="PrefixPresetOperationFailed" xml:space="preserve">
+    <value>Операция с пресетом префикса не удалась: {0}</value>
+  </data>
+  <data name="PrefixText" xml:space="preserve">
+    <value>Текст префикса</value>
+  </data>
+  <data name="PreparingReportGeneration" xml:space="preserve">
+    <value>Подготовка отчёта...</value>
+  </data>
+  <data name="Preset" xml:space="preserve">
+    <value>Пресет</value>
+  </data>
+  <data name="PresetCreated" xml:space="preserve">
+    <value>Пресет создан: {0}</value>
+  </data>
+  <data name="PresetDeleted" xml:space="preserve">
+    <value>Пресет удалён.</value>
+  </data>
+  <data name="PresetExportFailed" xml:space="preserve">
+    <value>Не удалось экспортировать пресет: {0}</value>
+  </data>
+  <data name="PresetExported" xml:space="preserve">
+    <value>Пресет экспортирован: {0}</value>
+  </data>
+  <data name="PresetFileFilter" xml:space="preserve">
+    <value>Пресет JSON (*.json)</value>
+  </data>
+  <data name="PresetImportFailed" xml:space="preserve">
+    <value>Не удалось импортировать пресет</value>
+  </data>
+  <data name="PresetImportFailedFile" xml:space="preserve">
+    <value>Не удалось импортировать пресет: {0}</value>
+  </data>
+  <data name="PresetImported" xml:space="preserve">
+    <value>Пресет импортирован: {0}</value>
+  </data>
+  <data name="PresetKeepsOpenFolderOnceSaved" xml:space="preserve">
+    <value>Пресет «{0}» будет оставлять открытую папку после сохранения.</value>
+  </data>
+  <data name="PresetName" xml:space="preserve">
+    <value>Имя пресета:</value>
+  </data>
+  <data name="PresetNoLongerAvailableCannotRenamed" xml:space="preserve">
+    <value>Пресет больше недоступен, переименовать его нельзя.</value>
+  </data>
+  <data name="PresetRemembersFolderOnceSaved" xml:space="preserve">
+    <value>Пресет «{0}» запомнит свою папку после сохранения.</value>
+  </data>
+  <data name="PresetRenameFailed" xml:space="preserve">
+    <value>Не удалось переименовать пресет: {0}</value>
+  </data>
+  <data name="PresetRenamed" xml:space="preserve">
+    <value>Пресет переименован: {0}</value>
+  </data>
+  <data name="PresetRenamedOtherChangesStillUnsaved" xml:space="preserve">
+    <value>Пресет переименован: {0}. Остальные изменения пока не сохранены.</value>
+  </data>
+  <data name="PresetSaveFailed" xml:space="preserve">
+    <value>Не удалось сохранить пресет: {0}</value>
+  </data>
+  <data name="PresetSaved" xml:space="preserve">
+    <value>Пресет сохранён: {0}</value>
+  </data>
+  <data name="PresetSavedAs" xml:space="preserve">
+    <value>Пресет сохранён как: {0}</value>
+  </data>
+  <data name="PresetSelected" xml:space="preserve">
+    <value>Выбран пресет: {0}</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Предпросмотр</value>
+  </data>
+  <data name="PreviewAppearsWhenPlanReady" xml:space="preserve">
+    <value>Предпросмотр появится, когда план будет готов.</value>
+  </data>
+  <data name="Processing" xml:space="preserve">
+    <value>Обработка</value>
+  </data>
+  <data name="Question" xml:space="preserve">
+    <value>Вопрос</value>
+  </data>
+  <data name="QuickReportCorrectRemoveLinesMarked" xml:space="preserve">
+    <value>Быстрый отчёт: сначала исправьте или удалите строки, отмеченные ✗.</value>
+  </data>
+  <data name="QuickReportEllipsis" xml:space="preserve">
+    <value>Быстрый отчёт...</value>
+  </data>
+  <data name="QuickReportListCouldNotSaved" xml:space="preserve">
+    <value>Не удалось сохранить список быстрого отчёта: {0}</value>
+  </data>
+  <data name="QuickReportNoFileFolderListed" xml:space="preserve">
+    <value>Быстрый отчёт: не указано ни одного файла или папки.</value>
+  </data>
+  <data name="QuickReportTitle" xml:space="preserve">
+    <value>Быстрый отчёт</value>
+  </data>
+  <data name="ReadingFolder" xml:space="preserve">
+    <value>Чтение папки...</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Готово.</value>
+  </data>
+  <data name="ReasonAccessDenied" xml:space="preserve">
+    <value>Доступ к файлу запрещён.</value>
+  </data>
+  <data name="ReasonBinaryExtension" xml:space="preserve">
+    <value>Расширение файла — известный двоичный формат.</value>
+  </data>
+  <data name="ReasonBinaryFile" xml:space="preserve">
+    <value>Файл содержит двоичные данные.</value>
+  </data>
+  <data name="ReasonContentOmitted" xml:space="preserve">
+    <value>Содержимое пропущено из-за режима сбора.</value>
+  </data>
+  <data name="ReasonDecodeFailed" xml:space="preserve">
+    <value>Не удалось определить кодировку текста.</value>
+  </data>
+  <data name="ReasonDirectoryNotFound" xml:space="preserve">
+    <value>Папки больше нет.</value>
+  </data>
+  <data name="ReasonDirectoryReadFailed" xml:space="preserve">
+    <value>Папку не удалось прочитать.</value>
+  </data>
+  <data name="ReasonExcludedPattern" xml:space="preserve">
+    <value>Файл подходит под шаблон исключения.</value>
+  </data>
+  <data name="ReasonExtensionDisabled" xml:space="preserve">
+    <value>Расширение файла выключено в активном пресете.</value>
+  </data>
+  <data name="ReasonFileLink" xml:space="preserve">
+    <value>Файл — символическая ссылка или другая точка повторной обработки; его содержимое читается, только если включено «Переходить по ссылкам».</value>
+  </data>
+  <data name="ReasonFileUnavailable" xml:space="preserve">
+    <value>Файл был недоступен, когда составлялся список файлов.</value>
+  </data>
+  <data name="ReasonHiddenFile" xml:space="preserve">
+    <value>Файл скрытый, а скрытые файлы выключены.</value>
+  </data>
+  <data name="ReasonInvalidPath" xml:space="preserve">
+    <value>Путь нельзя безопасно записать в архив.</value>
+  </data>
+  <data name="ReasonNotIncludedPattern" xml:space="preserve">
+    <value>Файл не подходит ни под один шаблон включения.</value>
+  </data>
+  <data name="ReasonPossibleSecret" xml:space="preserve">
+    <value>В файле, вероятно, есть секрет, и он был исключён перед экспортом.</value>
+  </data>
+  <data name="ReasonReadFailed" xml:space="preserve">
+    <value>Файл не удалось прочитать.</value>
+  </data>
+  <data name="ReasonSignatureEmpty" xml:space="preserve">
+    <value>В файле нет того, что показывают сигнатуры (нет видимых объявлений).</value>
+  </data>
+  <data name="ReasonSignatureExtractionFailed" xml:space="preserve">
+    <value>Не удалось извлечь сигнатуры из файла.</value>
+  </data>
+  <data name="ReasonSignatureExtractorUnavailable" xml:space="preserve">
+    <value>Для этого файла нет извлечения сигнатур.</value>
+  </data>
+  <data name="ReasonSignatureSyntaxWarning" xml:space="preserve">
+    <value>Сигнатуры извлечены из файла с синтаксическими ошибками.</value>
+  </data>
+  <data name="ReasonSizeLimit" xml:space="preserve">
+    <value>Файл больше заданного предела размера.</value>
+  </data>
+  <data name="ReasonSystemFile" xml:space="preserve">
+    <value>Файл системный, а системные файлы выключены.</value>
+  </data>
+  <data name="ReasonUnknown" xml:space="preserve">
+    <value>Файл пропущен по правилам сбора.</value>
+  </data>
+  <data name="ReasonVcsMetadata" xml:space="preserve">
+    <value>Служебные данные систем контроля версий (.git, .svn, .hg, .bzr) всегда исключаются.</value>
+  </data>
+  <data name="Recalculating" xml:space="preserve">
+    <value>Пересчёт...</value>
+  </data>
+  <data name="Recent" xml:space="preserve">
+    <value>Недавние</value>
+  </data>
+  <data name="RecentFolders" xml:space="preserve">
+    <value>Недавние папки</value>
+  </data>
+  <data name="RecommendedExclusionsBuildOutputDependenciesCaches" xml:space="preserve">
+    <value>Рекомендуемые исключения: результаты сборки, зависимости, кэши, папки IDE и файлы, в которых обычно хранятся секреты.</value>
+  </data>
+  <data name="RedactRootPathOutput" xml:space="preserve">
+    <value>Скрывать путь корневой папки в отчёте</value>
+  </data>
+  <data name="RedoCtrlY" xml:space="preserve">
+    <value>Повторить: {0} (Ctrl+Y)</value>
+  </data>
+  <data name="RedoRuleChange" xml:space="preserve">
+    <value>Повторить изменение правил</value>
+  </data>
+  <data name="Redone" xml:space="preserve">
+    <value>Повторено: {0}</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Обновить</value>
+  </data>
+  <data name="Refreshed" xml:space="preserve">
+    <value>Обновлено: {0}</value>
+  </data>
+  <data name="Refreshing" xml:space="preserve">
+    <value>Обновление: {0}</value>
+  </data>
+  <data name="RefreshingInventory" xml:space="preserve">
+    <value>Обновление списка файлов...</value>
+  </data>
+  <data name="RememberScanRootPreset" xml:space="preserve">
+    <value>Запоминать корневую папку в пресете</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Убрать</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Переименовать</value>
+  </data>
+  <data name="RenamePrefixPreset" xml:space="preserve">
+    <value>Переименовать пресет префикса</value>
+  </data>
+  <data name="RenamePreset" xml:space="preserve">
+    <value>Переименовать пресет</value>
+  </data>
+  <data name="ReparsePoint" xml:space="preserve">
+    <value>Ссылка</value>
+  </data>
+  <data name="ReparsePointSymbolicLinkJunctionTraversed" xml:space="preserve">
+    <value>{0}&#10;Ссылка (символическая ссылка или junction); она обходится, только если включено «Переходить по ссылкам».</value>
+  </data>
+  <data name="RepeatsLine" xml:space="preserve">
+    <value>повторяет строку {0}</value>
+  </data>
+  <data name="ReplaceRulesInsideFolder" xml:space="preserve">
+    <value>Замена правил внутри папки</value>
+  </data>
+  <data name="ReportArchive" xml:space="preserve">
+    <value>Отчёт / архив</value>
+  </data>
+  <data name="ReportBeingGeneratedCancelExit" xml:space="preserve">
+    <value>Сейчас создаётся отчёт. Отменить его и выйти?</value>
+  </data>
+  <data name="ReportCreated" xml:space="preserve">
+    <value>Отчёт создан: {0}</value>
+  </data>
+  <data name="ReportDoesNotFitIntoPage" xml:space="preserve">
+    <value>Отчёт не помещается в {0} стр. даже при {1} pt (нужно {2}). Увеличьте предел страниц в настройках или соберите меньше файлов.</value>
+  </data>
+  <data name="ReportGenerationCanceled" xml:space="preserve">
+    <value>Создание отчёта отменено.</value>
+  </data>
+  <data name="ReportGenerationFailed" xml:space="preserve">
+    <value>Не удалось создать отчёт: {0}</value>
+  </data>
+  <data name="ReportGenerationFailedUnexpectedly" xml:space="preserve">
+    <value>Непредвиденная ошибка при создании отчёта: {0}</value>
+  </data>
+  <data name="ReportGenerationProgress" xml:space="preserve">
+    <value>Создаётся отчёт</value>
+  </data>
+  <data name="ReportHistory" xml:space="preserve">
+    <value>История отчётов</value>
+  </data>
+  <data name="ReportNoLongerExists" xml:space="preserve">
+    <value>Отчёта больше нет: {0}</value>
+  </data>
+  <data name="ReportPlanDoesNotMatchCurrent" xml:space="preserve">
+    <value>План отчёта не соответствует текущей папке. Обновите список файлов.</value>
+  </data>
+  <data name="ReportPlanNotAvailable" xml:space="preserve">
+    <value>План отчёта недоступен.</value>
+  </data>
+  <data name="ReportPreview" xml:space="preserve">
+    <value>Предпросмотр отчёта</value>
+  </data>
+  <data name="ReportsStayEnglish" xml:space="preserve">
+    <value>Текст отчётов всегда на английском, каким бы ни был язык интерфейса.</value>
+  </data>
+  <data name="Reset1Rule" xml:space="preserve">
+    <value>Сброшено 1 правило</value>
+  </data>
+  <data name="ResetExcludePatterns" xml:space="preserve">
+    <value>Сброс шаблонов исключения</value>
+  </data>
+  <data name="ResetLocalRule" xml:space="preserve">
+    <value>Сбросить своё правило</value>
+  </data>
+  <data name="ResetRecommended" xml:space="preserve">
+    <value>Вернуть рекомендуемые</value>
+  </data>
+  <data name="ResetRule" xml:space="preserve">
+    <value>Сбросить правило</value>
+  </data>
+  <data name="ResetRuleOf" xml:space="preserve">
+    <value>Сброс правила: {0}</value>
+  </data>
+  <data name="ResetRules" xml:space="preserve">
+    <value>Сброшено правил: {0}</value>
+  </data>
+  <data name="ResizePanels" xml:space="preserve">
+    <value>Изменить размер панелей</value>
+  </data>
+  <data name="RestoreAuto" xml:space="preserve">
+    <value>Вернуть авто</value>
+  </data>
+  <data name="RuleAppliedItems" xml:space="preserve">
+    <value>Правило применено к элементам ({0}) → {1}</value>
+  </data>
+  <data name="RuleButtonExcluded" xml:space="preserve">
+    <value>4 Исключён</value>
+  </data>
+  <data name="RuleButtonFull" xml:space="preserve">
+    <value>1 Полностью</value>
+  </data>
+  <data name="RuleButtonListed" xml:space="preserve">
+    <value>3 Только имя</value>
+  </data>
+  <data name="RuleButtonReset" xml:space="preserve">
+    <value>0 Сбросить</value>
+  </data>
+  <data name="RuleButtonSignatures" xml:space="preserve">
+    <value>2 Сигнатуры</value>
+  </data>
+  <data name="RuleForSelectedLabel" xml:space="preserve">
+    <value>Правило для выбранных:</value>
+  </data>
+  <data name="RuleSourceFilter" xml:space="preserve">
+    <value>Фильтр</value>
+  </data>
+  <data name="RuleSourceGlobal" xml:space="preserve">
+    <value>Пресет</value>
+  </data>
+  <data name="RuleSourceInherited" xml:space="preserve">
+    <value>От папки</value>
+  </data>
+  <data name="RuleSourceLocal" xml:space="preserve">
+    <value>Своё</value>
+  </data>
+  <data name="RuleSourceSystem" xml:space="preserve">
+    <value>Системное</value>
+  </data>
+  <data name="RulesInsideFilesFoldersWillReplaced" xml:space="preserve">
+    <value>Правила внутри «{1}» (на файлах и папках, {0} шт.) будут заменены правилом папки.&#10;&#10;Ctrl+Z вернёт их. Продолжить?</value>
+  </data>
+  <data name="RulesInsideReplacedSuffix" xml:space="preserve">
+    <value> (заменено правил внутри: {0}; Ctrl+Z — отменить)</value>
+  </data>
+  <data name="SameMainWindow" xml:space="preserve">
+    <value>Как в главном окне ({0})</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Сохранить</value>
+  </data>
+  <data name="SaveAs" xml:space="preserve">
+    <value>Сохранить как...</value>
+  </data>
+  <data name="SaveChangesPrefixPreset" xml:space="preserve">
+    <value>Сохранить изменения пресета префикса «{0}»?</value>
+  </data>
+  <data name="SaveChangesPreset" xml:space="preserve">
+    <value>Сохранить изменения пресета «{0}»?</value>
+  </data>
+  <data name="SavePrefixPreset" xml:space="preserve">
+    <value>Сохранить пресет префикса как</value>
+  </data>
+  <data name="SavePreset" xml:space="preserve">
+    <value>Сохранить пресет как</value>
+  </data>
+  <data name="SavedSuffix" xml:space="preserve">
+    <value> Сохранён: {0}.</value>
+  </data>
+  <data name="ScanRoot" xml:space="preserve">
+    <value>Корневая папка</value>
+  </data>
+  <data name="ScanRootLabel" xml:space="preserve">
+    <value>Корневая папка:</value>
+  </data>
+  <data name="ScanRootLine" xml:space="preserve">
+    <value>(корневая папка)</value>
+  </data>
+  <data name="ScanRootLoaded" xml:space="preserve">
+    <value>Папка открыта: {0}</value>
+  </data>
+  <data name="ScanRootPrefix" xml:space="preserve">
+    <value>Корневая папка: </value>
+  </data>
+  <data name="SearchFiles" xml:space="preserve">
+    <value>Поиск файлов</value>
+  </data>
+  <data name="SearchResults" xml:space="preserve">
+    <value>Результаты поиска</value>
+  </data>
+  <data name="SecretFilesExcluded" xml:space="preserve">
+    <value>Исключены файлы, где могут быть секреты: {0} (правило «Исключён»; «Сбросить своё правило» снова включит их).</value>
+  </data>
+  <data name="SelectFileFolderViewDetails" xml:space="preserve">
+    <value>Выберите файл или папку, чтобы увидеть подробности.</value>
+  </data>
+  <data name="SelectScanRoot" xml:space="preserve">
+    <value>Выберите корневую папку.</value>
+  </data>
+  <data name="SelectedItemHasNoLocalRule" xml:space="preserve">
+    <value>У выбранного элемента нет своего правила.</value>
+  </data>
+  <data name="SelectedItemsHaveNoRuleTheir" xml:space="preserve">
+    <value>У выбранных элементов нет своих правил.</value>
+  </data>
+  <data name="SelectedPresetNoLongerAvailable" xml:space="preserve">
+    <value>Выбранный пресет больше недоступен.</value>
+  </data>
+  <data name="SelectedScanRootDoesNotExist" xml:space="preserve">
+    <value>Выбранной папки не существует.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="SettingsCouldNotSaved" xml:space="preserve">
+    <value>Не удалось сохранить настройки: {0}</value>
+  </data>
+  <data name="SignaturesIncludePrivateMembers" xml:space="preserve">
+    <value>Сигнатуры: включать закрытые члены</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Размер</value>
+  </data>
+  <data name="SizeBytes" xml:space="preserve">
+    <value>{0} Б</value>
+  </data>
+  <data name="SizeKib" xml:space="preserve">
+    <value>{0:F1} КиБ</value>
+  </data>
+  <data name="SizeMib" xml:space="preserve">
+    <value>{0:F1} МиБ</value>
+  </data>
+  <data name="SkippedFileLine" xml:space="preserve">
+    <value>• {0} — {1}{2}</value>
+  </data>
+  <data name="SomeFilesWereNotArchived" xml:space="preserve">
+    <value>Часть файлов не попала в архив</value>
+  </data>
+  <data name="SourceReason" xml:space="preserve">
+    <value>Источник / причина</value>
+  </data>
+  <data name="SystemDefaultEncoding" xml:space="preserve">
+    <value>По умолчанию в системе: {0}</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="ThemeMenuDark" xml:space="preserve">
+    <value>_Тёмная</value>
+  </data>
+  <data name="ThemeMenuLight" xml:space="preserve">
+    <value>_Светлая</value>
+  </data>
+  <data name="ThemeShownDark" xml:space="preserve">
+    <value>тёмная</value>
+  </data>
+  <data name="ThemeShownLight" xml:space="preserve">
+    <value>светлая</value>
+  </data>
+  <data name="ThemeTooltip" xml:space="preserve">
+    <value>Тема: {0} (сейчас {1})</value>
+  </data>
+  <data name="ThesePatternsNotAmongRecommendedOnes" xml:space="preserve">
+    <value>Этих шаблонов нет среди рекомендуемых, они будут удалены:&#10;&#10;{0}&#10;&#10;Вернуть рекомендуемые шаблоны?</value>
+  </data>
+  <data name="TheseSettingsApplyEveryPresetSaved" xml:space="preserve">
+    <value>Эти настройки действуют для всех пресетов и сохраняются сразу.</value>
+  </data>
+  <data name="TipAlsoListFoldersWhosePathContains" xml:space="preserve">
+    <value>Показывать и папки, путь которых содержит текст (запоминается)</value>
+  </data>
+  <data name="TipApplyNoGitignoreRulesPreset" xml:space="preserve">
+    <value>Не применять правила .gitignore в этом пресете</value>
+  </data>
+  <data name="TipApplyOneChosenFileInsteadStored" xml:space="preserve">
+    <value>Применять один выбранный файл; путь к нему хранится относительно корневой папки</value>
+  </data>
+  <data name="TipCopyClipboardCtrlShiftCThen" xml:space="preserve">
+    <value>Тогда «Копировать в буфер» (Ctrl+Shift+C) ещё и записывает отчёт в папку outputs и историю, как «Создать отчёт».</value>
+  </data>
+  <data name="TipCreateReportCtrlEnter" xml:space="preserve">
+    <value>Создать отчёт (Ctrl+Enter)</value>
+  </data>
+  <data name="TipCreateReportPutTextClipboardReady" xml:space="preserve">
+    <value>Создать отчёт и поместить его текст в буфер обмена, чтобы вставить в чат или редактор (Ctrl+Shift+C). Файл тоже сохраняется, только если так указано в настройках.</value>
+  </data>
+  <data name="TipDragPressArrowKeysResizePanels" xml:space="preserve">
+    <value>Перетащите или нажимайте стрелки, чтобы изменить размер панелей</value>
+  </data>
+  <data name="TipExcludeFileFromReportCtrlZ" xml:space="preserve">
+    <value>Исключить этот файл из отчёта (Ctrl+Z — отменить)</value>
+  </data>
+  <data name="TipExcludedKey4" xml:space="preserve">
+    <value>Исключён (клавиша 4)</value>
+  </data>
+  <data name="TipFileChangesDetectedAutomaticallySoPeriodic" xml:space="preserve">
+    <value>Изменения файлов отслеживаются автоматически, поэтому периодический полный обход нужен редко. Значения от 1 до 4 работают как 5.</value>
+  </data>
+  <data name="TipFilesFoldersMatchedGitignoreRulesHidden" xml:space="preserve">
+    <value>Файлы и папки, подходящие под правила .gitignore, скрыты в дереве и исключены из отчёта, ZIP-архива и статистики.</value>
+  </data>
+  <data name="TipFilesListedFolderGoThroughPreset" xml:space="preserve">
+    <value>Файлы указанной папки проходят фильтры пресета: скрытые и системные файлы, шаблоны, расширения, .gitignore. Указанный файл берётся всегда.</value>
+  </data>
+  <data name="TipFilesWhoseContentTakesMostReport" xml:space="preserve">
+    <value>Файлы, содержимое которых занимает больше всего места в отчёте, по оценке токенов (около 4 байт на токен).</value>
+  </data>
+  <data name="TipFindFilesPartNamePathSame" xml:space="preserve">
+    <value>Поиск файлов по части имени или пути; / и \ равнозначны. Список заменяет дерево, пока поле не очищено (Esc). Ctrl+F возвращает сюда, ↓ или Enter переходят в список.</value>
+  </data>
+  <data name="TipFindGitignoreFilesScanRootFolders" xml:space="preserve">
+    <value>Автоматически находить файлы .gitignore корневой папки, её подпапок и её Git-репозитория</value>
+  </data>
+  <data name="TipFolderWhoseFilesCollectedChangeChange" xml:space="preserve">
+    <value>Папка, файлы которой собираются. Её можно сменить кнопками «Изменить...», «Недавние» или перетащив папку на окно.</value>
+  </data>
+  <data name="TipFoldersOpenedRecently" xml:space="preserve">
+    <value>Недавно открытые папки</value>
+  </data>
+  <data name="TipFullKey1" xml:space="preserve">
+    <value>Полностью (клавиша 1)</value>
+  </data>
+  <data name="TipIncludeReportInZip" xml:space="preserve">
+    <value>Тогда «ZIP-архив» (Ctrl+E) ещё и кладёт отчёт (и manifest, если он включён) в начало архива, рядом с папкой исходных файлов.</value>
+  </data>
+  <data name="TipLanguage" xml:space="preserve">
+    <value>Язык текстов окна. Текст отчётов остаётся английским; числа и даты сохраняют формат Windows.</value>
+  </data>
+  <data name="TipLanguageButton" xml:space="preserve">
+    <value>Язык интерфейса: как в Windows, английский или русский</value>
+  </data>
+  <data name="TipLegacyEncoding" xml:space="preserve">
+    <value>Используется для текстовых файлов не в UTF-8 и не в UTF-16, например сохранённых старыми программами Windows. Сначала всегда пробуется UTF-8.</value>
+  </data>
+  <data name="TipListKeptNextTimeEsc" xml:space="preserve">
+    <value>Список сохранится до следующего раза (Esc)</value>
+  </data>
+  <data name="TipListedKey3" xml:space="preserve">
+    <value>Только имя (клавиша 3)</value>
+  </data>
+  <data name="TipManifestListsEveryFilePlanMode" xml:space="preserve">
+    <value>В manifest перечислены все файлы плана с режимом, размером, состоянием и SHA-256, а также SHA-256 отчёта. Большинству пользователей нужен только отчёт.</value>
+  </data>
+  <data name="TipMarkdownReportOutputsFolderCtrlEnter" xml:space="preserve">
+    <value>Отчёт Markdown — в папку outputs (Ctrl+Enter)</value>
+  </data>
+  <data name="TipMatchCaseTellUpperLowerCase" xml:space="preserve">
+    <value>Учитывать регистр: различать прописные и строчные буквы (запоминается)</value>
+  </data>
+  <data name="TipModeFilesWithoutFileFolderExtension" xml:space="preserve">
+    <value>Режим файлов без правила файла, папки или расширения.</value>
+  </data>
+  <data name="TipOffSignaturesShowWhatOtherCode" xml:space="preserve">
+    <value>Выключено: сигнатуры показывают то, чем может пользоваться другой код, — открытые, защищённые и внутренние объявления (член без модификатора доступа — по правилам языка). Включено: ещё и закрытые члены, в том числе private и #private в TypeScript и имена Python, начинающиеся с подчёркивания.</value>
+  </data>
+  <data name="TipOnlyStructureCodeFilesClassesFunctions" xml:space="preserve">
+    <value>Только структура файлов кода (классы, функции, ключи)</value>
+  </data>
+  <data name="TipOpenResult" xml:space="preserve">
+    <value>Открыть последний созданный отчёт, ZIP-архив или PDF</value>
+  </data>
+  <data name="TipPdfExport" xml:space="preserve">
+    <value>Сохранить полный текст отчёта одним PDF в папке outputs; шрифт уменьшается, пока текст не уложится в предел страниц из настроек. Текст остаётся текстом: его можно выделять и копировать (Ctrl+Shift+P).</value>
+  </data>
+  <data name="TipPdfNeverMorePages" xml:space="preserve">
+    <value>Больше страниц в PDF не будет: шрифт уменьшается (до 1 pt), пока весь отчёт не уложится. Короткий отчёт сохраняет 10 pt и занимает меньше страниц.</value>
+  </data>
+  <data name="TipPlanBeingCalculatedLatestChanges" xml:space="preserve">
+    <value>План пересчитывается с учётом последних изменений.</value>
+  </data>
+  <data name="TipPutTextReportClipboardOnlyMarkdown" xml:space="preserve">
+    <value>Поместить текст отчёта в буфер обмена (только для отчётов Markdown)</value>
+  </data>
+  <data name="TipPutsBackRecommendedExclusionsNodeModules" xml:space="preserve">
+    <value>Возвращает рекомендуемые исключения: node_modules, bin, obj, dist, build, .venv, __pycache__, .idea, .vs, coverage, .env*, *.pem, *.key, *.pfx, id_rsa*, secrets.json. Ваши собственные шаблоны перед удалением будут перечислены.</value>
+  </data>
+  <data name="TipQuickPdf" xml:space="preserve">
+    <value>Полный текст отчёта — одним PDF в папку outputs; шрифт уменьшается, пока текст не уложится в предел страниц из настроек. Текст можно выделять и копировать (Ctrl+Shift+P)</value>
+  </data>
+  <data name="TipQuickReportExample" xml:space="preserve">
+    <value>src/App.cs&#10;docs\&#10;"C:\Projects\Demo\README.md"&#10;# комментарий</value>
+  </data>
+  <data name="TipQuickZip" xml:space="preserve">
+    <value>Указанные файлы в режимах «Полностью» и «Сигнатуры» — в ZIP-архив в папке outputs (Ctrl+E)</value>
+  </data>
+  <data name="TipReadsFolderAgainF5GitignoreFiles" xml:space="preserve">
+    <value>Перечитывает папку (F5): файлы .gitignore, дерево, план и историю сразу, а диск — в фоне. Обычно изменения файлов подхватываются автоматически.</value>
+  </data>
+  <data name="TipRefreshF5WalksFolderAgainNow" xml:space="preserve">
+    <value>«Обновить» (F5) обходит папку заново сейчас.</value>
+  </data>
+  <data name="TipRemoveRulesSetItemsSelectedSearch" xml:space="preserve">
+    <value>Удалить правила, назначенные элементам, выбранным в списке поиска (Del)</value>
+  </data>
+  <data name="TipRemoveRulesSetSelectedItemsThemselves" xml:space="preserve">
+    <value>Удалить правила, назначенные самим выбранным элементам (клавиша 0)</value>
+  </data>
+  <data name="TipReportFilesFoldersYouListOne" xml:space="preserve">
+    <value>Отчёт по перечисленным файлам и папкам, по одному в строке, без правил пресета (Ctrl+R)</value>
+  </data>
+  <data name="TipSecretCheck" xml:space="preserve">
+    <value>Перед созданием отчёта, копированием в буфер, ZIP-архивом или PDF файлы, которые будут прочитаны, проверяются на закрытые ключи, токены и пароли — по имени и по содержимому.</value>
+  </data>
+  <data name="TipSelectingPresetOpensFolderWasSaved" xml:space="preserve">
+    <value>Включено: при выборе пресета открывается папка, с которой он сохранён. Выключено: пресет работает с открытой папкой и не хранит её.</value>
+  </data>
+  <data name="TipSetModeItemsSelectedSearchList" xml:space="preserve">
+    <value>Назначить режим элементам, выбранным в списке поиска</value>
+  </data>
+  <data name="TipShareReportContent" xml:space="preserve">
+    <value>Доля в содержимом отчёта</value>
+  </data>
+  <data name="TipShortLinesThenFillWidthPage" xml:space="preserve">
+    <value>Тогда короткие строки заполняют ширину страницы, а шрифт остаётся крупнее. Колонки читаются сверху вниз и слева направо, поэтому скопированный текст сохраняет порядок.</value>
+  </data>
+  <data name="TipShowFullPathsInsteadPathsFrom" xml:space="preserve">
+    <value>Показывать полные пути вместо путей от корневой папки (запоминается)</value>
+  </data>
+  <data name="TipSignaturesKey2" xml:space="preserve">
+    <value>Сигнатуры (клавиша 2)</value>
+  </data>
+  <data name="TipTextReportClipboardReadyPasteInto" xml:space="preserve">
+    <value>Текст отчёта — в буфер обмена, чтобы вставить в чат или редактор (Ctrl+Shift+C)</value>
+  </data>
+  <data name="TipThemeFollowWindowsLightDark" xml:space="preserve">
+    <value>Тема: как в Windows, светлая или тёмная</value>
+  </data>
+  <data name="TipUnsavedPresetChanges" xml:space="preserve">
+    <value>Несохранённые изменения пресета</value>
+  </data>
+  <data name="TipWholeContentEveryFile" xml:space="preserve">
+    <value>Всё содержимое каждого файла</value>
+  </data>
+  <data name="TipZipExport" xml:space="preserve">
+    <value>Скопировать исходные файлы в режимах «Полностью» и «Сигнатуры» в ZIP-архив в папке outputs, в папку с именем корневой папки (Ctrl+E).</value>
+  </data>
+  <data name="TokenCount_Few" xml:space="preserve">
+    <value>~{0} токена</value>
+  </data>
+  <data name="TokenCount_Many" xml:space="preserve">
+    <value>~{0} токенов</value>
+  </data>
+  <data name="TokenCount_One" xml:space="preserve">
+    <value>~{0} токен</value>
+  </data>
+  <data name="TokensMillions" xml:space="preserve">
+    <value>~{0:F1} млн токенов</value>
+  </data>
+  <data name="TokensThousands" xml:space="preserve">
+    <value>~{0} тыс. токенов</value>
+  </data>
+  <data name="TreeDetails" xml:space="preserve">
+    <value>Путь: {0}&#10;Режим: {1}{2}&#10;Источник: {3}&#10;Состояние: {4}</value>
+  </data>
+  <data name="TreeDetailsReason" xml:space="preserve">
+    <value>&#10;Причина: {0}</value>
+  </data>
+  <data name="TreeReloaded" xml:space="preserve">
+    <value>Дерево перечитано: {0}</value>
+  </data>
+  <data name="Unavailable" xml:space="preserve">
+    <value>Недоступно</value>
+  </data>
+  <data name="UndoCtrlZ" xml:space="preserve">
+    <value>Отменить: {0} (Ctrl+Z)</value>
+  </data>
+  <data name="UndoRuleChange" xml:space="preserve">
+    <value>Отменить изменение правил</value>
+  </data>
+  <data name="Undone" xml:space="preserve">
+    <value>Отменено: {0}</value>
+  </data>
+  <data name="UnexpectedErrorOccurredLastOperationMay" xml:space="preserve">
+    <value>Произошла непредвиденная ошибка. Последняя операция могла не завершиться, но программа продолжает работать.&#10;&#10;{0}&#10;&#10;{1}</value>
+  </data>
+  <data name="UnsavedChanges" xml:space="preserve">
+    <value>Несохранённые изменения</value>
+  </data>
+  <data name="UnsavedPrefixChanges" xml:space="preserve">
+    <value>Несохранённые изменения префикса</value>
+  </data>
+  <data name="UnsavedPresetChangesDiscarded" xml:space="preserve">
+    <value>Несохранённые изменения пресета отброшены.</value>
+  </data>
+  <data name="Use" xml:space="preserve">
+    <value>Учитывать</value>
+  </data>
+  <data name="VersionControlMetadataContentNeverRead" xml:space="preserve">
+    <value>{0}&#10;Служебные данные системы контроля версий: содержимое никогда не читается и не собирается.</value>
+  </data>
+  <data name="Warning" xml:space="preserve">
+    <value>Предупреждение</value>
+  </data>
+  <data name="WhenFilesMayHoldSecretsYou" xml:space="preserve">
+    <value>Включено: если в файлах могут быть секреты, вы выбираете — пропустить их, всё равно экспортировать или отменить. О файлах, экспортированных всё равно, не спрашивается снова, пока они не изменятся.</value>
+  </data>
+  <data name="WithManifest" xml:space="preserve">
+    <value>{0} (с manifest)</value>
+  </data>
+  <data name="WithReportSuffix" xml:space="preserve">
+    <value>, с отчётом</value>
+  </data>
+  <data name="WritingPdfPage" xml:space="preserve">
+    <value>Запись страницы PDF</value>
+  </data>
+  <data name="ZipArchive" xml:space="preserve">
+    <value>ZIP-архив</value>
+  </data>
+  <data name="ZipArchiveCreated" xml:space="preserve">
+    <value>ZIP-архив создан: {0} ({1}).</value>
+  </data>
+  <data name="ZipArchiveCreatedSkipped" xml:space="preserve">
+    <value>ZIP-архив создан: {0} ({1}); пропущено: {2}.</value>
+  </data>
+  <data name="ZipArchiveCreatedSkippedToast" xml:space="preserve">
+    <value>ZIP-архив создан: {0}; пропущено: {1}</value>
+  </data>
+  <data name="ZipArchiveCreatedToast" xml:space="preserve">
+    <value>ZIP-архив создан: {0}</value>
+  </data>
+</root>

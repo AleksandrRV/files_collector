@@ -2,8 +2,10 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core;
+using FilesCollector.Core.Localization;
 using FilesCollector.Core.Rules;
 using FilesCollector.Core.Settings;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 
@@ -106,6 +108,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Tree.RulesChanged += (_, _) => OnPresetContentChanged();
         Export.SecretFilesExcluded += (_, paths) => OnSecretFilesExcluded(paths);
         Plan.FileExclusionRequested += (_, path) => OnHeavyFileExclusionRequested(path);
+        Settings.InterfaceLanguageChanged += (_, _) => RefreshTexts();
 
         SuggestedRoot = FindSuggestedRoot();
         RecentRoots = [.. _appSessionStore.GetRecentRoots()];
@@ -126,8 +129,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         else
         {
             _session.StatusText = string.IsNullOrWhiteSpace(savedRoot)
-                ? "Choose the folder to collect."
-                : $"The folder of the preset no longer exists: {savedRoot}. Choose the folder to collect.";
+                ? UiText.ChooseFolderCollect
+                : UiText.FolderPresetNoLongerExistsChoose(savedRoot);
         }
 
         History.Load();
@@ -168,7 +171,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>The inventory status and progress (shown in the "Filters" tab).</summary>
     public InventoryService Inventory => _inventory;
 
-    public IReadOnlyList<CollectionMode> CollectionModes { get; } = Enum.GetValues<CollectionMode>();
+    /// <summary>The modes of the drop-down lists, with their names in the interface language.</summary>
+    public IReadOnlyList<ModeOption> CollectionModes { get; } = ModeOption.All;
 
     public string ScanRoot => _session.ScanRoot;
 
@@ -201,7 +205,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
     public string ApplicationDirectory => _appPaths.ApplicationDirectory;
 
-    public string StorageMode => _appPaths.IsPortableMode ? "Portable" : "Local application data";
+    public string StorageMode => _appPaths.IsPortableMode ? UiText.Portable : UiText.LocalApplicationData;
 
     /// <summary>
     /// Shows <paramref name="rootPath"/>. A new root loads its inventory cache in the
@@ -215,7 +219,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         var normalizedRootPath = Path.GetFullPath(rootPath);
         if (!Directory.Exists(normalizedRootPath))
         {
-            _session.StatusText = "The selected scan root does not exist.";
+            _session.StatusText = UiText.SelectedScanRootDoesNotExist;
             return;
         }
 
@@ -246,7 +250,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             Filters.GitIgnore.Reload();
             _inventory.CloseForProgramDirectory();
             _plan.Invalidate();
-            _session.StatusText = "The folders of Files Collector itself cannot be scanned. Choose another folder.";
+            _session.StatusText = UiText.FoldersFilesCollectorItselfCannotScanned;
             return;
         }
 
@@ -258,7 +262,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _inventory.OpenRoot();
         Tree.Load();
         _plan.Invalidate();
-        _session.StatusText = $"Scan root loaded: {normalizedRootPath}";
+        _session.StatusText = UiText.ScanRootLoaded(normalizedRootPath);
     }
 
     /// <summary>
@@ -269,7 +273,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (Export.IsGeneratingReport)
         {
-            if (!_ui.Dialogs.Confirm("Report generation in progress", "A report is being generated. Cancel it and exit?"))
+            if (!_ui.Dialogs.Confirm(UiText.ReportGenerationProgress, UiText.ReportBeingGeneratedCancelExit))
             {
                 return false;
             }
@@ -315,6 +319,29 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Toast.Dispose();
     }
 
+    /// <summary>
+    /// The interface language changed (Settings): every text the window shows is read again,
+    /// in the parts that build texts from their state. Messages already shown (the status
+    /// line, the outcome of an export, the descriptions of rule changes to undo) keep the
+    /// language they were shown in until the next message.
+    /// </summary>
+    public void RefreshTexts()
+    {
+        Tree.RefreshTexts();
+        Search.RefreshTexts();
+        Formats.RefreshTexts();
+        Filters.RefreshTexts();
+        PrefixPresets.RefreshTexts();
+        Plan.RefreshTexts();
+        QuickReport.RefreshTexts();
+        Export.RefreshTexts();
+        Settings.RefreshTexts();
+        _inventory.RefreshTexts();
+        History.Load();
+        OnPropertyChanged(nameof(StorageMode));
+        _session.StatusText = UiText.InterfaceLanguageChanged(LanguageOption.NameOf(UiCulture.Current.Name));
+    }
+
     /// <summary>Opens the "Quick report" window (Ctrl+R), or brings it to the front.</summary>
     [RelayCommand]
     private void OpenQuickReport()
@@ -327,8 +354,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void ShowAbout()
     {
         _ui.Dialogs.ShowMessage(
-            "About Files Collector",
-            $"Files Collector{Environment.NewLine}Version {ApplicationVersion}{Environment.NewLine}Storage mode: {StorageMode}{Environment.NewLine}{Environment.NewLine}Application folder:{Environment.NewLine}{ApplicationDirectory}",
+            UiText.AboutFilesCollector,
+            UiText.FilesCollectorVersionStorageModeApplication(ApplicationVersion, StorageMode, ApplicationDirectory),
             DialogSeverity.Information);
     }
 
@@ -347,21 +374,21 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            _session.StatusText = $"Not a valid folder: {folder}";
+            _session.StatusText = UiText.NotValidFolder(folder);
             return false;
         }
 
         if (!Directory.Exists(fullPath))
         {
-            _session.StatusText = $"The folder does not exist: {fullPath}";
+            _session.StatusText = UiText.FolderDoesNotExist(fullPath);
             ForgetRecentRoot(fullPath);
             return false;
         }
 
         if (!_session.IsCurrentRoot(fullPath) && _scanRootProvider.GetWarning(fullPath) is { } warning &&
-            !_ui.Dialogs.Confirm("Large or private folder", $"{warning.Message}{Environment.NewLine}{Environment.NewLine}{ScanRootSafety.Advice}{Environment.NewLine}{Environment.NewLine}Open this folder anyway?", DialogSeverity.Warning))
+            !_ui.Dialogs.Confirm(UiText.LargePrivateFolder, UiText.OpenFolderAnyway(warning.Message, ScanRootSafety.Advice), DialogSeverity.Warning))
         {
-            _session.StatusText = "The folder was not opened.";
+            _session.StatusText = UiText.FolderWasNotOpened;
             return false;
         }
 
@@ -380,7 +407,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (!CanOpenDroppedPaths(paths))
         {
-            _session.StatusText = "Drop one folder onto the window to collect it.";
+            _session.StatusText = UiText.DropOneFolderOntoWindowCollect;
             return;
         }
 
@@ -390,7 +417,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void RequestRootChange()
     {
-        var folder = _ui.FilePicker.PickFolder("Select the scan root.", _session.HasScanRoot ? ScanRoot : _scanRootProvider.GetHomeDirectory());
+        var folder = _ui.FilePicker.PickFolder(UiText.SelectScanRoot, _session.HasScanRoot ? ScanRoot : _scanRootProvider.GetHomeDirectory());
         if (!string.IsNullOrWhiteSpace(folder))
         {
             OpenRoot(folder);
@@ -476,7 +503,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         if (Tree.ApplyMode([new RuleTarget(relativePath, IsDirectory: false)], CollectionMode.Excluded) > 0)
         {
-            _session.StatusText = $"Excluded: {relativePath} (Ctrl+Z undoes)";
+            _session.StatusText = UiText.ExcludedCtrlZUndoes(relativePath);
         }
     }
 
@@ -484,7 +511,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     private void OnSecretFilesExcluded(IReadOnlyList<string> relativePaths)
     {
         var count = Tree.ApplyMode([.. relativePaths.Select(path => new RuleTarget(path, IsDirectory: false))], CollectionMode.Excluded);
-        _session.StatusText = $"{count} file(s) that may hold secrets were excluded (rule \"Excluded\"; use Reset local rule to include them again).";
+        _session.StatusText = UiText.SecretFilesExcluded(count);
     }
 
     /// <summary>
@@ -514,11 +541,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
-        _session.StatusText = $"Refreshing: {rootPath}";
+        _session.StatusText = UiText.Refreshing(rootPath);
         await _inventory.RefreshAsync(cancellationToken);
         if (_session.IsCurrentRoot(rootPath) && !_inventory.IsRefreshing)
         {
-            _session.StatusText = $"Refreshed: {rootPath}";
+            _session.StatusText = UiText.Refreshed(rootPath);
         }
     }
 
@@ -550,7 +577,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _plan.Invalidate();
         _inventory.EnsureCurrent();
-        _session.StatusText = $"Tree reloaded: {ScanRoot}";
+        _session.StatusText = UiText.TreeReloaded(ScanRoot);
     }
 
     /// <summary>The working preset changed (scan options, formats, path rules).</summary>

@@ -1,3 +1,4 @@
+using FilesCollector.Core.Localization;
 using FilesCollector.Core.Planning;
 
 namespace FilesCollector.Core.Secrets;
@@ -9,8 +10,15 @@ namespace FilesCollector.Core.Secrets;
 /// <param name="Version">The size and last write time the file was checked at; a later change makes it another finding.</param>
 public sealed record SecretFinding(string FullPath, string RelativePath, IReadOnlyList<SecretMatch> Matches, FileVersion Version)
 {
-    /// <summary>One line per match, for the user: "line 12: A private key block ...".</summary>
-    public string Summary => string.Join("; ", Matches.Select(match => match.LineNumber is { } line ? $"line {line}: {match.Description}" : match.Description));
+    /// <summary>
+    /// One part per match, for the user, in the interface language: "line 12: A private key
+    /// block ..." (the rule is described when the summary is read, not when it was found).
+    /// </summary>
+    public string Summary => string.Join("; ", Matches.Select(match =>
+    {
+        var description = SecretDetector.DescribeRule(match.RuleId) ?? match.Description;
+        return match.LineNumber is { } line ? CoreText.SecretMatchAtLine(line, description) : description;
+    }));
 }
 
 /// <summary>The size and last write time of a file (UTC).</summary>

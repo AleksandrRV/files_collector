@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using FilesCollector.Core;
+using FilesCollector.Core.Localization;
 using FilesCollector.Core.Rules;
 using FilesCollector.Core.Settings;
 
@@ -29,6 +30,7 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore, I
     private const string SearchMatchCaseKey = "SearchMatchCase";
     private const string SearchIncludeFoldersKey = "SearchIncludeFolders";
     private const string SearchShowAbsolutePathsKey = "SearchShowAbsolutePaths";
+    private const string LanguageKey = "Language";
     private const string QuickReportKey = "QuickReport";
     private const string QuickReportTextKey = "Text";
     private const string QuickReportModeKey = "Mode";
@@ -130,7 +132,11 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore, I
                 SearchIncludeFolders = ReadFlag(root, SearchIncludeFoldersKey),
                 SearchShowAbsolutePaths = ReadFlag(root, SearchShowAbsolutePathsKey),
                 // On unless stored as false.
-                CheckSecretsBeforeExport = root?[CheckSecretsBeforeExportKey] is not JsonValue check || !check.TryGetValue<bool>(out var checkSecrets) || checkSecrets
+                CheckSecretsBeforeExport = root?[CheckSecretsBeforeExportKey] is not JsonValue check || !check.TryGetValue<bool>(out var checkSecrets) || checkSecrets,
+                // Only a language the application offers; anything else follows Windows.
+                Language = root?[LanguageKey] is JsonValue language && language.TryGetValue<string>(out var languageName) && UiCulture.SupportedLanguages.Contains(languageName)
+                    ? languageName
+                    : UiCulture.SystemLanguage
             };
         }
     }
@@ -151,6 +157,7 @@ public sealed class JsonAppSessionStore : IAppSessionStore, IAppSettingsStore, I
                 root[SearchIncludeFoldersKey] = settings.SearchIncludeFolders;
                 root[SearchShowAbsolutePathsKey] = settings.SearchShowAbsolutePaths;
                 root[CheckSecretsBeforeExportKey] = settings.CheckSecretsBeforeExport;
+                root[LanguageKey] = settings.Language;
             });
         }
     }

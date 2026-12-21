@@ -1,6 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FilesCollector.Core.Localization;
 using FilesCollector.Core.Settings;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Session;
 using Microsoft.Extensions.Logging;
 
@@ -38,11 +41,47 @@ public sealed partial class SettingsViewModel : ObservableValidator
         searchIncludeFolders = _settings.SearchIncludeFolders;
         searchShowAbsolutePaths = _settings.SearchShowAbsolutePaths;
         checkSecretsBeforeExport = _settings.CheckSecretsBeforeExport;
+        language = UiCulture.SupportedLanguages.Contains(_settings.Language) ? _settings.Language : UiCulture.SystemLanguage;
+        LanguageOptions = [.. new[] { UiCulture.SystemLanguage }.Concat(UiCulture.SupportedLanguages).Select(value => new LanguageOption(value, () => SystemLanguage))];
+    }
+
+    /// <summary>
+    /// The language of Windows, which the interface follows when <see cref="Language"/> is
+    /// empty. Read once: the culture of the process when the application starts.
+    /// </summary>
+    internal CultureInfo WindowsUiCulture { get; set; } = CultureInfo.CurrentUICulture;
+
+    /// <summary>The language the "Windows language" choice gives: <c>ru</c> for a Russian Windows, <c>en</c> for any other.</summary>
+    public string SystemLanguage => UiCulture.Resolve(UiCulture.SystemLanguage, WindowsUiCulture);
+
+    /// <summary>The choices of "Interface language": the language of Windows, English, Russian.</summary>
+    public IReadOnlyList<LanguageOption> LanguageOptions { get; }
+
+    /// <summary>
+    /// The interface language as stored: empty (the default) follows Windows, <c>en</c> or
+    /// <c>ru</c> are fixed. A change switches the interface at once.
+    /// </summary>
+    [ObservableProperty]
+    private string language;
+
+    /// <summary>
+    /// Raised after a change of <see cref="Language"/> switched the interface to another
+    /// language; the window reads its texts again.
+    /// </summary>
+    public event EventHandler? InterfaceLanguageChanged;
+
+    /// <summary>The language changed: the names of the choices are read again.</summary>
+    public void RefreshTexts()
+    {
+        foreach (var option in LanguageOptions)
+        {
+            option.RefreshTexts();
+        }
     }
 
     /// <summary>The most pages of a PDF export (50 by default); the text is made smaller until it fits.</summary>
     [ObservableProperty]
-    [Range(1, PdfMaxPagesLimit, ErrorMessage = "Enter a whole number from 1 to 10000 (pages).")]
+    [Range(1, PdfMaxPagesLimit, ErrorMessageResourceType = typeof(UiText), ErrorMessageResourceName = nameof(UiText.NumberOutOfRangePages))]
     private int pdfMaxPages;
 
     /// <summary>Whether a PDF page may be split into columns when the text gets small. On by default.</summary>
@@ -85,6 +124,21 @@ public sealed partial class SettingsViewModel : ObservableValidator
 
     /// <summary>The settings as they apply now, saved or not.</summary>
     public AppSettings Current => _settings;
+
+    partial void OnLanguageChanged(string value)
+    {
+        // A value the list does not offer is ignored.
+        if (value is null || (value != UiCulture.SystemLanguage && !UiCulture.SupportedLanguages.Contains(value)))
+        {
+            return;
+        }
+
+        Save(_settings with { Language = value });
+        if (UiCulture.Set(UiCulture.Resolve(value, WindowsUiCulture)))
+        {
+            InterfaceLanguageChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     partial void OnCreateManifestChanged(bool value)
     {
@@ -145,7 +199,7 @@ public sealed partial class SettingsViewModel : ObservableValidator
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _session.StatusText = $"The settings could not be saved: {exception.Message}";
+            _session.StatusText = UiText.SettingsCouldNotSaved(exception.Message);
             _logger.LogWarning(exception, "The application settings could not be saved.");
         }
     }

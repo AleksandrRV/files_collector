@@ -5,9 +5,10 @@ using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Prefixes;
 using FilesCollector.Core.Reporting;
-using FilesCollector.Core.Signatures;
 using FilesCollector.Core.Rules;
 using FilesCollector.Core.Settings;
+using FilesCollector.Core.Signatures;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 using Microsoft.Extensions.Logging;
@@ -44,7 +45,7 @@ public sealed record QuickReportPrefixChoice(string Key, string Name);
 
 /// <summary>
 /// The "Quick report" window: a report of the files and folders listed one per line, without
-/// a preset's rules. Its report, clipboard copy and archive go through the exports of the
+/// a preset's rules. Its report, clipboard copy, archive and PDF go through the exports of the
 /// main window (<see cref="ExportViewModel.ExportAsync"/>).
 /// </summary>
 /// <remarks>
@@ -69,7 +70,7 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
     /// <summary>The preset name of the report: it names the files too ("…_Quick_report.md").</summary>
     public const string ReportName = "Quick report";
 
-    private const string EmptyMessage = "List the files and folders of the report, one per line.";
+    private static string EmptyMessage => UiText.ListFilesFoldersReportOnePer;
 
     private readonly SessionState _session;
     private readonly InventoryService _inventory;
@@ -100,6 +101,8 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
     private bool _isLoaded;
     private bool _isUpdatingPrefixChoices;
     private bool _isDisposed;
+    // How Summary is built, so a change of the language can build it again.
+    private Func<string> _summarySource = () => EmptyMessage;
 
     public QuickReportViewModel(
         SessionState session,
@@ -264,7 +267,7 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            _session.StatusText = $"The quick report list could not be saved: {exception.Message}";
+            _session.StatusText = UiText.QuickReportListCouldNotSaved(exception.Message);
             _logger.LogWarning(exception, "The quick report list could not be saved.");
         }
     }
@@ -324,6 +327,16 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
         return ExportAsync(ExportKind.Archive);
     }
 
+    /// <summary>
+    /// The full text of the report as one PDF in the outputs folder (Ctrl+Shift+P in the
+    /// window), with the page limit and columns of Settings, like "PDF" in the main window.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanExport))]
+    private Task ExportPdf()
+    {
+        return ExportAsync(ExportKind.Pdf);
+    }
+
     private bool CanExport()
     {
         return !_export.IsGeneratingReport && _result is { HasItems: true, HasErrors: false };
@@ -349,13 +362,13 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
 
         if (result.HasErrors)
         {
-            _export.GenerationStatus = "Quick report: correct or remove the lines marked ✗ first.";
+            _export.GenerationStatus = UiText.QuickReportCorrectRemoveLinesMarked;
             return null;
         }
 
         if (!result.HasItems)
         {
-            _export.GenerationStatus = "Quick report: no file or folder is listed.";
+            _export.GenerationStatus = UiText.QuickReportNoFileFolderListed;
             return null;
         }
 
@@ -385,14 +398,14 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
         if (key == QuickReportState.SameAsMainWindowPrefix)
         {
             // As in the main window's report, including changes not saved yet.
-            return (_prefixPresets.SelectedName, _prefixPresets.Content);
+            return (_prefixPresets.ReportName, _prefixPresets.Content);
         }
 
         if (Guid.TryParse(key, out var id))
         {
             if (id == _prefixPresets.SelectedId)
             {
-                return (_prefixPresets.SelectedName, _prefixPresets.Content);
+                return (_prefixPresets.ReportName, _prefixPresets.Content);
             }
 
             if (_prefixRepository.Get(id) is { } preset)
@@ -401,7 +414,7 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
             }
         }
 
-        return ("No prefix", string.Empty);
+        return (PrefixPresetsViewModel.NoPrefixReportName, string.Empty);
     }
 
     partial void OnTextChanged(string value)
@@ -480,7 +493,7 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
 
         if (!_session.HasScanRoot || !_session.HasActivePreset || !_inventory.TryGetCurrentSnapshot(out var snapshot))
         {
-            var message = !_session.HasScanRoot ? "Choose a scan root first." : "The inventory of the scan root is not ready yet.";
+            Func<string> message = !_session.HasScanRoot ? () => UiText.ChooseScanRootFirst : () => UiText.InventoryScanRootNotReadyYet;
             Publish(version, null, message);
             return Task.FromResult<QuickReportResult?>(null);
         }
@@ -529,14 +542,16 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(exception, "The quick report lines could not be checked.");
-            Publish(version, null, $"The lines could not be checked: {exception.Message}");
+            var message = exception.Message;
+            Publish(version, null, () => UiText.LinesCouldNotChecked(message));
             return null;
         }
         catch (Exception exception)
         {
             // The check runs without anyone awaiting it while the user types: never let it fail silently.
             _logger.LogError(exception, "Unexpected failure while checking the quick report lines.");
-            Publish(version, null, $"The lines could not be checked: {exception.Message}");
+            var message = exception.Message;
+            Publish(version, null, () => UiText.LinesCouldNotChecked(message));
             return null;
         }
 
@@ -544,7 +559,21 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
         return result;
     }
 
-    private void Publish(int version, QuickReportResult? result, string? message)
+    /// <summary>
+    /// The language changed: the check of each line, the summary and the prefix choices are
+    /// described again from the last result.
+    /// </summary>
+    public void RefreshTexts()
+    {
+        Lines.ReplaceAll(_result?.Lines.Select(Describe) ?? []);
+        Summary = _summarySource();
+        if (_isLoaded)
+        {
+            UpdatePrefixChoices();
+        }
+    }
+
+    private void Publish(int version, QuickReportResult? result, Func<string>? message)
     {
         if (version != _requestedVersion)
         {
@@ -557,7 +586,8 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
         IsValidating = false;
         HasErrors = result?.HasErrors ?? false;
         Lines.ReplaceAll(result?.Lines.Select(Describe) ?? []);
-        Summary = message ?? Summarize(result!);
+        _summarySource = message ?? (() => Summarize(result!));
+        Summary = _summarySource();
         NotifyExportCommands();
     }
 
@@ -575,36 +605,36 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
         return errors switch
         {
             0 => summary,
-            1 => $"{summary}. 1 line needs a correction.",
-            _ => $"{summary}. {errors} lines need a correction."
+            1 => UiText.OneLineNeedsCorrection(summary),
+            _ => UiText.LinesNeedCorrection(summary, errors)
         };
     }
 
     private static QuickReportLineItem Describe(QuickReportLine line)
     {
-        var path = line.RelativePath is { Length: 0 } ? "(scan root)" : line.RelativePath ?? line.Text;
+        var path = line.RelativePath is { Length: 0 } ? UiText.ScanRootLine : line.RelativePath ?? line.Text;
         return line.Status switch
         {
             QuickReportLineStatus.File when line.Mode == CollectionMode.Excluded =>
-                new(line.LineNumber, path, $"file, left out: {line.Reason}", QuickReportLineSeverity.Warning),
+                new(line.LineNumber, path, UiText.FileLeftOut(line.Reason), QuickReportLineSeverity.Warning),
             QuickReportLineStatus.File when line.Reason is not null && line.Mode == CollectionMode.Listed =>
-                new(line.LineNumber, path, $"file, {DisplayFormat.Size(line.IncludedBytes)}, listed without content: {line.Reason}", QuickReportLineSeverity.Warning),
+                new(line.LineNumber, path, UiText.FileListedWithoutContent(DisplayFormat.Size(line.IncludedBytes), line.Reason), QuickReportLineSeverity.Warning),
             QuickReportLineStatus.File =>
-                new(line.LineNumber, path, $"file, {DisplayFormat.Size(line.IncludedBytes)}", QuickReportLineSeverity.Ok),
+                new(line.LineNumber, path, UiText.FileLine(DisplayFormat.Size(line.IncludedBytes)), QuickReportLineSeverity.Ok),
             QuickReportLineStatus.Folder when line.IncludedFiles == 0 =>
-                new(line.LineNumber, path, line.LeftOutFiles == 0 ? "folder, no files" : $"folder, no files ({line.LeftOutFiles} left out by the filters)", QuickReportLineSeverity.Warning),
+                new(line.LineNumber, path, line.LeftOutFiles == 0 ? UiText.FolderNoFiles : UiText.FolderNoFilesLeftOutFilters(line.LeftOutFiles), QuickReportLineSeverity.Warning),
             QuickReportLineStatus.Folder =>
-                new(line.LineNumber, path, $"folder, {DisplayFormat.Files(line.IncludedFiles)}, {DisplayFormat.Size(line.IncludedBytes)}{(line.LeftOutFiles > 0 ? $" ({line.LeftOutFiles} left out by the filters)" : string.Empty)}", QuickReportLineSeverity.Ok),
+                new(line.LineNumber, path, UiText.FolderLine(DisplayFormat.Files(line.IncludedFiles), DisplayFormat.Size(line.IncludedBytes), line.LeftOutFiles > 0 ? UiText.LeftOutByFiltersSuffix(line.LeftOutFiles) : string.Empty), QuickReportLineSeverity.Ok),
             QuickReportLineStatus.Duplicate =>
-                new(line.LineNumber, path, $"repeats line {line.DuplicateOfLine}", QuickReportLineSeverity.Warning),
+                new(line.LineNumber, path, UiText.RepeatsLine(line.DuplicateOfLine), QuickReportLineSeverity.Warning),
             QuickReportLineStatus.NotFound =>
-                new(line.LineNumber, path, "not found", QuickReportLineSeverity.Error),
+                new(line.LineNumber, path, UiText.NotFound, QuickReportLineSeverity.Error),
             QuickReportLineStatus.OutsideRoot =>
-                new(line.LineNumber, path, "outside the scan root", QuickReportLineSeverity.Error),
+                new(line.LineNumber, path, UiText.OutsideScanRoot, QuickReportLineSeverity.Error),
             QuickReportLineStatus.ProgramFolder =>
-                new(line.LineNumber, path, "a folder of Files Collector itself", QuickReportLineSeverity.Error),
+                new(line.LineNumber, path, UiText.FolderFilesCollectorItself, QuickReportLineSeverity.Error),
             _ =>
-                new(line.LineNumber, path, "not a path (wildcards are not supported)", QuickReportLineSeverity.Error)
+                new(line.LineNumber, path, UiText.NotPathWildcardsNotSupported, QuickReportLineSeverity.Error)
         };
     }
 
@@ -613,6 +643,7 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
         CreateReportCommand.NotifyCanExecuteChanged();
         CopyToClipboardCommand.NotifyCanExecuteChanged();
         ExportArchiveCommand.NotifyCanExecuteChanged();
+        ExportPdfCommand.NotifyCanExecuteChanged();
     }
 
     private void OnPrefixPresetsChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -633,8 +664,8 @@ public sealed partial class QuickReportViewModel : ObservableObject, IDisposable
         {
             key ??= SelectedPrefix?.Key ?? QuickReportState.SameAsMainWindowPrefix;
             PrefixChoices.Clear();
-            PrefixChoices.Add(new QuickReportPrefixChoice(QuickReportState.SameAsMainWindowPrefix, $"Same as the main window ({_prefixPresets.SelectedName})"));
-            PrefixChoices.Add(new QuickReportPrefixChoice(QuickReportState.NoPrefix, "No prefix"));
+            PrefixChoices.Add(new QuickReportPrefixChoice(QuickReportState.SameAsMainWindowPrefix, UiText.SameMainWindow(_prefixPresets.SelectedName)));
+            PrefixChoices.Add(new QuickReportPrefixChoice(QuickReportState.NoPrefix, UiText.NoPrefix));
             foreach (var preset in _prefixPresets.Items)
             {
                 PrefixChoices.Add(new QuickReportPrefixChoice(preset.Id.ToString(), preset.Name));

@@ -1,3 +1,5 @@
+using FilesCollector.Presentation.Localization;
+
 namespace FilesCollector.Presentation.Services;
 
 public static class UiServicesExtensions
@@ -13,13 +15,13 @@ public static class UiServicesExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         if (!File.Exists(path) && !Directory.Exists(path))
         {
-            ui.Dialogs.ShowMessage("Files Collector", $"The file or folder no longer exists:{Environment.NewLine}{path}");
+            ui.Dialogs.ShowMessage("Files Collector", UiText.FileFolderNoLongerExists(path));
             return;
         }
 
         if (!ui.Shell.TryOpen(path, out var error))
         {
-            ui.Dialogs.ShowMessage("Files Collector", $"The file could not be opened:{Environment.NewLine}{path}{Environment.NewLine}{Environment.NewLine}{error}");
+            ui.Dialogs.ShowMessage("Files Collector", UiText.FileCouldNotOpened(path, error));
         }
     }
 }

@@ -1,3 +1,5 @@
+using FilesCollector.Core.Localization;
+
 namespace FilesCollector.Core.Presets;
 
 /// <param name="CodePage">The Windows code page; <see cref="LegacyTextEncodings.SystemDefault"/> for the system setting.</param>
@@ -17,30 +19,33 @@ public static class LegacyTextEncodings
     /// </summary>
     public const int SystemDefault = 0;
 
-    public static IReadOnlyList<LegacyTextEncodingOption> Options { get; } =
+    private static readonly int[] CodePages = [SystemDefault, 1251, 866, 20866, 1252, 1250, 1253, 1254, 1255, 1256, 1257, 1258, 874, 932, 936, 949, 950, 437];
+
+    /// <summary>The code pages with their names in the interface language (read again after a change of the language).</summary>
+    public static IReadOnlyList<LegacyTextEncodingOption> Options =>
     [
-        new(SystemDefault, "System default"),
-        new(1251, "Cyrillic (Windows-1251)"),
-        new(866, "Cyrillic DOS (CP866)"),
-        new(20866, "Cyrillic (KOI8-R)"),
-        new(1252, "Western European (Windows-1252)"),
-        new(1250, "Central European (Windows-1250)"),
-        new(1253, "Greek (Windows-1253)"),
-        new(1254, "Turkish (Windows-1254)"),
-        new(1255, "Hebrew (Windows-1255)"),
-        new(1256, "Arabic (Windows-1256)"),
-        new(1257, "Baltic (Windows-1257)"),
-        new(1258, "Vietnamese (Windows-1258)"),
-        new(874, "Thai (Windows-874)"),
-        new(932, "Japanese (Shift_JIS)"),
-        new(936, "Chinese Simplified (GBK)"),
-        new(949, "Korean (Windows-949)"),
-        new(950, "Chinese Traditional (Big5)"),
-        new(437, "OEM United States (CP437)")
+        new(SystemDefault, CoreText.EncodingSystemDefault),
+        new(1251, CoreText.EncodingCyrillicWindows),
+        new(866, CoreText.EncodingCyrillicDos),
+        new(20866, CoreText.EncodingCyrillicKoi8),
+        new(1252, CoreText.EncodingWesternEuropean),
+        new(1250, CoreText.EncodingCentralEuropean),
+        new(1253, CoreText.EncodingGreek),
+        new(1254, CoreText.EncodingTurkish),
+        new(1255, CoreText.EncodingHebrew),
+        new(1256, CoreText.EncodingArabic),
+        new(1257, CoreText.EncodingBaltic),
+        new(1258, CoreText.EncodingVietnamese),
+        new(874, CoreText.EncodingThai),
+        new(932, CoreText.EncodingJapanese),
+        new(936, CoreText.EncodingChineseSimplified),
+        new(949, CoreText.EncodingKorean),
+        new(950, CoreText.EncodingChineseTraditional),
+        new(437, CoreText.EncodingOemUnitedStates)
     ];
 
     public static bool IsSupported(int codePage)
     {
-        return Options.Any(option => option.CodePage == codePage);
+        return CodePages.Contains(codePage);
     }
 }

@@ -1,6 +1,6 @@
 using System.ComponentModel;
-using FilesCollector.Core;
 using FilesCollector.Core.Rules;
+using FilesCollector.Presentation.Localization;
 
 namespace FilesCollector.Presentation;
 
@@ -102,20 +102,13 @@ public sealed class SearchResultItem : INotifyPropertyChanged
     /// <summary><c>true</c> when a filter (hidden file, pattern, size, binary content, ...), not a rule, decided the mode.</summary>
     public bool IsDecidedByFilter => PlanReason is not null && EffectiveMode != RuleMode;
 
-    public string ModeText => ModeName(EffectiveMode);
+    public string ModeText => UiText.ModeName(EffectiveMode);
 
     /// <summary>The "Source / reason" column: the rule source, or the reason when a filter decided.</summary>
-    public string SourceText => IsDecidedByFilter ? $"Filter: {PlanReason}" : RuleSource switch
-    {
-        RuleSource.System => "System",
-        RuleSource.Local => "Local",
-        RuleSource.Inherited => "Inherited",
-        RuleSource.Global => "Global",
-        _ => RuleSource.ToString()
-    };
+    public string SourceText => IsDecidedByFilter ? UiText.Filter(PlanReason) : UiText.RuleSourceName(RuleSource);
 
     public string ToolTipText => IsDecidedByFilter
-        ? $"{FullPath}{Environment.NewLine}{ModeText}: {ReasonCodes.Describe(PlanReason)}"
+        ? $"{FullPath}{Environment.NewLine}{ModeText}: {UiText.ReasonDescription(PlanReason)}"
         : FullPath;
 
     /// <summary>The target of a rule set on this row.</summary>
@@ -123,14 +116,7 @@ public sealed class SearchResultItem : INotifyPropertyChanged
 
     internal static string ModeName(CollectionMode mode)
     {
-        return mode switch
-        {
-            CollectionMode.Full => "Full",
-            CollectionMode.Signatures => "Signatures",
-            CollectionMode.Listed => "Listed",
-            CollectionMode.Excluded => "Excluded",
-            _ => mode.ToString()
-        };
+        return UiText.ModeName(mode);
     }
 
     /// <summary>Stores the mode and its source as of <paramref name="version"/> of the rules and the plan.</summary>

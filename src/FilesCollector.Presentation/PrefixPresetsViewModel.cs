@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core.Prefixes;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using Microsoft.Extensions.Logging;
 
@@ -36,7 +37,20 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
     [ObservableProperty]
     private bool isDirty;
 
-    public string SelectedName => _activePreset?.Name ?? "No prefix";
+    /// <summary>The prefix name a report writes when no prefix preset is chosen; reports stay English (decision 9).</summary>
+    public const string NoPrefixReportName = "No prefix";
+
+    /// <summary>The name of the chosen prefix preset as the interface shows it ("No prefix" in its language when none is chosen).</summary>
+    public string SelectedName => _activePreset?.Name ?? UiText.NoPrefix;
+
+    /// <summary>The name of the chosen prefix preset as a report writes it: always English when none is chosen.</summary>
+    public string ReportName => _activePreset?.Name ?? NoPrefixReportName;
+
+    /// <summary>The language changed: the name shown without a prefix preset is read again.</summary>
+    public void RefreshTexts()
+    {
+        OnPropertyChanged(nameof(SelectedName));
+    }
 
     public bool HasSelection => _activePreset is not null;
 
@@ -73,7 +87,7 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
             return;
         }
 
-        var name = RequestName("New prefix preset", "Prefix preset name:", string.Empty, currentId: null);
+        var name = RequestName(UiText.NewPrefixPreset, UiText.PrefixPresetName, string.Empty, currentId: null);
         if (name is null)
         {
             return;
@@ -105,7 +119,7 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
     [RelayCommand]
     private void SaveAs()
     {
-        var name = RequestName("Save prefix preset as", "New prefix preset name:", SelectedName, currentId: null);
+        var name = RequestName(UiText.SavePrefixPreset, UiText.NewPrefixPresetName, SelectedName, currentId: null);
         if (name is null)
         {
             return;
@@ -137,7 +151,7 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
             return;
         }
 
-        var name = RequestName("Rename prefix preset", "Prefix preset name:", _activePreset.Name, _activePreset.Id);
+        var name = RequestName(UiText.RenamePrefixPreset, UiText.PrefixPresetName, _activePreset.Name, _activePreset.Id);
         if (name is null)
         {
             return;
@@ -154,7 +168,7 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
             return;
         }
 
-        if (!_dialogs.Confirm("Delete prefix preset", $"Delete prefix preset '{_activePreset.Name}'? This cannot be undone.", DialogSeverity.Warning))
+        if (!_dialogs.Confirm(UiText.DeletePrefixPreset, UiText.DeletePrefixPresetCannotUndone(_activePreset.Name), DialogSeverity.Warning))
         {
             return;
         }
@@ -216,7 +230,7 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
             return true;
         }
 
-        switch (_dialogs.AskToSaveChanges("Unsaved prefix changes", $"Save changes to prefix preset '{SelectedName}'?"))
+        switch (_dialogs.AskToSaveChanges(UiText.UnsavedPrefixChanges, UiText.SaveChangesPrefixPreset(SelectedName)))
         {
             case UnsavedChangesDecision.Save:
                 return SaveCurrent();
@@ -280,7 +294,7 @@ public sealed partial class PrefixPresetsViewModel : ObservableObject
         {
             // The details (type, stack trace) go to the log; the user gets the message.
             _logger?.LogError(exception, "The prefix preset operation failed.");
-            ReportError($"The prefix preset operation failed: {exception.Message}");
+            ReportError(UiText.PrefixPresetOperationFailed(exception.Message));
             return false;
         }
     }

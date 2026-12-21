@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using FilesCollector.Presentation.Localization;
 
 namespace FilesCollector.App;
 
@@ -50,7 +51,7 @@ public sealed class TextInputDialog : Window
 
         _confirmButton = new Button
         {
-            Content = "OK",
+            Content = UiText.DialogOk,
             MinWidth = 84,
             IsDefault = true
         };
@@ -58,7 +59,7 @@ public sealed class TextInputDialog : Window
 
         var cancelButton = new Button
         {
-            Content = "Cancel",
+            Content = UiText.Cancel,
             MinWidth = 84,
             Margin = new Thickness(8, 0, 0, 0),
             IsCancel = true

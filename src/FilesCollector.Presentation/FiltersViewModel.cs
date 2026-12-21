@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using FilesCollector.Core.Presets;
 using FilesCollector.Core.Rules;
 using FilesCollector.Infrastructure.Reporting;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 
@@ -26,9 +27,10 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
 
     private static readonly TimeSpan PatternEditDelay = TimeSpan.FromMilliseconds(600);
 
-    private static readonly FileTypeFilter[] GitIgnoreFileFilters =
+    // Built for each dialog: the names follow the interface language.
+    private static FileTypeFilter[] GitIgnoreFileFilters =>
     [
-        new("Git ignore files (.gitignore)", [".gitignore", "*.gitignore"]),
+        new(UiText.GitIgnoreFileFilter, [".gitignore", "*.gitignore"]),
         FileTypeFilter.AllFiles
     ];
 
@@ -58,7 +60,7 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
     public event EventHandler<int>? InventoryRefreshMinutesChanged;
 
     /// <summary>Choices for <see cref="LegacyTextCodePage"/>; the first one names the code page of this system.</summary>
-    public IReadOnlyList<LegacyTextEncodingOption> LegacyTextEncodingOptions { get; } = CreateLegacyTextEncodingOptions();
+    public IReadOnlyList<EncodingChoice> LegacyTextEncodingOptions { get; } = EncodingChoice.Create(LegacyTextEncodingResolver.SystemCodePage);
 
     [ObservableProperty]
     private bool includeHidden;
@@ -78,8 +80,8 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
 
     /// <summary>Whether the exclude patterns are the recommended ones, shown next to "Reset to recommended".</summary>
     public string ExcludePatternsState => RecommendedExclusions.AreRecommended(ParsePatterns(ExcludePatternsText))
-        ? "The recommended exclusions: build output, dependencies, caches, IDE folders and files that usually hold secrets."
-        : "Changed from the recommended exclusions.";
+        ? UiText.RecommendedExclusionsBuildOutputDependenciesCaches
+        : UiText.ChangedFromRecommendedExclusions;
 
     /// <summary>
     /// Replaces the exclude patterns with the recommended ones (<see cref="RecommendedExclusions"/>).
@@ -91,10 +93,10 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
         var custom = RecommendedExclusions.GetCustomPatterns(ParsePatterns(ExcludePatternsText));
         if (custom.Count > 0)
         {
-            var shown = string.Join(Environment.NewLine, custom.Take(10)) + (custom.Count > 10 ? $"{Environment.NewLine}... and {custom.Count - 10} more" : string.Empty);
+            var shown = string.Join(Environment.NewLine, custom.Take(10)) + (custom.Count > 10 ? UiText.AndMorePatterns(custom.Count - 10) : string.Empty);
             if (!_ui.Dialogs.Confirm(
-                "Reset exclude patterns",
-                $"These patterns are not among the recommended ones and will be removed:{Environment.NewLine}{Environment.NewLine}{shown}{Environment.NewLine}{Environment.NewLine}Reset to the recommended patterns?",
+                UiText.ResetExcludePatterns,
+                UiText.ThesePatternsNotAmongRecommendedOnes(shown),
                 DialogSeverity.Warning))
             {
                 return;
@@ -106,11 +108,11 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
         _patternEditTimer?.Dispose();
         _patternEditTimer = null;
         ApplyChanges();
-        _session.StatusText = "Exclude patterns reset to the recommended ones.";
+        _session.StatusText = UiText.ExcludePatternsResetRecommendedOnes;
     }
 
     [ObservableProperty]
-    [Range(1, MaxFileSizeKiBLimit, ErrorMessage = "Enter a whole number from 1 to 2097151 (KiB).")]
+    [Range(1, MaxFileSizeKiBLimit, ErrorMessageResourceType = typeof(UiText), ErrorMessageResourceName = nameof(UiText.NumberOutOfRangeKib))]
     private int maxFileSizeKiB = 5120;
 
     [ObservableProperty]
@@ -127,7 +129,7 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
     private bool signaturesIncludePrivateMembers;
 
     [ObservableProperty]
-    [Range(0, InventoryRefreshMinutesLimit, ErrorMessage = "Enter a whole number from 0 to 1440 (minutes).")]
+    [Range(0, InventoryRefreshMinutesLimit, ErrorMessageResourceType = typeof(UiText), ErrorMessageResourceName = nameof(UiText.NumberOutOfRangeMinutes))]
     private int inventoryRefreshMinutes;
 
     /// <summary>Code page for text files that are not UTF-8 or UTF-16 (0 = the Windows ANSI code page).</summary>
@@ -149,9 +151,9 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
     /// <summary>The setting in words: "Automatic", "File: tools/.gitignore", "Off".</summary>
     public string GitIgnoreModeText => GitIgnoreMode switch
     {
-        GitIgnoreMode.Custom => $"File: {GitIgnorePath}",
-        GitIgnoreMode.Off => "Off (removed in this preset)",
-        _ => "Automatic: the scan root, its folders and its Git repository"
+        GitIgnoreMode.Custom => UiText.GitIgnoreFile(GitIgnorePath),
+        GitIgnoreMode.Off => UiText.OffRemovedPreset,
+        _ => UiText.AutomaticScanRootFoldersGitRepository
     };
 
     /// <summary>
@@ -200,7 +202,7 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
     [RelayCommand(CanExecute = nameof(CanRemoveGitIgnore))]
     private void RemoveGitIgnore()
     {
-        SetGitIgnore(GitIgnoreMode.Off, string.Empty, "The .gitignore rules are removed from this preset.");
+        SetGitIgnore(GitIgnoreMode.Off, string.Empty, UiText.GitignoreRulesRemovedFromPreset);
     }
 
     private bool CanRemoveGitIgnore() => GitIgnoreMode != GitIgnoreMode.Off;
@@ -209,7 +211,7 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
     [RelayCommand(CanExecute = nameof(CanRestoreAutoGitIgnore))]
     private void RestoreAutoGitIgnore()
     {
-        SetGitIgnore(GitIgnoreMode.Auto, string.Empty, "The .gitignore files are found automatically again.");
+        SetGitIgnore(GitIgnoreMode.Auto, string.Empty, UiText.GitignoreFilesFoundAutomaticallyAgain);
     }
 
     private bool CanRestoreAutoGitIgnore() => GitIgnoreMode != GitIgnoreMode.Auto;
@@ -221,7 +223,7 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
         var current = new ScanOptions { GitIgnoreMode = GitIgnoreMode, GitIgnorePath = GitIgnorePath }.ResolveCustomGitIgnorePath(_session.ScanRoot);
         var initialDirectory = current is not null && File.Exists(current) ? Path.GetDirectoryName(current) : _session.ScanRoot;
         var filePath = _ui.FilePicker.PickFileToOpen(
-            "Choose a .gitignore file",
+            UiText.ChooseGitignoreFile,
             GitIgnoreFileFilters,
             Directory.Exists(initialDirectory) ? initialDirectory : null,
             ".gitignore");
@@ -235,11 +237,11 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
         {
             // The same file again: read it again (edits are normally picked up by themselves).
             GitIgnore.Reload();
-            _session.StatusText = $".gitignore rules reloaded: {storedPath}";
+            _session.StatusText = UiText.GitignoreRulesReloaded(storedPath);
             return;
         }
 
-        SetGitIgnore(GitIgnoreMode.Custom, storedPath, $".gitignore file chosen: {storedPath}");
+        SetGitIgnore(GitIgnoreMode.Custom, storedPath, UiText.GitignoreFileChosen(storedPath));
     }
 
     /// <summary>Changes the mode and the path together: one change of the preset, one load of the rules.</summary>
@@ -383,15 +385,19 @@ public sealed partial class FiltersViewModel : ObservableValidator, IDisposable
             .ToList();
     }
 
-    private static LegacyTextEncodingOption[] CreateLegacyTextEncodingOptions()
+    /// <summary>
+    /// The language changed: the texts built from the preset (.gitignore setting, state of the
+    /// exclude patterns), the encoding names and the .gitignore status are read again.
+    /// </summary>
+    public void RefreshTexts()
     {
-        var systemCodePage = LegacyTextEncodingResolver.SystemCodePage;
-        var systemName = LegacyTextEncodings.Options.FirstOrDefault(option => option.CodePage == systemCodePage)?.DisplayName
-            ?? $"code page {systemCodePage}";
-        return LegacyTextEncodings.Options
-            .Select(option => option.CodePage == LegacyTextEncodings.SystemDefault
-                ? option with { DisplayName = $"System default: {systemName}" }
-                : option)
-            .ToArray();
+        foreach (var choice in LegacyTextEncodingOptions)
+        {
+            choice.RefreshTexts();
+        }
+
+        OnPropertyChanged(nameof(GitIgnoreModeText));
+        OnPropertyChanged(nameof(ExcludePatternsState));
+        GitIgnore.RefreshTexts();
     }
 }

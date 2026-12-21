@@ -1,12 +1,16 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Threading;
 using FilesCollector.App.Services;
 using FilesCollector.Core;
+using FilesCollector.Core.Localization;
 using FilesCollector.Core.Signatures;
 using FilesCollector.Extractors;
 using FilesCollector.Infrastructure;
+using FilesCollector.Infrastructure.Settings;
 using FilesCollector.Infrastructure.SingleInstance;
 using FilesCollector.Presentation;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -36,6 +40,9 @@ public partial class App : Application
         {
             var executablePath = Environment.ProcessPath ?? throw new InvalidOperationException("The process path could not be determined.");
             var appPaths = new AppPaths(executablePath);
+            // The interface language first, so that even the messages below use it. Reading the
+            // settings is safe before the instance check: the file is replaced atomically.
+            UiCulture.Set(UiCulture.Resolve(new JsonAppSessionStore(appPaths).LoadSettings().Language, CultureInfo.CurrentUICulture));
 
             // Before anything opens files in the data directory: a second instance only shows
             // the window of the first one and exits.
@@ -124,8 +131,8 @@ public partial class App : Application
         }
 
         var message = role == SingleInstanceRole.ExistingNotResponding
-            ? $"Files Collector is already running but is not responding.{Environment.NewLine}{Environment.NewLine}Wait until it finishes the current operation and try again, or close it in Task Manager."
-            : $"Files Collector is already running, but its window could not be shown.{Environment.NewLine}{Environment.NewLine}Switch to it using the taskbar.";
+            ? UiText.FilesCollectorAlreadyRunningButNot
+            : UiText.FilesCollectorAlreadyRunningButWindow;
         // No window is shown yet: this is the standard message box (see MessageDialog.Show).
         MessageDialog.Show("Files Collector", message, MessageDialogButtons.Ok, DialogSeverity.Warning);
     }
@@ -236,11 +243,11 @@ public partial class App : Application
     private static void ShowRecoverableError(Exception exception, string? logFilePath)
     {
         var logHint = logFilePath is null
-            ? "The log file could not be opened, so the details were not saved."
-            : $"Details were written to the log:{Environment.NewLine}{logFilePath}";
+            ? UiText.LogFileCouldNotOpenedSo
+            : UiText.DetailsWereWrittenLog(logFilePath);
         MessageDialog.Show(
             "Files Collector",
-            $"An unexpected error occurred. The last operation may not have completed, but the application keeps running.{Environment.NewLine}{Environment.NewLine}{exception.Message}{Environment.NewLine}{Environment.NewLine}{logHint}",
+            UiText.UnexpectedErrorOccurredLastOperationMay(exception.Message, logHint),
             MessageDialogButtons.Ok,
             DialogSeverity.Warning);
     }
@@ -266,9 +273,9 @@ public partial class App : Application
     private static void ShowFatalError(Exception exception, string? logFilePath)
     {
         var logHint = logFilePath is null
-            ? "Details were written to the log when possible."
-            : $"Details were written to the log:{Environment.NewLine}{logFilePath}";
-        var message = $"The application could not continue and will close.{Environment.NewLine}{Environment.NewLine}{exception.Message}{Environment.NewLine}{Environment.NewLine}{logHint}";
+            ? UiText.DetailsWereWrittenLogWhenPossible
+            : UiText.DetailsWereWrittenLog(logFilePath);
+        var message = UiText.ApplicationCouldNotContinueWillClose(exception.Message, logHint);
         try
         {
             MessageDialog.Show("Files Collector", message, MessageDialogButtons.Ok, DialogSeverity.Error);

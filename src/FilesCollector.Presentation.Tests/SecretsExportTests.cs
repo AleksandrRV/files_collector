@@ -1,5 +1,6 @@
 using FilesCollector.Core.Inventory;
 using FilesCollector.Core.Rules;
+using FilesCollector.Core.Tests;
 using FilesCollector.Presentation.Services;
 using FluentAssertions;
 using Xunit;
@@ -126,6 +127,24 @@ public sealed class SecretsExportTests : IDisposable
         File.ReadAllText(host.ViewModel.Export.LastOutputPath!).Should().NotContain("BEGIN OPENSSH PRIVATE KEY").And.Contain("class Program");
         host.Session.Rules.Rules.Should().BeEmpty();
         host.ViewModel.Presets.IsDirty.Should().BeFalse();
+    }
+
+    [Fact]
+    public void A_quick_report_pdf_is_checked_for_secrets_too()
+    {
+        using var host = CreateHost();
+        host.Dialogs.SecretsAnswer = _ => SecretsDecision.ExcludeAndContinue;
+        var quick = host.ViewModel.QuickReport;
+        quick.Delay = TimeSpan.Zero;
+        host.ViewModel.OpenQuickReportCommand.Execute(null);
+        quick.Text = $"{KeyFile}\nsrc/Program.cs";
+        host.RunPostedCallbacksUntil(() => !quick.IsValidating);
+
+        Run(host, quick.ExportPdfCommand);
+
+        host.Dialogs.SecretQuestions.Should().ContainSingle();
+        var text = string.Join("\n", new PdfTestReader(File.ReadAllBytes(host.ViewModel.Export.LastOutputPath!)).ReadLines());
+        text.Should().NotContain("BEGIN OPENSSH PRIVATE KEY").And.Contain("class Program");
     }
 
     private ViewModelTestHost CreateHost()

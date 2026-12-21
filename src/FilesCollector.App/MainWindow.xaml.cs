@@ -4,8 +4,10 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using FilesCollector.Core.Localization;
 using FilesCollector.Core.Rules;
 using FilesCollector.Presentation;
+using FilesCollector.Presentation.Localization;
 
 namespace FilesCollector.App;
 
@@ -43,6 +45,10 @@ public partial class MainWindow : Window
         UpdateThemeButton();
         ThemeManager.ThemeChanged += OnThemeChanged;
         Closed += (_, _) => ThemeManager.ThemeChanged -= OnThemeChanged;
+        // The texts set from code (the theme tooltip) follow a change of the interface language;
+        // the texts of the XAML follow it by their bindings.
+        UiCulture.Changed += OnInterfaceLanguageChanged;
+        Closed += (_, _) => UiCulture.Changed -= OnInterfaceLanguageChanged;
         _viewModel.QuickReportRequested += (_, _) => ShowQuickReportWindow();
         // Numeric fields apply their value when they lose the focus; a keyboard shortcut
         // (Ctrl+S, F5) leaves the focus where it is, so the value is applied first.
@@ -174,7 +180,7 @@ public partial class MainWindow : Window
     private void OnThemeButtonClick(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        foreach (var (preference, header) in new[] { (ThemePreference.System, "_Follow Windows"), (ThemePreference.Light, "_Light"), (ThemePreference.Dark, "_Dark") })
+        foreach (var (preference, header) in new[] { (ThemePreference.System, UiText.FollowWindowsMenu), (ThemePreference.Light, UiText.ThemeMenuLight), (ThemePreference.Dark, UiText.ThemeMenuDark) })
         {
             var item = new MenuItem { Header = header, IsCheckable = true, IsChecked = ThemeManager.Preference == preference };
             item.Click += (_, _) => ThemeManager.SetPreference(preference);
@@ -184,7 +190,22 @@ public partial class MainWindow : Window
         if (ThemeManager.Current == ThemeVariant.HighContrast)
         {
             menu.Items.Add(new Separator());
-            menu.Items.Add(new MenuItem { Header = "High contrast is on: the Windows colors are used", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = UiText.HighContrastWindowsColorsUsed, IsEnabled = false });
+        }
+
+        menu.IsOpen = true;
+    }
+
+    /// <summary>The language menu: the language of Windows (the default), English or Russian; the window switches at once.</summary>
+    private void OnLanguageButtonClick(object sender, RoutedEventArgs e)
+    {
+        var settings = _viewModel.Settings;
+        var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        foreach (var option in settings.LanguageOptions)
+        {
+            var item = new MenuItem { Header = option.Name, IsCheckable = true, IsChecked = settings.Language == option.Value };
+            item.Click += (_, _) => settings.Language = option.Value;
+            menu.Items.Add(item);
         }
 
         menu.IsOpen = true;
@@ -206,21 +227,26 @@ public partial class MainWindow : Window
         UpdateThemeButton();
     }
 
+    private void OnInterfaceLanguageChanged(object? sender, EventArgs e)
+    {
+        UpdateThemeButton();
+    }
+
     private void UpdateThemeButton()
     {
         var shown = ThemeManager.Current switch
         {
-            ThemeVariant.Dark => "dark",
-            ThemeVariant.HighContrast => "high contrast",
-            _ => "light"
+            ThemeVariant.Dark => UiText.ThemeShownDark,
+            ThemeVariant.HighContrast => UiText.HighContrast,
+            _ => UiText.ThemeShownLight
         };
         var chosen = ThemeManager.Preference switch
         {
-            ThemePreference.Light => "Light",
-            ThemePreference.Dark => "Dark",
-            _ => "Follow Windows"
+            ThemePreference.Light => UiText.Light,
+            ThemePreference.Dark => UiText.Dark,
+            _ => UiText.FollowWindows
         };
-        ThemeToggleButton.ToolTip = $"Theme: {chosen} (now {shown})";
+        ThemeToggleButton.ToolTip = UiText.ThemeTooltip(chosen, shown);
     }
 
     private void OnSelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
@@ -295,11 +321,11 @@ public partial class MainWindow : Window
 
         if (menu.Items.Count == 0)
         {
-            menu.Items.Add(new MenuItem { Header = "No folders yet", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = UiText.NoFoldersYet, IsEnabled = false });
         }
 
         menu.Items.Add(new Separator());
-        menu.Items.Add(new MenuItem { Header = "Clear list", Command = _viewModel.ClearRecentRootsCommand });
+        menu.Items.Add(new MenuItem { Header = UiText.ClearList, Command = _viewModel.ClearRecentRootsCommand });
         menu.IsOpen = true;
     }
 

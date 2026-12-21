@@ -1,4 +1,5 @@
 using FilesCollector.Core.FileSystem;
+using FilesCollector.Core.Localization;
 namespace FilesCollector.Core.Presets;
 
 public static class PresetNameValidator
@@ -7,18 +8,18 @@ public static class PresetNameValidator
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return "A preset name is required.";
+            return CoreText.PresetNameRequired;
         }
 
         var trimmedName = name.Trim();
         if (FileNames.ContainsInvalidCharacters(trimmedName))
         {
-            return "The preset name contains invalid file-name characters.";
+            return CoreText.PresetNameInvalidCharacters;
         }
 
         if (existingPresets.Any(preset => preset.Id != currentId && string.Equals(preset.Name, trimmedName, StringComparison.OrdinalIgnoreCase)))
         {
-            return "A preset with this name already exists.";
+            return CoreText.PresetNameTaken;
         }
 
         return null;

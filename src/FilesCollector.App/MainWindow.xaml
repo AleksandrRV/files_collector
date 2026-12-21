@@ -4,7 +4,6 @@
         xmlns:app="clr-namespace:FilesCollector.App"
         xmlns:presentation="clr-namespace:FilesCollector.Presentation;assembly=FilesCollector.Presentation"
         xmlns:rules="clr-namespace:FilesCollector.Core.Rules;assembly=FilesCollector.Core"
-        xmlns:core="clr-namespace:FilesCollector.Core;assembly=FilesCollector.Core"
         Title="Files Collector"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
@@ -175,16 +174,16 @@
         <StackPanel Grid.Column="1" Margin="16,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
           <ComboBox Width="240"
                     ItemTemplate="{StaticResource PresetNameItemTemplate}"
-                    AutomationProperties.Name="Active preset" ItemsSource="{Binding Presets.Items}"
+                    AutomationProperties.Name="{app:Loc ActivePreset}" ItemsSource="{Binding Presets.Items}"
                     SelectedValue="{Binding Presets.SelectedId}"
                     SelectedValuePath="Id"
-                    ToolTip="Active preset" />
+                    ToolTip="{app:Loc ActivePreset}" />
           <Ellipse Width="9"
                    Height="9"
                    Margin="8,0,0,0"
                    VerticalAlignment="Center"
                    Fill="{DynamicResource WarningBrush}"
-                   ToolTip="Unsaved preset changes">
+                   ToolTip="{app:Loc TipUnsavedPresetChanges}">
             <Ellipse.Style>
               <Style TargetType="Ellipse">
                 <Setter Property="Visibility" Value="Collapsed" />
@@ -197,45 +196,54 @@
             </Ellipse.Style>
           </Ellipse>
         </StackPanel>
-        <Button x:Name="ThemeToggleButton"
-                Grid.Column="2"
-                Margin="0,0,8,0"
-                Style="{StaticResource IconButtonStyle}"
-                Click="OnThemeButtonClick"
-                AutomationProperties.Name="Theme"
-                ToolTip="Theme: follow Windows, light or dark">
-          <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
-        </Button>
-        <Button Grid.Column="3" Margin="0,0,8,0" MinWidth="80" Command="{Binding ShowAboutCommand}" Content="About" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal">
+          <Button x:Name="LanguageButton"
+                  Margin="0,0,4,0"
+                  Style="{StaticResource IconButtonStyle}"
+                  Click="OnLanguageButtonClick"
+                  AutomationProperties.Name="{app:Loc Language}"
+                  ToolTip="{app:Loc TipLanguageButton}">
+            <TextBlock Text="{app:Loc LanguageCode}" FontSize="12" FontWeight="SemiBold" />
+          </Button>
+          <Button x:Name="ThemeToggleButton"
+                  Margin="0,0,8,0"
+                  Style="{StaticResource IconButtonStyle}"
+                  Click="OnThemeButtonClick"
+                  AutomationProperties.Name="{app:Loc Theme}"
+                  ToolTip="{app:Loc TipThemeFollowWindowsLightDark}">
+            <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="14" />
+          </Button>
+        </StackPanel>
+        <Button Grid.Column="3" Margin="0,0,8,0" MinWidth="80" Command="{Binding ShowAboutCommand}" Content="{app:Loc About}" />
         <Button Grid.Column="4"
                 Margin="0,0,8,0"
                 Padding="12,6"
                 Command="{Binding OpenQuickReportCommand}"
-                Content="Quick report..."
-                ToolTip="A report of the files and folders you list, one per line, without the rules of the preset (Ctrl+R)" />
+                Content="{app:Loc QuickReportEllipsis}"
+                ToolTip="{app:Loc TipReportFilesFoldersYouListOne}" />
         <Button Grid.Column="5"
                 Margin="0,0,8,0"
                 MinWidth="140"
                 Padding="12,6"
                 Command="{Binding Export.CopyReportToClipboardCommand}"
-                Content="Copy to clipboard"
-                ToolTip="Create the report and put its text on the clipboard, ready to paste into a chat or an editor (Ctrl+Shift+C). The file is saved too only if Settings say so." />
+                Content="{app:Loc CopyClipboard}"
+                ToolTip="{app:Loc TipCreateReportPutTextClipboardReady}" />
         <Button Grid.Column="6"
                 Margin="0,0,8,0"
                 MinWidth="110"
                 Padding="12,6"
                 Command="{Binding Export.ExportArchiveCommand}"
-                Content="ZIP archive"
-                ToolTip="Copy the original files in Full and Signatures mode into a ZIP archive in the outputs folder, under a folder named after the scan root (Ctrl+E)." />
+                Content="{app:Loc ZipArchive}"
+                ToolTip="{app:Loc TipZipExport}" />
         <Button Grid.Column="7"
                 Margin="0,0,8,0"
                 MinWidth="70"
                 Padding="12,6"
                 Command="{Binding Export.ExportPdfCommand}"
-                Content="PDF"
-                ToolTip="Save the full text of the report as one PDF in the outputs folder; the font is made smaller until it fits into the page limit from Settings. The text stays text: it can be selected and copied (Ctrl+Shift+P)." />
-        <Button Grid.Column="8" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="Create report"
-                ToolTip="Create the report (Ctrl+Enter)" />
+                Content="{app:Loc Pdf}"
+                ToolTip="{app:Loc TipPdfExport}" />
+        <Button Grid.Column="8" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="{app:Loc CreateReport}"
+                ToolTip="{app:Loc TipCreateReportCtrlEnter}" />
       </Grid>
 
       <Border Grid.Row="1" Margin="0,14,0,12" Padding="12" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="1" CornerRadius="8">
@@ -248,23 +256,23 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Scan root:" />
-          <TextBox Grid.Column="1" Margin="12,0" IsReadOnly="True" AutomationProperties.Name="Scan root" Text="{Binding ScanRoot, Mode=OneWay}"
-                   ToolTip="The folder whose files are collected. Change it with Change..., Recent or by dropping a folder onto the window." />
-          <Button Grid.Column="2" Margin="0,0,8,0" Padding="12,5" Command="{Binding RequestRootChangeCommand}" Content="Change..." />
-          <Button Grid.Column="3" Margin="0,0,8,0" Padding="10,5" Click="OnRecentRootsClick" ToolTip="The folders opened recently"
-                  AutomationProperties.Name="Recent folders">
+          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc ScanRootLabel}" />
+          <TextBox Grid.Column="1" Margin="12,0" IsReadOnly="True" AutomationProperties.Name="{app:Loc ScanRoot}" Text="{Binding ScanRoot, Mode=OneWay}"
+                   ToolTip="{app:Loc TipFolderWhoseFilesCollectedChangeChange}" />
+          <Button Grid.Column="2" Margin="0,0,8,0" Padding="12,5" Command="{Binding RequestRootChangeCommand}" Content="{app:Loc Change}" />
+          <Button Grid.Column="3" Margin="0,0,8,0" Padding="10,5" Click="OnRecentRootsClick" ToolTip="{app:Loc TipFoldersOpenedRecently}"
+                  AutomationProperties.Name="{app:Loc RecentFolders}">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Recent" />
+              <TextBlock Text="{app:Loc Recent}" />
               <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="9" Text="&#xE70D;" />
             </StackPanel>
           </Button>
           <Button Grid.Column="4" Padding="12,5" Command="{Binding RefreshCommand}"
-                  ToolTip="Reads the folder again (F5): the .gitignore files, the tree, the plan and the history at once, and the disk in the background. File changes are normally picked up automatically."
-                  AutomationProperties.Name="Refresh">
+                  ToolTip="{app:Loc TipReadsFolderAgainF5GitignoreFiles}"
+                  AutomationProperties.Name="{app:Loc Refresh}">
             <StackPanel Orientation="Horizontal">
               <TextBlock VerticalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE72C;" />
-              <TextBlock Margin="6,0,0,0" Text="Refresh" />
+              <TextBlock Margin="6,0,0,0" Text="{app:Loc Refresh}" />
             </StackPanel>
           </Button>
         </Grid>
@@ -277,9 +285,9 @@
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <GridSplitter Grid.Column="1"
-                      AutomationProperties.Name="Resize the panels"
+                      AutomationProperties.Name="{app:Loc ResizePanels}"
                       FocusVisualStyle="{StaticResource FocusVisualInsetStyle}"
-                      ToolTip="Drag, or press the arrow keys, to resize the panels"
+                      ToolTip="{app:Loc TipDragPressArrowKeysResizePanels}"
                       Width="6"
                       HorizontalAlignment="Stretch"
                       VerticalAlignment="Stretch"
@@ -296,59 +304,59 @@
           </GridSplitter.Template>
         </GridSplitter>
         <TabControl Grid.Column="0">
-          <TabItem Header="Preset">
+          <TabItem Header="{app:Loc Preset}">
             <StackPanel Margin="10">
               <ComboBox ItemTemplate="{StaticResource PresetNameItemTemplate}"
-                        AutomationProperties.Name="Preset" ItemsSource="{Binding Presets.Items}"
+                        AutomationProperties.Name="{app:Loc Preset}" ItemsSource="{Binding Presets.Items}"
                         SelectedValue="{Binding Presets.SelectedId}"
                         SelectedValuePath="Id" />
-              <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Text="Unsaved changes" Visibility="{Binding Presets.IsDirty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+              <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Text="{app:Loc UnsavedChanges}" Visibility="{Binding Presets.IsDirty, Converter={StaticResource BooleanToVisibilityConverter}}" />
               <CheckBox Margin="0,10,0,0" IsChecked="{Binding Presets.RememberScanRoot}" Foreground="{DynamicResource TextPrimaryBrush}"
-                        ToolTip="On: selecting this preset opens the folder it was saved with. Off: the preset works on whatever folder is open and stores none.">
-                <TextBlock Text="Remember scan root in preset" TextWrapping="Wrap" />
+                        ToolTip="{app:Loc TipSelectingPresetOpensFolderWasSaved}">
+                <TextBlock Text="{app:Loc RememberScanRootPreset}" TextWrapping="Wrap" />
               </CheckBox>
               <WrapPanel Margin="0,10,0,0">
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.NewCommand}" Content="New" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.SaveCommand}" Content="Save" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.SaveAsCommand}" Content="Save as..." />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.RenameCommand}" Content="Rename" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.DeleteCommand}" Content="Delete" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.DiscardCommand}" Content="Discard" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.ExportCommand}" Content="Export..." />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.ImportCommand}" Content="Import..." />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.NewCommand}" Content="{app:Loc New}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.SaveCommand}" Content="{app:Loc Save}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.SaveAsCommand}" Content="{app:Loc SaveAs}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.RenameCommand}" Content="{app:Loc Rename}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.DeleteCommand}" Content="{app:Loc Delete}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.DiscardCommand}" Content="{app:Loc Discard}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.ExportCommand}" Content="{app:Loc Export}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.ImportCommand}" Content="{app:Loc Import}" />
               </WrapPanel>
             </StackPanel>
           </TabItem>
-          <TabItem Header="Formats">
+          <TabItem Header="{app:Loc Formats}">
             <DockPanel Margin="8">
               <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                <TextBlock DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center" Text="Default mode:" />
-                <ComboBox AutomationProperties.Name="Default mode" ItemsSource="{Binding CollectionModes}"
-                          SelectedItem="{Binding Formats.DefaultMode}"
-                          ToolTip="Mode of files without a file, folder or extension rule." />
+                <TextBlock DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center" Text="{app:Loc DefaultModeLabel}" />
+                <ComboBox AutomationProperties.Name="{app:Loc DefaultMode}" ItemsSource="{Binding CollectionModes}" SelectedValuePath="Mode" DisplayMemberPath="Name"
+                          SelectedValue="{Binding Formats.DefaultMode}"
+                          ToolTip="{app:Loc TipModeFilesWithoutFileFolderExtension}" />
               </DockPanel>
-              <CheckBox DockPanel.Dock="Top" Margin="0,0,0,8" Content="Include all extensions" IsChecked="{Binding Formats.IncludeAllExtensions}" />
+              <CheckBox DockPanel.Dock="Top" Margin="0,0,0,8" Content="{app:Loc IncludeAllExtensions}" IsChecked="{Binding Formats.IncludeAllExtensions}" />
               <DataGrid AutoGenerateColumns="False"
                         CanUserAddRows="False"
                         CanUserDeleteRows="False"
                         ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
-                        AutomationProperties.Name="Extensions" ItemsSource="{Binding Formats.Items}">
+                        AutomationProperties.Name="{app:Loc Extensions}" ItemsSource="{Binding Formats.Items}">
                 <DataGrid.Columns>
                   <!-- A check box in the cell template toggles with one click (a check box column needs
                        one click to select the cell and another to edit it). -->
-                  <DataGridTemplateColumn Header="Use">
+                  <DataGridTemplateColumn Header="{app:Loc Use}">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
                         <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center" IsChecked="{Binding Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
-                  <DataGridTextColumn Binding="{Binding Extension}" Header="Extension" IsReadOnly="True" />
-                  <DataGridTextColumn Binding="{Binding Count}" Header="Files" IsReadOnly="True" />
-                  <DataGridTemplateColumn Header="Mode">
+                  <DataGridTextColumn Binding="{Binding Extension}" Header="{app:Loc Extension}" IsReadOnly="True" />
+                  <DataGridTextColumn Binding="{Binding Count}" Header="{app:Loc Files}" IsReadOnly="True" />
+                  <DataGridTemplateColumn Header="{app:Loc Mode}">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
-                        <ComboBox AutomationProperties.Name="{Binding Extension, StringFormat='Mode for {0}'}" ItemsSource="{Binding DataContext.CollectionModes, RelativeSource={RelativeSource AncestorType=DataGrid}}" SelectedItem="{Binding Mode, Mode=TwoWay}" />
+                        <ComboBox AutomationProperties.Name="{Binding ModeAccessibleName}" ItemsSource="{Binding DataContext.CollectionModes, RelativeSource={RelativeSource AncestorType=DataGrid}}" SelectedValuePath="Mode" DisplayMemberPath="Name" SelectedValue="{Binding Mode, Mode=TwoWay}" />
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                   </DataGridTemplateColumn>
@@ -356,22 +364,22 @@
               </DataGrid>
             </DockPanel>
           </TabItem>
-          <TabItem Header="Filters">
+          <TabItem Header="{app:Loc Filters}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
-                <CheckBox Content="Include hidden files" IsChecked="{Binding Filters.IncludeHidden}" />
-                <CheckBox Margin="0,6,0,0" Content="Include system files" IsChecked="{Binding Filters.IncludeSystem}" />
-                <CheckBox Margin="0,6,0,0" Content="Follow reparse points" IsChecked="{Binding Filters.FollowReparsePoints}" />
-                <CheckBox Margin="0,6,0,0" Content="Redact root path in output" IsChecked="{Binding Filters.RedactRootPath}" />
-                <CheckBox Margin="0,6,0,0" Content="Include per-file YAML metadata blocks" IsChecked="{Binding Filters.IncludeFileMetadataBlocks}" />
+                <CheckBox Content="{app:Loc IncludeHiddenFiles}" IsChecked="{Binding Filters.IncludeHidden}" />
+                <CheckBox Margin="0,6,0,0" Content="{app:Loc IncludeSystemFiles}" IsChecked="{Binding Filters.IncludeSystem}" />
+                <CheckBox Margin="0,6,0,0" Content="{app:Loc FollowReparsePoints}" IsChecked="{Binding Filters.FollowReparsePoints}" />
+                <CheckBox Margin="0,6,0,0" Content="{app:Loc RedactRootPathOutput}" IsChecked="{Binding Filters.RedactRootPath}" />
+                <CheckBox Margin="0,6,0,0" Content="{app:Loc IncludeYamlMetadata}" IsChecked="{Binding Filters.IncludeFileMetadataBlocks}" />
                 <CheckBox Margin="0,6,0,0"
-                          Content="Signatures: include private members"
+                          Content="{app:Loc SignaturesIncludePrivateMembers}"
                           IsChecked="{Binding Filters.SignaturesIncludePrivateMembers}"
-                          ToolTip="Off: signatures show what other code can use — public, protected and internal declarations (a member without an access modifier counts by the language's defaults). On: private members too, including TypeScript private and #private members and Python names starting with an underscore." />
-                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text=".gitignore:" />
+                          ToolTip="{app:Loc TipOffSignaturesShowWhatOtherCode}" />
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc GitIgnoreLabel}" />
                 <TextBlock Foreground="{DynamicResource TextPrimaryBrush}"
                            Text="{Binding Filters.GitIgnoreModeText}"
-                           ToolTip="Files and folders matched by the .gitignore rules are hidden from the tree and excluded from the report, the ZIP archive and the statistics."
+                           ToolTip="{app:Loc TipFilesFoldersMatchedGitignoreRulesHidden}"
                            TextWrapping="Wrap" />
                 <TextBlock Margin="0,2,0,0"
                            FontSize="12"
@@ -381,38 +389,38 @@
                            ToolTipService.ShowOnDisabled="True"
                            TextWrapping="Wrap" />
                 <WrapPanel Margin="0,4,0,0">
-                  <Button Margin="0,0,8,4" Padding="10,4" Command="{Binding Filters.RemoveGitIgnoreCommand}" Content="Remove" ToolTip="Apply no .gitignore rules in this preset" />
-                  <Button Margin="0,0,8,4" Padding="10,4" Command="{Binding Filters.RestoreAutoGitIgnoreCommand}" Content="Restore auto" ToolTip="Find the .gitignore files of the scan root, its folders and its Git repository automatically" />
-                  <Button Margin="0,0,8,4" Padding="10,4" Command="{Binding Filters.ChooseGitIgnoreCommand}" Content="Choose another..." ToolTip="Apply one chosen file instead; it is stored relative to the scan root" />
+                  <Button Margin="0,0,8,4" Padding="10,4" Command="{Binding Filters.RemoveGitIgnoreCommand}" Content="{app:Loc Remove}" ToolTip="{app:Loc TipApplyNoGitignoreRulesPreset}" />
+                  <Button Margin="0,0,8,4" Padding="10,4" Command="{Binding Filters.RestoreAutoGitIgnoreCommand}" Content="{app:Loc RestoreAuto}" ToolTip="{app:Loc TipFindGitignoreFilesScanRootFolders}" />
+                  <Button Margin="0,0,8,4" Padding="10,4" Command="{Binding Filters.ChooseGitIgnoreCommand}" Content="{app:Loc ChooseAnother}" ToolTip="{app:Loc TipApplyOneChosenFileInsteadStored}" />
                 </WrapPanel>
-                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Periodic inventory refresh, minutes (0 = off, minimum 5):"
-                           ToolTip="File changes are detected automatically, so a periodic full walk is rarely needed. Values from 1 to 4 act as 5." />
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc PeriodicRefreshLabel}"
+                           ToolTip="{app:Loc TipFileChangesDetectedAutomaticallySoPeriodic}" />
                 <TextBox x:Name="InventoryRefreshMinutesBox"
                          Style="{StaticResource NumericTextBoxStyle}"
                          app:InputBehaviors.CommitOnEnter="True"
-                         AutomationProperties.Name="Periodic inventory refresh, minutes" Text="{Binding Filters.InventoryRefreshMinutes, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
+                         AutomationProperties.Name="{app:Loc PeriodicRefresh}" Text="{Binding Filters.InventoryRefreshMinutes, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
                 <TextBlock Style="{StaticResource FieldErrorTextStyle}"
                            DataContext="{Binding ElementName=InventoryRefreshMinutesBox}"
                            Text="{Binding (Validation.Errors)/ErrorContent}"
                            Visibility="{Binding (Validation.HasError), Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <TextBlock Margin="0,4,0,2" Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Inventory.Status}" TextWrapping="Wrap"
-                           ToolTip="Refresh (F5) walks the folder again now." />
-                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Maximum file size, KiB:" />
+                           ToolTip="{app:Loc TipRefreshF5WalksFolderAgainNow}" />
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc MaximumFileSizeLabel}" />
                 <TextBox x:Name="MaxFileSizeBox"
                          Style="{StaticResource NumericTextBoxStyle}"
                          app:InputBehaviors.CommitOnEnter="True"
-                         AutomationProperties.Name="Maximum file size, KiB" Text="{Binding Filters.MaxFileSizeKiB, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
+                         AutomationProperties.Name="{app:Loc MaximumFileSize}" Text="{Binding Filters.MaxFileSizeKiB, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}" />
                 <TextBlock Style="{StaticResource FieldErrorTextStyle}"
                            DataContext="{Binding ElementName=MaxFileSizeBox}"
                            Text="{Binding (Validation.Errors)/ErrorContent}"
                            Visibility="{Binding (Validation.HasError), Converter={StaticResource BooleanToVisibilityConverter}}" />
-                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Binary file mode:" />
-                <ComboBox AutomationProperties.Name="Binary file mode" ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding Filters.BinaryFileMode}" />
-                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Encoding of non-UTF-8 text:" />
-                <ComboBox AutomationProperties.Name="Encoding of non-UTF-8 text" ItemsSource="{Binding Filters.LegacyTextEncodingOptions}" DisplayMemberPath="DisplayName" SelectedValuePath="CodePage" SelectedValue="{Binding Filters.LegacyTextCodePage}"
-                          ToolTip="Used for text files that are neither UTF-8 nor UTF-16, such as files saved by older Windows programs. UTF-8 is always tried first." />
-                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="Include patterns, one per line:" />
-                <TextBox AcceptsReturn="True" Height="80" AutomationProperties.Name="Include patterns" Text="{Binding Filters.IncludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto">
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc BinaryFileModeLabel}" />
+                <ComboBox AutomationProperties.Name="{app:Loc BinaryFileMode}" ItemsSource="{Binding CollectionModes}" SelectedValuePath="Mode" DisplayMemberPath="Name" SelectedValue="{Binding Filters.BinaryFileMode}" />
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc LegacyEncodingLabel}" />
+                <ComboBox AutomationProperties.Name="{app:Loc LegacyEncoding}" ItemsSource="{Binding Filters.LegacyTextEncodingOptions}" DisplayMemberPath="DisplayName" SelectedValuePath="CodePage" SelectedValue="{Binding Filters.LegacyTextCodePage}"
+                          ToolTip="{app:Loc TipLegacyEncoding}" />
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc IncludePatternsOnePerLine}" />
+                <TextBox AcceptsReturn="True" Height="80" AutomationProperties.Name="{app:Loc IncludePatterns}" Text="{Binding Filters.IncludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto">
                   <TextBox.InputBindings>
                     <!-- The box takes Enter for a new line; Ctrl+Enter still creates the report. -->
                     <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding Export.GenerateReportCommand}" />
@@ -423,11 +431,11 @@
                   <Button DockPanel.Dock="Right"
                           Padding="8,2"
                           Command="{Binding Filters.ResetExcludePatternsToRecommendedCommand}"
-                          Content="Reset to recommended"
-                          ToolTip="Puts back the recommended exclusions: node_modules, bin, obj, dist, build, .venv, __pycache__, .idea, .vs, coverage, .env*, *.pem, *.key, *.pfx, id_rsa*, secrets.json. Patterns of your own are named before they are removed." />
-                  <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Text="Exclude patterns, one per line:" />
+                          Content="{app:Loc ResetRecommended}"
+                          ToolTip="{app:Loc TipPutsBackRecommendedExclusionsNodeModules}" />
+                  <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc ExcludePatternsOnePerLine}" />
                 </DockPanel>
-                <TextBox AcceptsReturn="True" Height="120" AutomationProperties.Name="Exclude patterns" Text="{Binding Filters.ExcludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto">
+                <TextBox AcceptsReturn="True" Height="120" AutomationProperties.Name="{app:Loc ExcludePatterns}" Text="{Binding Filters.ExcludePatternsText, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto">
                   <TextBox.InputBindings>
                     <!-- The box takes Enter for a new line; Ctrl+Enter still creates the report. -->
                     <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding Export.GenerateReportCommand}" />
@@ -438,34 +446,34 @@
               </StackPanel>
             </ScrollViewer>
           </TabItem>
-          <TabItem Header="Prefix">
+          <TabItem Header="{app:Loc Prefix}">
             <StackPanel Margin="10">
               <ComboBox ItemTemplate="{StaticResource PresetNameItemTemplate}"
-                        AutomationProperties.Name="Prefix preset" ItemsSource="{Binding PrefixPresets.Items}"
+                        AutomationProperties.Name="{app:Loc PrefixPreset}" ItemsSource="{Binding PrefixPresets.Items}"
                         SelectedValue="{Binding PrefixPresets.SelectedId}"
                         SelectedValuePath="Id" />
-              <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Text="Unsaved changes" Visibility="{Binding PrefixPresets.IsDirty, Converter={StaticResource BooleanToVisibilityConverter}}" />
-              <TextBox Margin="0,8,0,0" AcceptsReturn="True" Height="160" IsEnabled="{Binding PrefixPresets.HasSelection}" AutomationProperties.Name="Prefix text" Text="{Binding PrefixPresets.Content, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto">
+              <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Text="{app:Loc UnsavedChanges}" Visibility="{Binding PrefixPresets.IsDirty, Converter={StaticResource BooleanToVisibilityConverter}}" />
+              <TextBox Margin="0,8,0,0" AcceptsReturn="True" Height="160" IsEnabled="{Binding PrefixPresets.HasSelection}" AutomationProperties.Name="{app:Loc PrefixText}" Text="{Binding PrefixPresets.Content, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto">
                 <TextBox.InputBindings>
                   <!-- The box takes Enter for a new line; Ctrl+Enter still creates the report. -->
                   <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding Export.GenerateReportCommand}" />
                 </TextBox.InputBindings>
               </TextBox>
               <WrapPanel Margin="0,10,0,0">
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.ClearSelectionCommand}" Content="No prefix" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.NewCommand}" Content="New" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.SaveCommand}" Content="Save" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.SaveAsCommand}" Content="Save as..." />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.RenameCommand}" Content="Rename" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.DeleteCommand}" Content="Delete" />
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.DiscardCommand}" Content="Discard" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.ClearSelectionCommand}" Content="{app:Loc NoPrefix}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.NewCommand}" Content="{app:Loc New}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.SaveCommand}" Content="{app:Loc Save}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.SaveAsCommand}" Content="{app:Loc SaveAs}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.RenameCommand}" Content="{app:Loc Rename}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.DeleteCommand}" Content="{app:Loc Delete}" />
+                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding PrefixPresets.DiscardCommand}" Content="{app:Loc Discard}" />
               </WrapPanel>
             </StackPanel>
           </TabItem>
         </TabControl>
 
         <TabControl Grid.Column="2">
-          <TabItem x:Name="FileTreeTab" Header="File tree">
+          <TabItem x:Name="FileTreeTab" Header="{app:Loc FileTree}">
             <Grid>
             <!-- Hidden under the first-run panel, so that Tab does not reach the controls behind it. -->
             <DockPanel>
@@ -493,17 +501,17 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBox x:Name="SearchBox"
-                           AutomationProperties.Name="Search files"
+                           AutomationProperties.Name="{app:Loc SearchFiles}"
                            Text="{Binding Search.Text, UpdateSourceTrigger=PropertyChanged}"
                            PreviewKeyDown="OnSearchBoxPreviewKeyDown"
-                           ToolTip="Find files by a part of the name or path; / and \ are the same. The list replaces the tree until the field is cleared (Esc). Ctrl+F comes back here, ↓ or Enter goes to the list." />
+                           ToolTip="{app:Loc TipFindFilesPartNamePathSame}" />
                   <ToggleButton Grid.Column="1"
                                 Margin="6,0,0,0"
                                 Style="{StaticResource ToggleChipStyle}"
                                 Content="Aa"
-                                AutomationProperties.Name="Match case"
+                                AutomationProperties.Name="{app:Loc MatchCase}"
                                 IsChecked="{Binding Settings.SearchMatchCase}"
-                                ToolTip="Match case: tell upper and lower case apart (remembered)" />
+                                ToolTip="{app:Loc TipMatchCaseTellUpperLowerCase}" />
                   <TextBlock Grid.Column="2"
                              Margin="10,0,0,0"
                              VerticalAlignment="Center"
@@ -511,20 +519,20 @@
                              Text="{Binding Search.Summary}" />
                 </Grid>
                 <WrapPanel Margin="0,8,0,0" Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                  <CheckBox Margin="0,0,14,0" Content="Files" IsChecked="{Binding Tree.ShowFiles}" />
-                  <CheckBox Margin="0,0,14,0" Content="Folders" IsChecked="{Binding Tree.ShowFolders}" />
-                  <CheckBox Margin="0,0,14,0" Content="Local rules only" IsChecked="{Binding Tree.ShowLocalRulesOnly}" />
-                  <CheckBox Content="Excluded only" IsChecked="{Binding Tree.ShowExcludedOnly}" />
+                  <CheckBox Margin="0,0,14,0" Content="{app:Loc Files}" IsChecked="{Binding Tree.ShowFiles}" />
+                  <CheckBox Margin="0,0,14,0" Content="{app:Loc Folders}" IsChecked="{Binding Tree.ShowFolders}" />
+                  <CheckBox Margin="0,0,14,0" Content="{app:Loc LocalRulesOnly}" IsChecked="{Binding Tree.ShowLocalRulesOnly}" />
+                  <CheckBox Content="{app:Loc ExcludedOnly}" IsChecked="{Binding Tree.ShowExcludedOnly}" />
                 </WrapPanel>
                 <WrapPanel Margin="0,8,0,0" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}">
-                  <CheckBox Margin="0,0,14,0" VerticalAlignment="Center" Content="Include folders" IsChecked="{Binding Settings.SearchIncludeFolders}" ToolTip="Also list the folders whose path contains the text (remembered)" />
-                  <CheckBox Margin="0,0,18,0" VerticalAlignment="Center" Content="Full paths" IsChecked="{Binding Settings.SearchShowAbsolutePaths}" ToolTip="Show full paths instead of paths from the scan root (remembered)" />
-                  <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Rule for selected:" />
-                  <Button Margin="0,0,4,0" Padding="8,2" Content="1 Full" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" ToolTip="Full (key 1)" />
-                  <Button Margin="0,0,4,0" Padding="8,2" Content="2 Signatures" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" ToolTip="Signatures (key 2)" />
-                  <Button Margin="0,0,4,0" Padding="8,2" Content="3 Listed" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" ToolTip="Listed (key 3)" />
-                  <Button Margin="0,0,4,0" Padding="8,2" Content="4 Excluded" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" ToolTip="Excluded (key 4)" />
-                  <Button Padding="8,2" Content="0 Reset rule" Command="{Binding Search.ResetRulesCommand}" ToolTip="Remove the rules set on the selected items themselves (key 0)" />
+                  <CheckBox Margin="0,0,14,0" VerticalAlignment="Center" Content="{app:Loc IncludeFolders}" IsChecked="{Binding Settings.SearchIncludeFolders}" ToolTip="{app:Loc TipAlsoListFoldersWhosePathContains}" />
+                  <CheckBox Margin="0,0,18,0" VerticalAlignment="Center" Content="{app:Loc FullPaths}" IsChecked="{Binding Settings.SearchShowAbsolutePaths}" ToolTip="{app:Loc TipShowFullPathsInsteadPathsFrom}" />
+                  <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{app:Loc RuleForSelectedLabel}" />
+                  <Button Margin="0,0,4,0" Padding="8,2" Content="{app:Loc RuleButtonFull}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" ToolTip="{app:Loc TipFullKey1}" />
+                  <Button Margin="0,0,4,0" Padding="8,2" Content="{app:Loc RuleButtonSignatures}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" ToolTip="{app:Loc TipSignaturesKey2}" />
+                  <Button Margin="0,0,4,0" Padding="8,2" Content="{app:Loc RuleButtonListed}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" ToolTip="{app:Loc TipListedKey3}" />
+                  <Button Margin="0,0,4,0" Padding="8,2" Content="{app:Loc RuleButtonExcluded}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" ToolTip="{app:Loc TipExcludedKey4}" />
+                  <Button Padding="8,2" Content="{app:Loc RuleButtonReset}" Command="{Binding Search.ResetRulesCommand}" ToolTip="{app:Loc TipRemoveRulesSetSelectedItemsThemselves}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -533,7 +541,7 @@
                  once. Expanded and selected states live in the nodes (the containers are
                  recycled), so they also survive every update of the tree. -->
             <TreeView
-                      AutomationProperties.Name="File tree"
+                      AutomationProperties.Name="{app:Loc FileTree}"
                       Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
                       ItemsSource="{Binding Tree.RootNodes}"
                       VirtualizingPanel.IsVirtualizing="True"
@@ -546,15 +554,15 @@
                       ContextMenuOpening="OnTreeViewContextMenuOpening">
               <TreeView.ContextMenu>
                 <ContextMenu>
-                  <MenuItem Header="Full" InputGestureText="1" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" />
-                  <MenuItem Header="Signatures" InputGestureText="2" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" />
-                  <MenuItem Header="Listed" InputGestureText="3" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" />
-                  <MenuItem Header="Excluded" InputGestureText="4" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" />
+                  <MenuItem Header="{app:Loc ModeFull}" InputGestureText="1" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" />
+                  <MenuItem Header="{app:Loc ModeSignatures}" InputGestureText="2" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" />
+                  <MenuItem Header="{app:Loc ModeListed}" InputGestureText="3" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" />
+                  <MenuItem Header="{app:Loc ModeExcluded}" InputGestureText="4" Command="{Binding Tree.ApplyContextModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" />
                   <Separator />
-                  <MenuItem Header="Reset local rule" InputGestureText="Del" Command="{Binding Tree.ResetContextRuleCommand}" />
+                  <MenuItem Header="{app:Loc ResetLocalRule}" InputGestureText="Del" Command="{Binding Tree.ResetContextRuleCommand}" />
                   <Separator />
-                  <MenuItem Header="Undo rule change" InputGestureText="Ctrl+Z" Command="{Binding Tree.UndoRuleChangeCommand}" />
-                  <MenuItem Header="Redo rule change" InputGestureText="Ctrl+Y" Command="{Binding Tree.RedoRuleChangeCommand}" />
+                  <MenuItem Header="{app:Loc UndoRuleChange}" InputGestureText="Ctrl+Z" Command="{Binding Tree.UndoRuleChangeCommand}" />
+                  <MenuItem Header="{app:Loc RedoRuleChange}" InputGestureText="Ctrl+Y" Command="{Binding Tree.RedoRuleChangeCommand}" />
                 </ContextMenu>
               </TreeView.ContextMenu>
               <TreeView.ItemContainerStyle>
@@ -574,7 +582,7 @@
             <!-- The search list: replaces the tree while the search field is not empty; the
                  tree stays as it was (expanded folders) for when the search is cleared. -->
             <DataGrid x:Name="SearchResultsGrid"
-                      AutomationProperties.Name="Search results"
+                      AutomationProperties.Name="{app:Loc SearchResults}"
                       Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}"
                       ItemsSource="{Binding Search.Results}"
                       ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
@@ -606,20 +614,20 @@
               </DataGrid.RowStyle>
               <DataGrid.ContextMenu>
                 <ContextMenu>
-                  <MenuItem Header="Full" InputGestureText="1" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" />
-                  <MenuItem Header="Signatures" InputGestureText="2" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" />
-                  <MenuItem Header="Listed" InputGestureText="3" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" />
-                  <MenuItem Header="Excluded" InputGestureText="4" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" />
+                  <MenuItem Header="{app:Loc ModeFull}" InputGestureText="1" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" />
+                  <MenuItem Header="{app:Loc ModeSignatures}" InputGestureText="2" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" />
+                  <MenuItem Header="{app:Loc ModeListed}" InputGestureText="3" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" />
+                  <MenuItem Header="{app:Loc ModeExcluded}" InputGestureText="4" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" />
                   <Separator />
-                  <MenuItem Header="Reset rule" InputGestureText="0" Command="{Binding Search.ResetRulesCommand}" />
+                  <MenuItem Header="{app:Loc ResetRule}" InputGestureText="0" Command="{Binding Search.ResetRulesCommand}" />
                   <Separator />
-                  <MenuItem Header="Copy path" InputGestureText="Ctrl+C" Command="{Binding Search.CopyPathsCommand}" />
+                  <MenuItem Header="{app:Loc CopyPath}" InputGestureText="Ctrl+C" Command="{Binding Search.CopyPathsCommand}" />
                 </ContextMenu>
               </DataGrid.ContextMenu>
               <DataGrid.Columns>
-                <DataGridTextColumn Header="Name" SortMemberPath="Name" Width="2*" Binding="{Binding DisplayName, Mode=OneWay}" />
-                <DataGridTextColumn Header="Path" SortMemberPath="Path" Width="4*" Binding="{Binding DisplayPath, Mode=OneWay}" />
-                <DataGridTemplateColumn Header="Mode" SortMemberPath="Mode" Width="96">
+                <DataGridTextColumn Header="{app:Loc Name}" SortMemberPath="Name" Width="2*" Binding="{Binding DisplayName, Mode=OneWay}" />
+                <DataGridTextColumn Header="{app:Loc Path}" SortMemberPath="Path" Width="4*" Binding="{Binding DisplayPath, Mode=OneWay}" />
+                <DataGridTemplateColumn Header="{app:Loc Mode}" SortMemberPath="Mode" Width="96">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <TextBlock x:Name="ModeText" Margin="4,0" Text="{Binding ModeText, Mode=OneWay}" />
@@ -641,7 +649,7 @@
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Source / reason" SortMemberPath="Source" Width="1.5*">
+                <DataGridTemplateColumn Header="{app:Loc SourceReason}" SortMemberPath="Source" Width="1.5*">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <TextBlock x:Name="SourceText" Margin="4,0" Text="{Binding SourceText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
@@ -660,7 +668,7 @@
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Size" SortMemberPath="Size" Width="90" Binding="{Binding SizeText, Mode=OneWay}">
+                <DataGridTextColumn Header="{app:Loc Size}" SortMemberPath="Size" Width="90" Binding="{Binding SizeText, Mode=OneWay}">
                   <DataGridTextColumn.ElementStyle>
                     <Style TargetType="TextBlock">
                       <Setter Property="HorizontalAlignment" Value="Right" />
@@ -684,23 +692,23 @@
               <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel MaxWidth="560" Margin="24" VerticalAlignment="Center">
                   <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="40" Foreground="{DynamicResource AccentBrush}" Text="&#xE8B7;" />
-                  <TextBlock Margin="0,12,0,8" HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Choose the folder to collect" />
+                  <TextBlock Margin="0,12,0,8" HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc ChooseFolderToCollect}" />
                   <TextBlock TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
-                             Text="Files Collector reads every file in the folder and puts the ones you choose into one report for an LLM or a colleague." />
-                  <TextBlock Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Text="{x:Static core:ScanRootSafety.Advice}" />
+                             Text="{app:Loc FilesCollectorReadsEveryFileFolder}" />
+                  <TextBlock Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc ScanRootAdvice}" />
                   <TextBlock Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
-                             Text="Avoid a whole drive, your user folder and Downloads: reading them takes long, and the report could gather private files such as keys and passwords." />
+                             Text="{app:Loc AvoidWholeDriveYourUserFolder}" />
                   <Button Margin="0,18,0,0" HorizontalAlignment="Center" Padding="20,8" Style="{StaticResource AccentButtonStyle}"
-                          Command="{Binding RequestRootChangeCommand}" Content="Choose folder..." />
+                          Command="{Binding RequestRootChangeCommand}" Content="{app:Loc ChooseFolder}" />
                   <StackPanel Margin="0,14,0,0" HorizontalAlignment="Center" Visibility="{Binding HasSuggestedRoot, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="or open the folder that contains Files Collector:" />
+                    <TextBlock HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{app:Loc OpenFolderContainsFilesCollector}" />
                     <Button Margin="0,6,0,0" HorizontalAlignment="Center" Padding="14,6" Command="{Binding OpenSuggestedRootCommand}" ToolTip="{Binding SuggestedRoot, Mode=OneWay}">
                       <TextBlock Text="{Binding SuggestedRoot, Mode=OneWay}" TextTrimming="CharacterEllipsis" MaxWidth="480" />
                     </Button>
                   </StackPanel>
-                  <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="or drop a folder onto this window" />
+                  <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{app:Loc DropFolderOntoWindow}" />
                   <StackPanel Margin="0,18,0,0" Visibility="{Binding HasRecentRoots, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <TextBlock Margin="0,0,0,6" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Recent folders" />
+                    <TextBlock Margin="0,0,0,6" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc RecentFolders}" />
                     <ItemsControl ItemsSource="{Binding RecentRoots}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -717,17 +725,17 @@
             </Border>
             </Grid>
           </TabItem>
-          <TabItem Header="Preview">
+          <TabItem Header="{app:Loc Preview}">
             <DockPanel Margin="8">
               <!-- The files that take the most of the report; each can be excluded in one click (Ctrl+Z undoes). -->
               <Expander DockPanel.Dock="Top" Margin="0,0,0,8" IsExpanded="True"
                         Visibility="{Binding Plan.HasHeaviestFiles, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <Expander.Header>
-                  <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Heaviest files"
-                             ToolTip="The files whose content takes the most of the report, by estimated tokens (about 4 bytes per token)." />
+                  <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc HeaviestFiles}"
+                             ToolTip="{app:Loc TipFilesWhoseContentTakesMostReport}" />
                 </Expander.Header>
                 <ListView MaxHeight="260" Margin="0,6,0,0"
-                          AutomationProperties.Name="Heaviest files"
+                          AutomationProperties.Name="{app:Loc HeaviestFiles}"
                           ItemsSource="{Binding Plan.HeaviestFiles}"
                           Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}"
                           ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -755,13 +763,13 @@
                         <TextBlock Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right"
                                    Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding SizeText}" />
                         <TextBlock Grid.Column="3" Margin="8,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Right"
-                                   Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding ShareText}" ToolTip="Share of the report content" />
+                                   Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding ShareText}" ToolTip="{app:Loc TipShareReportContent}" />
                         <TextBlock Grid.Column="4" Margin="8,0,0,0" VerticalAlignment="Center"
                                    Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding ModeText}" />
-                        <Button Grid.Column="5" Margin="8,0,0,0" Padding="8,2" Content="Exclude"
+                        <Button Grid.Column="5" Margin="8,0,0,0" Padding="8,2" Content="{app:Loc Exclude}"
                                 Command="{Binding DataContext.Plan.ExcludeHeavyFileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                 CommandParameter="{Binding}"
-                                ToolTip="Exclude this file from the report (Ctrl+Z undoes)" />
+                                ToolTip="{app:Loc TipExcludeFileFromReportCtrlZ}" />
                       </Grid>
                     </DataTemplate>
                   </ListView.ItemTemplate>
@@ -769,7 +777,7 @@
               </Expander>
               <TextBox IsReadOnly="True"
                        AcceptsReturn="True"
-                       AutomationProperties.Name="Report preview" Text="{Binding Plan.PreviewText, Mode=OneWay}"
+                       AutomationProperties.Name="{app:Loc ReportPreview}" Text="{Binding Plan.PreviewText, Mode=OneWay}"
                        TextWrapping="NoWrap"
                        VerticalScrollBarVisibility="Auto"
                        HorizontalScrollBarVisibility="Auto"
@@ -777,22 +785,22 @@
                        FontSize="12" />
             </DockPanel>
           </TabItem>
-          <TabItem Header="History">
+          <TabItem Header="{app:Loc History}">
             <DockPanel Margin="8">
-              <DataGrid AutomationProperties.Name="Report history" ItemsSource="{Binding History.Items}"
+              <DataGrid AutomationProperties.Name="{app:Loc ReportHistory}" ItemsSource="{Binding History.Items}"
                         ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
                         SelectionMode="Single"
                         IsReadOnly="True">
                 <DataGrid.Columns>
-                  <DataGridTextColumn Header="Report / archive" Binding="{Binding DisplayName}" Width="*" />
-                  <DataGridTextColumn Header="Created" Binding="{Binding Details}" Width="220" IsReadOnly="True" />
+                  <DataGridTextColumn Header="{app:Loc ReportArchive}" Binding="{Binding DisplayName}" Width="*" />
+                  <DataGridTextColumn Header="{app:Loc Created}" Binding="{Binding Details}" Width="220" IsReadOnly="True" />
                   <DataGridTemplateColumn Width="290">
                     <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
                         <StackPanel Orientation="Horizontal">
-                          <Button Margin="0,0,6,0" Padding="8,2" Content="Open" Command="{Binding DataContext.History.OpenReportCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
-                          <Button Margin="0,0,6,0" Padding="8,2" Content="Copy content" ToolTip="Put the text of the report on the clipboard (only for Markdown reports)" Command="{Binding DataContext.History.CopyReportContentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
-                          <Button Padding="8,2" Content="Copy path" Command="{Binding DataContext.History.CopyReportPathCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                          <Button Margin="0,0,6,0" Padding="8,2" Content="{app:Loc Open}" Command="{Binding DataContext.History.OpenReportCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                          <Button Margin="0,0,6,0" Padding="8,2" Content="{app:Loc CopyContent}" ToolTip="{app:Loc TipPutTextReportClipboardOnlyMarkdown}" Command="{Binding DataContext.History.CopyReportContentCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                          <Button Padding="8,2" Content="{app:Loc CopyPath}" Command="{Binding DataContext.History.CopyReportPathCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
                         </StackPanel>
                       </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -801,63 +809,77 @@
               </DataGrid>
             </DockPanel>
           </TabItem>
-          <TabItem Header="Settings">
+          <TabItem Header="{app:Loc Settings}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Foreground="{DynamicResource TextSecondaryBrush}"
                            FontSize="12"
-                           Text="These settings apply to every preset and are saved at once."
+                           Text="{app:Loc TheseSettingsApplyEveryPresetSaved}"
+                           TextWrapping="Wrap" />
+                <TextBlock Margin="0,12,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc LanguageLabel}" />
+                <ComboBox MinWidth="220"
+                          HorizontalAlignment="Left"
+                          AutomationProperties.Name="{app:Loc Language}"
+                          ToolTip="{app:Loc TipLanguage}"
+                          ItemsSource="{Binding Settings.LanguageOptions}"
+                          DisplayMemberPath="Name"
+                          SelectedValuePath="Value"
+                          SelectedValue="{Binding Settings.Language}" />
+                <TextBlock Margin="0,2,0,0"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
+                           Text="{app:Loc ReportsStayEnglish}"
                            TextWrapping="Wrap" />
                 <CheckBox Margin="0,10,0,0"
-                          Content="Check for secrets before every export (recommended)"
+                          Content="{app:Loc CheckSecretsBeforeEveryExportRecommended}"
                           IsChecked="{Binding Settings.CheckSecretsBeforeExport}"
-                          ToolTip="Before a report, a clipboard copy, a ZIP archive or a PDF is made, the files it would read are checked for private keys, tokens and passwords, by name and by content." />
+                          ToolTip="{app:Loc TipSecretCheck}" />
                 <TextBlock Margin="22,2,0,0"
                            FontSize="12"
                            Foreground="{DynamicResource TextSecondaryBrush}"
-                           Text="On: when files may hold secrets, you choose to leave them out, to export them anyway or to cancel. Files exported anyway are not asked about again until they change."
+                           Text="{app:Loc WhenFilesMayHoldSecretsYou}"
                            TextWrapping="Wrap" />
                 <CheckBox Margin="0,12,0,0"
-                          Content="Create manifest.json next to each report"
+                          Content="{app:Loc CreateManifestJsonNextEachReport}"
                           IsChecked="{Binding Settings.CreateManifest}"
-                          ToolTip="The manifest lists every file of the plan with its mode, size, status and SHA-256, and the SHA-256 of the report. Most users need only the report." />
+                          ToolTip="{app:Loc TipManifestListsEveryFilePlanMode}" />
                 <TextBlock Margin="22,2,0,0"
                            FontSize="12"
                            Foreground="{DynamicResource TextSecondaryBrush}"
-                           Text="Off: only the .md report is written to the outputs folder. On: a .manifest.json with checksums is written next to it."
+                           Text="{app:Loc OffOnlyMdReportWrittenOutputs}"
                            TextWrapping="Wrap" />
                 <CheckBox Margin="0,12,0,0"
-                          Content="Also save the report file when copying to the clipboard"
+                          Content="{app:Loc AlsoSaveReportFileWhenCopying}"
                           IsChecked="{Binding Settings.SaveFileWhenCopying}"
-                          ToolTip="Copy to clipboard (Ctrl+Shift+C) then also writes the report to the outputs folder and the history, like Create report." />
+                          ToolTip="{app:Loc TipCopyClipboardCtrlShiftCThen}" />
                 <TextBlock Margin="22,2,0,0"
                            FontSize="12"
                            Foreground="{DynamicResource TextSecondaryBrush}"
-                           Text="Off: the copied report exists only on the clipboard. Reports larger than about 200K tokens are copied after a confirmation; the limit is 64 MiB."
+                           Text="{app:Loc OffCopiedReportExistsOnlyClipboard}"
                            TextWrapping="Wrap" />
                 <CheckBox Margin="0,12,0,0"
-                          Content="Include the Markdown report in the ZIP archive"
+                          Content="{app:Loc IncludeReportInZip}"
                           IsChecked="{Binding Settings.IncludeReportInArchive}"
-                          ToolTip="ZIP archive (Ctrl+E) then also puts the report (and the manifest, if it is on) at the top of the archive, next to the folder of the original files." />
+                          ToolTip="{app:Loc TipIncludeReportInZip}" />
                 <TextBlock Margin="22,2,0,0"
                            FontSize="12"
                            Foreground="{DynamicResource TextSecondaryBrush}"
-                           Text="Off: the archive holds only the original files in Full and Signatures mode."
+                           Text="{app:Loc OffArchiveHoldsOnlyOriginalFiles}"
                            TextWrapping="Wrap" />
-                <TextBlock Margin="0,14,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="PDF: maximum number of pages (1–10000):" />
+                <TextBlock Margin="0,14,0,2" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc PdfMaxPagesLabel}" />
                 <TextBox x:Name="PdfMaxPagesBox"
                          Style="{StaticResource NumericTextBoxStyle}"
                          app:InputBehaviors.CommitOnEnter="True"
-                         AutomationProperties.Name="PDF: maximum number of pages" Text="{Binding Settings.PdfMaxPages, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}"
-                         ToolTip="The PDF never has more pages: the font is made smaller (down to 1 pt) until the whole report fits. A shorter report keeps 10 pt and takes fewer pages." />
+                         AutomationProperties.Name="{app:Loc PdfMaxPages}" Text="{Binding Settings.PdfMaxPages, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}"
+                         ToolTip="{app:Loc TipPdfNeverMorePages}" />
                 <TextBlock Style="{StaticResource FieldErrorTextStyle}"
                            DataContext="{Binding ElementName=PdfMaxPagesBox}"
                            Text="{Binding (Validation.Errors)/ErrorContent}"
                            Visibility="{Binding (Validation.HasError), Converter={StaticResource BooleanToVisibilityConverter}}" />
                 <CheckBox Margin="0,8,0,0"
-                          Content="PDF: use columns when the text gets small"
+                          Content="{app:Loc PdfUseColumns}"
                           IsChecked="{Binding Settings.PdfAllowColumns}"
-                          ToolTip="Short lines then fill the width of the page and the font stays larger. Columns are read top to bottom, left to right, so copied text keeps its order." />
+                          ToolTip="{app:Loc TipShortLinesThenFillWidthPage}" />
               </StackPanel>
             </ScrollViewer>
           </TabItem>
@@ -884,27 +906,27 @@
                      FontSize="12"
                      FontStyle="Italic"
                      Foreground="{DynamicResource TextSecondaryBrush}"
-                     Text="Recalculating..."
-                     ToolTip="The plan is being calculated for the latest changes."
+                     Text="{app:Loc Recalculating}"
+                     ToolTip="{app:Loc TipPlanBeingCalculatedLatestChanges}"
                      Visibility="{Binding Plan.IsRecalculating, Converter={StaticResource BooleanToVisibilityConverter}}" />
           <StackPanel Margin="0,0,16,0" Orientation="Horizontal" VerticalAlignment="Center">
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource ModeFullBrush}" />
-            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Full" />
+            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{app:Loc ModeFull}" />
             <TextBlock Margin="5,0,18,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeFullBrush}" Text="{Binding Plan.FullCount}" />
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource ModeSignaturesBrush}" />
-            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Signatures" />
+            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{app:Loc ModeSignatures}" />
             <TextBlock Margin="5,0,18,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeSignaturesBrush}" Text="{Binding Plan.SignaturesCount}" />
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource ModeListedBrush}" />
-            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Listed" />
+            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{app:Loc ModeListed}" />
             <TextBlock Margin="5,0,18,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeListedBrush}" Text="{Binding Plan.ListedCount}" />
             <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{DynamicResource ModeExcludedBrush}" />
-            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="Excluded" />
+            <TextBlock Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{app:Loc ModeExcluded}" />
             <TextBlock Margin="5,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource ModeExcludedBrush}" Text="{Binding Plan.ExcludedCount}" />
           </StackPanel>
           <TextBlock VerticalAlignment="Center"
                      FontWeight="SemiBold"
                      Foreground="{DynamicResource WarningBrush}"
-                     Text="Large report warning"
+                     Text="{app:Loc LargeReportWarning}"
                      Visibility="{Binding Plan.IsLargeReport, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </DockPanel>
       </Border>
@@ -919,36 +941,36 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="Collection mode:" />
-          <ComboBox Grid.Column="1" Margin="12,0" MinWidth="150" HorizontalAlignment="Left" AutomationProperties.Name="Collection mode" ItemsSource="{Binding CollectionModes}" SelectedItem="{Binding Tree.SelectedMode}" />
+          <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" Text="{app:Loc CollectionModeLabel}" />
+          <ComboBox Grid.Column="1" Margin="12,0" MinWidth="150" HorizontalAlignment="Left" AutomationProperties.Name="{app:Loc CollectionModeName}" ItemsSource="{Binding CollectionModes}" SelectedValuePath="Mode" DisplayMemberPath="Name" SelectedValue="{Binding Tree.SelectedMode}" />
           <!-- The same panel acts on the tree item, or on the rows selected in the search list. -->
-          <Button Grid.Column="2" Padding="12,5" Command="{Binding Tree.ApplySelectedModeCommand}" Content="Apply" Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
-          <Button Grid.Column="2" Padding="12,5" Command="{Binding Search.ApplySelectedModeCommand}" Content="Apply" ToolTip="Set the mode on the items selected in the search list" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
-          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Tree.ResetLocalRuleCommand}" Content="Reset local rule" Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
-          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Search.ResetRulesCommand}" Content="Reset local rule" ToolTip="Remove the rules set on the items selected in the search list (Del)" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
+          <Button Grid.Column="2" Padding="12,5" Command="{Binding Tree.ApplySelectedModeCommand}" Content="{app:Loc Apply}" Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+          <Button Grid.Column="2" Padding="12,5" Command="{Binding Search.ApplySelectedModeCommand}" Content="{app:Loc Apply}" ToolTip="{app:Loc TipSetModeItemsSelectedSearchList}" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
+          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Tree.ResetLocalRuleCommand}" Content="{app:Loc ResetLocalRule}" Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}" />
+          <Button Grid.Column="3" Margin="8,0,0,0" Padding="12,5" Command="{Binding Search.ResetRulesCommand}" Content="{app:Loc ResetLocalRule}" ToolTip="{app:Loc TipRemoveRulesSetItemsSelectedSearch}" Visibility="{Binding Search.IsActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
           <!-- Undo and redo of every rule change: tree, search list, heaviest files, secret check. -->
           <StackPanel Grid.Column="4" Margin="8,0,0,0" Orientation="Horizontal">
             <Button Padding="9,5" Command="{Binding Tree.UndoRuleChangeCommand}"
                     ToolTip="{Binding Tree.UndoDescription}" ToolTipService.ShowOnDisabled="True"
-                    AutomationProperties.Name="Undo rule change">
+                    AutomationProperties.Name="{app:Loc UndoRuleChange}">
               <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="13" Text="&#xE7A7;" />
             </Button>
             <Button Margin="4,0,0,0" Padding="9,5" Command="{Binding Tree.RedoRuleChangeCommand}"
                     ToolTip="{Binding Tree.RedoDescription}" ToolTipService.ShowOnDisabled="True"
-                    AutomationProperties.Name="Redo rule change">
+                    AutomationProperties.Name="{app:Loc RedoRuleChange}">
               <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="13" Text="&#xE7A6;" />
             </Button>
           </StackPanel>
           <StackPanel Grid.Column="5" Margin="16,0,0,0" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="Folder rules apply recursively. Rules: " />
+              <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{app:Loc FolderRulesApplyRecursively}" />
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Tree.RuleCount}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal">
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Export.GenerationStatus}" TextTrimming="CharacterEllipsis" />
-              <Button Margin="12,0,0,0" Padding="8,2" Command="{Binding Export.CancelCommand}" Content="Cancel" />
-              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputCommand}" Content="Open result" ToolTip="Open the last report, ZIP archive or PDF created" />
-              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputsCommand}" Content="Open outputs" />
+              <Button Margin="12,0,0,0" Padding="8,2" Command="{Binding Export.CancelCommand}" Content="{app:Loc Cancel}" />
+              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputCommand}" Content="{app:Loc OpenResult}" ToolTip="{app:Loc TipOpenResult}" />
+              <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputsCommand}" Content="{app:Loc OpenOutputs}" />
             </StackPanel>
           </StackPanel>
         </Grid>

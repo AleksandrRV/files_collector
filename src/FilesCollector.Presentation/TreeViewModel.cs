@@ -4,6 +4,7 @@ using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Ignore;
 using FilesCollector.Core.Inventory;
 using FilesCollector.Core.Rules;
+using FilesCollector.Presentation.Localization;
 using FilesCollector.Presentation.Services;
 using FilesCollector.Presentation.Session;
 
@@ -43,9 +44,9 @@ namespace FilesCollector.Presentation;
 public sealed partial class TreeViewModel : ObservableObject
 {
     /// <summary>The text under the root while the inventory of the scan root is not ready.</summary>
-    public const string ReadingInventoryText = "Reading the folder...";
+    public static string ReadingInventoryText => UiText.ReadingFolder;
 
-    private const string NoSelectionDetails = "Select a file or folder to view details.";
+    private static string NoSelectionDetails => UiText.SelectFileFolderViewDetails;
 
     /// <summary>More changes in one folder than this replace its children in one update.</summary>
     private const int MaxSingleChanges = 32;
@@ -161,7 +162,7 @@ public sealed partial class TreeViewModel : ObservableObject
         {
             if (node.RelativePath.Length == 0)
             {
-                node.SetChildrenNotLoaded(hasChildren: true, ReadingInventoryText);
+                node.SetChildrenNotLoaded(hasChildren: true, isReadingInventory: true);
                 ApplyFilter();
             }
 
@@ -176,7 +177,7 @@ public sealed partial class TreeViewModel : ObservableObject
 
         Fill(node, folder, tree, _session.GitIgnoreFilter);
         ApplyFilter();
-        _session.StatusText = $"Loaded {node.Children.Count} item(s) from {node.FullPath}";
+        _session.StatusText = UiText.LoadedItemsFrom(node.Children.Count, node.FullPath);
     }
 
     /// <summary>
@@ -201,10 +202,10 @@ public sealed partial class TreeViewModel : ObservableObject
     }
 
     /// <summary>The change Ctrl+Z would undo, for the tooltip of the button; empty when none.</summary>
-    public string UndoDescription => _history.UndoDescription is { } description ? $"Undo: {description} (Ctrl+Z)" : "Nothing to undo";
+    public string UndoDescription => _history.UndoDescription is { } description ? UiText.UndoCtrlZ(description) : UiText.NothingUndo;
 
     /// <summary>The change Ctrl+Y would redo, for the tooltip of the button; empty when none.</summary>
-    public string RedoDescription => _history.RedoDescription is { } description ? $"Redo: {description} (Ctrl+Y)" : "Nothing to redo";
+    public string RedoDescription => _history.RedoDescription is { } description ? UiText.RedoCtrlY(description) : UiText.NothingRedo;
 
     /// <summary>
     /// Sets one rule on several items (the selection of the search list). Folders come first,
@@ -232,7 +233,7 @@ public sealed partial class TreeViewModel : ObservableObject
             !selected.Contains((rule.Kind, rule.RelativePath)) &&
             ordered.Any(target => target.IsDirectory && IsInside(rule.RelativePath, RuleSet.NormalizeRelativePath(target.RelativePath))));
         var folders = ordered.Where(target => target.IsDirectory).ToList();
-        if (!ConfirmCascade(replaced, folders.Count == 1 ? folders[0].RelativePath : $"{folders.Count} folders"))
+        if (!ConfirmCascade(replaced, folders.Count == 1 ? folders[0].RelativePath : DisplayFormat.Folders(folders.Count)))
         {
             return 0;
         }
@@ -250,7 +251,7 @@ public sealed partial class TreeViewModel : ObservableObject
         }
 
         SelectedMode = mode;
-        OnRulesChanged(before, ordered.Count == 1 ? $"{Describe(ordered[0])} → {GetModeText(mode)}" : $"{ordered.Count} items → {GetModeText(mode)}");
+        OnRulesChanged(before, ordered.Count == 1 ? $"{Describe(ordered[0])} → {GetModeText(mode)}" : UiText.ItemsToMode(ordered.Count, GetModeText(mode)));
         return ordered.Count;
     }
 
@@ -271,7 +272,7 @@ public sealed partial class TreeViewModel : ObservableObject
 
         if (removed > 0)
         {
-            OnRulesChanged(before, removed == 1 ? "Reset 1 rule" : $"Reset {removed} rules");
+            OnRulesChanged(before, removed == 1 ? UiText.Reset1Rule : UiText.ResetRules(removed));
         }
 
         return removed;
@@ -302,7 +303,7 @@ public sealed partial class TreeViewModel : ObservableObject
         {
             _session.Rules.LoadRules(change.Before);
             ApplyRuleChange();
-            _session.StatusText = $"Undone: {change.Description}";
+            _session.StatusText = UiText.Undone(change.Description);
         }
     }
 
@@ -316,7 +317,7 @@ public sealed partial class TreeViewModel : ObservableObject
         {
             _session.Rules.LoadRules(change.After);
             ApplyRuleChange();
-            _session.StatusText = $"Redone: {change.Description}";
+            _session.StatusText = UiText.Redone(change.Description);
         }
     }
 
@@ -396,8 +397,8 @@ public sealed partial class TreeViewModel : ObservableObject
         SelectedMode = mode;
         OnRulesChanged(before, $"{Describe(new RuleTarget(node.RelativePath, node.IsDirectory))} → {GetModeText(mode)}");
         _session.StatusText = node.IsDirectory
-            ? $"Directory rule applied recursively: {node.DisplayName} → {GetModeText(mode)}" + (replaced > 0 ? $" ({replaced} rule(s) inside replaced; Ctrl+Z undoes)" : string.Empty)
-            : $"File rule applied: {node.DisplayName} → {GetModeText(mode)}";
+            ? UiText.DirectoryRuleAppliedRecursively(node.DisplayName, GetModeText(mode)) + (replaced > 0 ? UiText.RulesInsideReplacedSuffix(replaced) : string.Empty)
+            : UiText.FileRuleApplied(node.DisplayName, GetModeText(mode));
     }
 
     /// <summary>
@@ -412,21 +413,21 @@ public sealed partial class TreeViewModel : ObservableObject
         }
 
         if (_ui.Dialogs.Confirm(
-            "Replace rules inside the folder",
-            $"{replacedRules} rules inside \"{folder}\" (on files and folders) will be replaced by the folder rule.{Environment.NewLine}{Environment.NewLine}Ctrl+Z brings them back. Continue?",
+            UiText.ReplaceRulesInsideFolder,
+            UiText.RulesInsideFilesFoldersWillReplaced(replacedRules, folder),
             DialogSeverity.Warning))
         {
             return true;
         }
 
-        _session.StatusText = "The folder rule was not applied.";
+        _session.StatusText = UiText.FolderRuleWasNotApplied;
         return false;
     }
 
     private static string Describe(RuleTarget target)
     {
         var name = target.RelativePath[(target.RelativePath.LastIndexOf('/') + 1)..];
-        return target.IsDirectory ? $"folder {name}" : name;
+        return target.IsDirectory ? UiText.FolderTarget(name) : name;
     }
 
     private static bool IsInside(string path, string directory)
@@ -444,12 +445,12 @@ public sealed partial class TreeViewModel : ObservableObject
         var before = _session.Rules.Rules.ToArray();
         if (!_session.Rules.RemoveRule(node.RelativePath, GetRuleKind(node)))
         {
-            _session.StatusText = "The selected item has no local rule.";
+            _session.StatusText = UiText.SelectedItemHasNoLocalRule;
             return;
         }
 
-        OnRulesChanged(before, $"Reset rule of {Describe(new RuleTarget(node.RelativePath, node.IsDirectory))}");
-        _session.StatusText = $"Local rule reset: {node.DisplayName}";
+        OnRulesChanged(before, UiText.ResetRuleOf(Describe(new RuleTarget(node.RelativePath, node.IsDirectory))));
+        _session.StatusText = UiText.LocalRuleReset(node.DisplayName);
     }
 
     /// <summary>A change was made: it is kept for undo and shown.</summary>
@@ -498,8 +499,43 @@ public sealed partial class TreeViewModel : ObservableObject
             // The rule panel edits rules, so it starts from the rule mode, not from a filter outcome.
             SelectedMode = newValue.RuleMode;
             _session.StatusText = newValue.ToolTipText;
-            var reason = newValue.PlanReason is null ? string.Empty : $"{Environment.NewLine}Reason: {newValue.PlanReason}";
-            SelectedNodeDetails = $"Path: {newValue.RelativePath}{Environment.NewLine}Mode: {newValue.EffectiveModeText}{reason}{Environment.NewLine}Source: {newValue.SourceDisplayText}{Environment.NewLine}Status: {newValue.StatusText}";
+        }
+
+        UpdateSelectedNodeDetails();
+    }
+
+    /// <summary>
+    /// The language changed: the nodes shown, the details of the selected node and the
+    /// undo and redo hints are read again. Descriptions of rule changes made before keep
+    /// the language they were made in.
+    /// </summary>
+    public void RefreshTexts()
+    {
+        foreach (var rootNode in RootNodes)
+        {
+            RefreshTexts(rootNode);
+        }
+
+        UpdateSelectedNodeDetails();
+        OnPropertyChanged(nameof(UndoDescription));
+        OnPropertyChanged(nameof(RedoDescription));
+    }
+
+    private static void RefreshTexts(FileTreeNode node)
+    {
+        node.RefreshTexts();
+        foreach (var child in node.Children)
+        {
+            RefreshTexts(child);
+        }
+    }
+
+    private void UpdateSelectedNodeDetails()
+    {
+        if (SelectedNode is { IsPlaceholder: false } node)
+        {
+            var reason = node.PlanReason is null ? string.Empty : UiText.TreeDetailsReason(node.PlanReason);
+            SelectedNodeDetails = UiText.TreeDetails(node.RelativePath, node.EffectiveModeText, reason, node.SourceDisplayText, node.StatusText);
         }
         else
         {
@@ -789,7 +825,7 @@ public sealed partial class TreeViewModel : ObservableObject
         {
             // Only the message under the root while the inventory is read is shown; the
             // placeholder of a folder only gives it an expander.
-            node.IsVisible = node.DisplayName == ReadingInventoryText;
+            node.IsVisible = node.IsReadingInventoryMessage;
             return false;
         }
 
@@ -844,13 +880,6 @@ public sealed partial class TreeViewModel : ObservableObject
 
     private static string GetModeText(CollectionMode mode)
     {
-        return mode switch
-        {
-            CollectionMode.Full => "Full",
-            CollectionMode.Signatures => "Signatures",
-            CollectionMode.Listed => "Listed",
-            CollectionMode.Excluded => "Excluded",
-            _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, null)
-        };
+        return UiText.ModeName(mode);
     }
 }

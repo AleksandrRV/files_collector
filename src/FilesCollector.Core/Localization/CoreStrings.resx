@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="EncodingArabic" xml:space="preserve">
+    <value>Arabic (Windows-1256)</value>
+  </data>
+  <data name="EncodingBaltic" xml:space="preserve">
+    <value>Baltic (Windows-1257)</value>
+  </data>
+  <data name="EncodingCentralEuropean" xml:space="preserve">
+    <value>Central European (Windows-1250)</value>
+  </data>
+  <data name="EncodingChineseSimplified" xml:space="preserve">
+    <value>Chinese Simplified (GBK)</value>
+  </data>
+  <data name="EncodingChineseTraditional" xml:space="preserve">
+    <value>Chinese Traditional (Big5)</value>
+  </data>
+  <data name="EncodingCyrillicDos" xml:space="preserve">
+    <value>Cyrillic DOS (CP866)</value>
+  </data>
+  <data name="EncodingCyrillicKoi8" xml:space="preserve">
+    <value>Cyrillic (KOI8-R)</value>
+  </data>
+  <data name="EncodingCyrillicWindows" xml:space="preserve">
+    <value>Cyrillic (Windows-1251)</value>
+  </data>
+  <data name="EncodingGreek" xml:space="preserve">
+    <value>Greek (Windows-1253)</value>
+  </data>
+  <data name="EncodingHebrew" xml:space="preserve">
+    <value>Hebrew (Windows-1255)</value>
+  </data>
+  <data name="EncodingJapanese" xml:space="preserve">
+    <value>Japanese (Shift_JIS)</value>
+  </data>
+  <data name="EncodingKorean" xml:space="preserve">
+    <value>Korean (Windows-949)</value>
+  </data>
+  <data name="EncodingOemUnitedStates" xml:space="preserve">
+    <value>OEM United States (CP437)</value>
+  </data>
+  <data name="EncodingSystemDefault" xml:space="preserve">
+    <value>System default</value>
+  </data>
+  <data name="EncodingThai" xml:space="preserve">
+    <value>Thai (Windows-874)</value>
+  </data>
+  <data name="EncodingTurkish" xml:space="preserve">
+    <value>Turkish (Windows-1254)</value>
+  </data>
+  <data name="EncodingVietnamese" xml:space="preserve">
+    <value>Vietnamese (Windows-1258)</value>
+  </data>
+  <data name="EncodingWesternEuropean" xml:space="preserve">
+    <value>Western European (Windows-1252)</value>
+  </data>
+  <data name="ImportAlreadyDefined" xml:space="preserve">
+    <value>"{0}" is already defined at {1}[{2}].</value>
+    <comment>Arguments: normalized, path, firstIndex</comment>
+  </data>
+  <data name="ImportArray" xml:space="preserve">
+    <value>an array</value>
+  </data>
+  <data name="ImportArrayStrings" xml:space="preserve">
+    <value>an array of strings</value>
+  </data>
+  <data name="ImportBoolean" xml:space="preserve">
+    <value>the boolean {0}</value>
+    <comment>Arguments: getRawText</comment>
+  </data>
+  <data name="ImportCodePageNotSupportedUse0" xml:space="preserve">
+    <value>Code page {0} is not supported. Use 0 (system default) or one of: {1}.</value>
+    <comment>Arguments: getInt32, supported</comment>
+  </data>
+  <data name="ImportContainsCharactersCannotAppearFileExtension" xml:space="preserve">
+    <value>"{0}" contains characters that cannot appear in a file extension.</value>
+    <comment>Arguments: value</comment>
+  </data>
+  <data name="ImportDefinedMoreThanOncePropertyNames" xml:space="preserve">
+    <value>"{0}" is defined more than once (property names are case-insensitive).</value>
+    <comment>Arguments: canonical</comment>
+  </data>
+  <data name="ImportExpectedNot" xml:space="preserve">
+    <value>expected {0}, not {1}.</value>
+    <comment>Arguments: expected, describe</comment>
+  </data>
+  <data name="ImportExpectedOneNot" xml:space="preserve">
+    <value>expected one of {0}, not {1}.</value>
+    <comment>Arguments: allowed, describe</comment>
+  </data>
+  <data name="ImportExpectedTrueFalseNot" xml:space="preserve">
+    <value>expected true or false, not {0}.</value>
+    <comment>Arguments: describe</comment>
+  </data>
+  <data name="ImportExpectedWholeNumberFromNot" xml:space="preserve">
+    <value>expected a whole number from {0} to {1}, not {2}.</value>
+    <comment>Arguments: minimum, maximum, describe</comment>
+  </data>
+  <data name="ImportExtensionEmptyUseExamplePngNo" xml:space="preserve">
+    <value>the extension is empty; use for example ".png" or "[no extension]".</value>
+  </data>
+  <data name="ImportFileInvalid_One" xml:space="preserve">
+    <value>The preset file is invalid ({0} problem):</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="ImportFileInvalid_Other" xml:space="preserve">
+    <value>The preset file is invalid ({0} problems):</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="ImportFileMustContainJSONObjectNot" xml:space="preserve">
+    <value>the file must contain a JSON object, not {0}.</value>
+    <comment>Arguments: describe</comment>
+  </data>
+  <data name="ImportFileRuleNeedsPathEmptyPath" xml:space="preserve">
+    <value>a file rule needs a path; an empty path means the scan root and is valid for "Directory" rules only.</value>
+  </data>
+  <data name="ImportMoreProblems" xml:space="preserve">
+    <value>- ... {0} more</value>
+    <comment>Arguments: count</comment>
+  </data>
+  <data name="ImportMustNotContainEmptySegments" xml:space="preserve">
+    <value>"{0}" must not contain empty, "." or ".." segments.</value>
+    <comment>Arguments: value</comment>
+  </data>
+  <data name="ImportNameContainsCharactersNotAllowedFile" xml:space="preserve">
+    <value>the name contains characters that are not allowed in file names (&lt; &gt; : " / \ | ? *).</value>
+  </data>
+  <data name="ImportNameLongerThanCharacters" xml:space="preserve">
+    <value>the name is longer than {0} characters.</value>
+    <comment>Arguments: maxNameLength</comment>
+  </data>
+  <data name="ImportNotAllowedExpectedOne" xml:space="preserve">
+    <value>"{0}" is not allowed; expected one of {1}.</value>
+    <comment>Arguments: text, allowed</comment>
+  </data>
+  <data name="ImportNotRelativePathUseSeparatedPaths" xml:space="preserve">
+    <value>"{0}" is not a relative path; use "/"-separated paths relative to the scan root, for example "src/App.cs".</value>
+    <comment>Arguments: value</comment>
+  </data>
+  <data name="ImportNumber" xml:space="preserve">
+    <value>the number {0}</value>
+    <comment>Arguments: getRawText</comment>
+  </data>
+  <data name="ImportObject" xml:space="preserve">
+    <value>an object</value>
+  </data>
+  <data name="ImportOnlyLastExtensionMatchedUseInstead" xml:space="preserve">
+    <value>only the last extension is matched; use "{0}" instead of "{1}".</value>
+    <comment>Arguments: getExtension, trimmed</comment>
+  </data>
+  <data name="ImportOutRangeExpected" xml:space="preserve">
+    <value>{0} is out of range; expected {1} to {2}.</value>
+    <comment>Arguments: number, minimum, maximum</comment>
+  </data>
+  <data name="ImportPropertyRequiredExamplePng" xml:space="preserve">
+    <value>the property is required, for example ".png".</value>
+  </data>
+  <data name="ImportPropertyRequiredExampleSrcAppCs" xml:space="preserve">
+    <value>the property is required, for example "src/App.cs".</value>
+  </data>
+  <data name="ImportPropertyRequiredWhenGitIgnoreModeCustomExample" xml:space="preserve">
+    <value>the property is required when gitIgnoreMode is "Custom", for example ".gitignore".</value>
+  </data>
+  <data name="ImportSameRuleAlreadyDefined" xml:space="preserve">
+    <value>the same {0} rule is already defined at {1}[{2}].</value>
+    <comment>Arguments: toLowerInvariant, path, firstIndex</comment>
+  </data>
+  <data name="ImportString" xml:space="preserve">
+    <value>a string</value>
+  </data>
+  <data name="ImportStringNull" xml:space="preserve">
+    <value>a string or null</value>
+  </data>
+  <data name="ImportStringValue" xml:space="preserve">
+    <value>the string {0}</value>
+    <comment>Arguments: getRawText</comment>
+  </data>
+  <data name="ImportUndefinedValue" xml:space="preserve">
+    <value>an undefined value</value>
+  </data>
+  <data name="ImportUnknownPropertyDidYouMean" xml:space="preserve">
+    <value>unknown property; did you mean "{0}"?</value>
+    <comment>Arguments: suggestion</comment>
+  </data>
+  <data name="PrefixPresetNameInvalidCharacters" xml:space="preserve">
+    <value>The prefix preset name contains invalid file-name characters.</value>
+  </data>
+  <data name="PrefixPresetNameRequired" xml:space="preserve">
+    <value>A prefix preset name is required.</value>
+  </data>
+  <data name="PrefixPresetNameTaken" xml:space="preserve">
+    <value>A prefix preset with this name already exists.</value>
+  </data>
+  <data name="PresetNameInvalidCharacters" xml:space="preserve">
+    <value>The preset name contains invalid file-name characters.</value>
+  </data>
+  <data name="PresetNameRequired" xml:space="preserve">
+    <value>A preset name is required.</value>
+  </data>
+  <data name="PresetNameTaken" xml:space="preserve">
+    <value>A preset with this name already exists.</value>
+  </data>
+  <data name="ScanRootAdvice" xml:space="preserve">
+    <value>Choose the folder of one project instead, for example C:\Projects\MyApp.</value>
+  </data>
+  <data name="ScanRootContainsYourUserFolderDocumentsDownloads" xml:space="preserve">
+    <value>{0} contains your user folder ({1}) with documents, downloads, browser data and keys, and reading all of it takes a long time.</value>
+    <comment>Arguments: normalized, normalize</comment>
+  </data>
+  <data name="ScanRootWholeDriveReadingTakesLongTime" xml:space="preserve">
+    <value>{0} is a whole drive. Reading it takes a long time, and a report of it would gather private files (keys, passwords, documents) of every program and user.</value>
+    <comment>Arguments: normalized</comment>
+  </data>
+  <data name="ScanRootYourDownloadsFolderHoldsUnrelatedFiles" xml:space="preserve">
+    <value>{0} is your Downloads folder. It holds unrelated files from everywhere, often installers, archives and private documents.</value>
+    <comment>Arguments: normalized</comment>
+  </data>
+  <data name="ScanRootYourUserFolderHoldsDocumentsDownloads" xml:space="preserve">
+    <value>{0} is your user folder. It holds documents, downloads, browser data and keys (for example .ssh), and reading all of it takes a long time.</value>
+    <comment>Arguments: normalized</comment>
+  </data>
+  <data name="SecretMatchAtLine" xml:space="preserve">
+    <value>line {0}: {1}</value>
+    <comment>Arguments: line, description</comment>
+  </data>
+  <data name="SecretRuleAiApiKey" xml:space="preserve">
+    <value>An OpenAI or Anthropic API key.</value>
+  </data>
+  <data name="SecretRuleAssignedSecret" xml:space="preserve">
+    <value>A password, key or token assigned in code or configuration.</value>
+  </data>
+  <data name="SecretRuleAwsAccessKey" xml:space="preserve">
+    <value>An AWS access key ID.</value>
+  </data>
+  <data name="SecretRuleAwsSecretKey" xml:space="preserve">
+    <value>An AWS secret access key.</value>
+  </data>
+  <data name="SecretRuleAzureStorageKey" xml:space="preserve">
+    <value>An Azure storage account key.</value>
+  </data>
+  <data name="SecretRuleConfigSecret" xml:space="preserve">
+    <value>A password, key or token in a configuration file.</value>
+  </data>
+  <data name="SecretRuleConnectionStringPassword" xml:space="preserve">
+    <value>A password in a connection string.</value>
+  </data>
+  <data name="SecretRuleEnvFile" xml:space="preserve">
+    <value>An environment file (.env); such files usually hold passwords and keys.</value>
+  </data>
+  <data name="SecretRuleEnvSecret" xml:space="preserve">
+    <value>A password, key or token in an environment variable assignment.</value>
+  </data>
+  <data name="SecretRuleGithubToken" xml:space="preserve">
+    <value>A GitHub token.</value>
+  </data>
+  <data name="SecretRuleGitlabToken" xml:space="preserve">
+    <value>A GitLab personal access token.</value>
+  </data>
+  <data name="SecretRuleGoogleApiKey" xml:space="preserve">
+    <value>A Google API key.</value>
+  </data>
+  <data name="SecretRuleJwt" xml:space="preserve">
+    <value>A JSON Web Token.</value>
+  </data>
+  <data name="SecretRuleNpmToken" xml:space="preserve">
+    <value>An npm access token.</value>
+  </data>
+  <data name="SecretRulePrivateKey" xml:space="preserve">
+    <value>A private key block (-----BEGIN ... PRIVATE KEY-----).</value>
+  </data>
+  <data name="SecretRulePrivateKeyFile" xml:space="preserve">
+    <value>A key or certificate store file (.pem, .key, .pfx, ...).</value>
+  </data>
+  <data name="SecretRuleSecretsFile" xml:space="preserve">
+    <value>A file meant for secrets or credentials.</value>
+  </data>
+  <data name="SecretRuleSlackToken" xml:space="preserve">
+    <value>A Slack token or webhook.</value>
+  </data>
+  <data name="SecretRuleSshKeyFile" xml:space="preserve">
+    <value>A private SSH key file.</value>
+  </data>
+  <data name="SecretRuleStripeKey" xml:space="preserve">
+    <value>A live Stripe secret key.</value>
+  </data>
+  <data name="SecretRuleUrlCredentials" xml:space="preserve">
+    <value>A URL with a user name and password.</value>
+  </data>
+  <data name="UnknownPropertyAllowed" xml:space="preserve">
+    <value>unknown property; allowed: {0}.</value>
+    <comment>Arguments: allowed</comment>
+  </data>
+</root>
