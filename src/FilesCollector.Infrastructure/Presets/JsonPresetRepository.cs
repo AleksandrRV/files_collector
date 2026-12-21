@@ -77,6 +77,13 @@ public sealed class JsonPresetRepository : IPresetRepository
         lock (_syncRoot)
         {
             EnsureStorage();
+            if (preset.Id != PresetDefaults.DefaultPresetId)
+            {
+                // The default preset exists before any other is saved, so another preset can
+                // never take its name (it would then fail to be created and the list to load).
+                EnsureDefaultPreset();
+            }
+
             var existingPresets = LoadPresetsWithoutInitialization();
             var existing = existingPresets.FirstOrDefault(item => item.Id == preset.Id);
             var now = DateTimeOffset.Now;

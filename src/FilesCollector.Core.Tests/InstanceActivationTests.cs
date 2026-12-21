@@ -67,7 +67,7 @@ public sealed class InstanceActivationTests
         var result = await InstanceActivationClient.RequestActivationAsync(UniquePipeName(), ShortTimeout);
 
         result.Should().Be(InstanceActivationResult.NotResponding);
-        stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
+        stopwatch.Elapsed.Should().BeLessThan(TimeBudget.Of(TimeSpan.FromSeconds(5)));
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class InstanceActivationTests
         var stopwatch = Stopwatch.StartNew();
         server.Dispose();
         server.Dispose();
-        stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3));
+        stopwatch.Elapsed.Should().BeLessThan(TimeBudget.Of(TimeSpan.FromSeconds(3)));
 
         (await InstanceActivationClient.RequestActivationAsync(pipeName, ShortTimeout)).Should().Be(InstanceActivationResult.NotResponding);
     }

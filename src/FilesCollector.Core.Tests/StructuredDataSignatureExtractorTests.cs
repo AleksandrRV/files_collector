@@ -792,7 +792,7 @@ public sealed class StructuredDataSignatureExtractorTests
         var result = Extractor.Extract(kind, source, SignatureOptions.Default);
 
         result.ErrorCode.Should().NotBe(ReasonCodes.SignatureExtractionFailed);
-        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5));
+        watch.Elapsed.Should().BeLessThan(TimeBudget.Of(TimeSpan.FromSeconds(5)));
         (result.Content?.Length ?? 0).Should().BeLessThan(2_000_000, "an outline is bounded");
         if (kind == "merge-chain.yaml")
         {

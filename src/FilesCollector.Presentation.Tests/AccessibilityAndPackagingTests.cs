@@ -112,6 +112,18 @@ public sealed class AccessibilityAndPackagingTests
     }
 
     [Fact]
+    public void Item20_the_name_dialog_takes_every_color_from_the_theme()
+    {
+        // Audit item 20: the dialog for a name stayed light in the dark theme. It is built in
+        // code, so it must follow the theme through resource references, like the XAML windows.
+        var code = File.ReadAllText(AppFiles.Find("TextInputDialog.cs"));
+
+        code.Should().Contain("SetResourceReference(BackgroundProperty, \"AppBackgroundBrush\")")
+            .And.Contain("SetResourceReference(TextBlock.ForegroundProperty, \"TextPrimaryBrush\")");
+        code.Should().NotContain("Brushes.").And.NotContain("Colors.").And.NotContain("new SolidColorBrush", "a fixed color would not follow the theme");
+    }
+
+    [Fact]
     public void The_manifest_makes_the_program_sharp_at_every_scale_and_allows_long_paths()
     {
         var manifest = XDocument.Load(AppFiles.Find("app.manifest"));

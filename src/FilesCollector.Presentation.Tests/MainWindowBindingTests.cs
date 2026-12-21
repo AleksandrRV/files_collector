@@ -212,6 +212,25 @@ public sealed partial class MainWindowBindingTests
         KeyBindings("QuickReportWindow.xaml", key, modifiers).Should().ContainSingle().Which.Attribute("Command")!.Value.Should().Be($"{{Binding {command}}}");
     }
 
+    private static readonly string[] WindowFiles = ["MainWindow.xaml", "QuickReportWindow.xaml"];
+
+    [Fact]
+    public void Every_automation_id_the_UI_tests_look_for_is_in_the_window_markup_once()
+    {
+        // WPF takes AutomationProperties.AutomationId, or x:Name when no id is set.
+        var ids = WindowFiles
+            .SelectMany(file => XDocument.Load(FindXaml(file)).Descendants())
+            .SelectMany(element => element.Attributes())
+            .Where(attribute => attribute.Name.LocalName == "AutomationProperties.AutomationId" || attribute.Name == Xaml + "Name")
+            .Select(attribute => attribute.Value)
+            .ToList();
+
+        FilesCollector.UiTests.AutomationIds.All.Should().OnlyHaveUniqueItems()
+            .And.OnlyContain(id => ids.Count(candidate => candidate == id) == 1, "a UI test finds the element by this id");
+        var code = string.Concat(Directory.EnumerateFiles(Path.GetDirectoryName(FindXaml("MainWindow.xaml"))!, "*.cs").Select(File.ReadAllText));
+        FilesCollector.UiTests.AutomationIds.SetInCode.Should().OnlyContain(id => code.Contains($"SetAutomationId(this, \"{id}\")", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("QuickReport.CreateReportCommand")]
     [InlineData("QuickReport.CopyToClipboardCommand")]

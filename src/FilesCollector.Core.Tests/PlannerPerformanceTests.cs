@@ -21,7 +21,7 @@ namespace FilesCollector.Core.Tests;
 public sealed class PlannerPerformanceTests
 {
     private const int FileCount = 100_000;
-    private static readonly TimeSpan Limit = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan Limit = TimeBudget.Of(TimeSpan.FromMilliseconds(200));
 
     private readonly ITestOutputHelper _output;
 

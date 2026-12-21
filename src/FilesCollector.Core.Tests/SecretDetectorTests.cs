@@ -188,7 +188,7 @@ public sealed class SecretDetectorTests
         stopwatch.Stop();
 
         matches.Should().BeEmpty();
-        stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2), "about 1.3 MB of code (here {0} ms)", stopwatch.ElapsedMilliseconds);
+        stopwatch.Elapsed.Should().BeLessThan(TimeBudget.Of(TimeSpan.FromSeconds(2)), "about 1.3 MB of code (here {0} ms)", stopwatch.ElapsedMilliseconds);
     }
 
     [Fact]

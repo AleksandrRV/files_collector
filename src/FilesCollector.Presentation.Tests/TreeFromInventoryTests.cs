@@ -3,6 +3,7 @@ using System.Diagnostics;
 using FilesCollector.Core.Inventory;
 using FilesCollector.Core.Presets;
 using FilesCollector.Core.Rules;
+using FilesCollector.Core.Tests;
 using FluentAssertions;
 using Xunit;
 
@@ -227,7 +228,7 @@ public sealed class TreeFromInventoryTests : IDisposable
 
         big.Children.Should().HaveCount(FileCount + FolderCount);
         big.Children.Take(FolderCount).Should().OnlyContain(node => node.IsDirectory, "folders come first");
-        stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1), "the children come from memory (here {0} ms)", stopwatch.ElapsedMilliseconds);
+        stopwatch.Elapsed.Should().BeLessThan(TimeBudget.Of(TimeSpan.FromSeconds(1)), "the children come from memory (here {0} ms)", stopwatch.ElapsedMilliseconds);
 
         var changes = Record(big.Children);
         stopwatch.Restart();
@@ -237,7 +238,7 @@ public sealed class TreeFromInventoryTests : IDisposable
         changes.Should().Equal([NotifyCollectionChangedAction.Add], "one new file is one new row");
         big.Children.Should().HaveCount(FileCount + FolderCount + 1);
         Node(big, "File05000a.cs").Should().BeSameAs(big.Children[FolderCount + 5001]);
-        updateTime.Should().BeLessThan(TimeSpan.FromSeconds(2));
+        updateTime.Should().BeLessThan(TimeBudget.Of(TimeSpan.FromSeconds(2)));
 
         // A full walk makes new entry objects: the rows stay all the same.
         changes.Clear();

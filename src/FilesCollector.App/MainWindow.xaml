@@ -4,6 +4,7 @@
         xmlns:app="clr-namespace:FilesCollector.App"
         xmlns:presentation="clr-namespace:FilesCollector.Presentation;assembly=FilesCollector.Presentation"
         xmlns:rules="clr-namespace:FilesCollector.Core.Rules;assembly=FilesCollector.Core"
+        AutomationProperties.AutomationId="MainWindow"
         Title="Files Collector"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource TextPrimaryBrush}"
@@ -218,31 +219,31 @@
         <Button Grid.Column="4"
                 Margin="0,0,8,0"
                 Padding="12,6"
-                Command="{Binding OpenQuickReportCommand}"
+                AutomationProperties.AutomationId="QuickReportButton" Command="{Binding OpenQuickReportCommand}"
                 Content="{app:Loc QuickReportEllipsis}"
                 ToolTip="{app:Loc TipReportFilesFoldersYouListOne}" />
         <Button Grid.Column="5"
                 Margin="0,0,8,0"
                 MinWidth="140"
                 Padding="12,6"
-                Command="{Binding Export.CopyReportToClipboardCommand}"
+                AutomationProperties.AutomationId="CopyToClipboardButton" Command="{Binding Export.CopyReportToClipboardCommand}"
                 Content="{app:Loc CopyClipboard}"
                 ToolTip="{app:Loc TipCreateReportPutTextClipboardReady}" />
         <Button Grid.Column="6"
                 Margin="0,0,8,0"
                 MinWidth="110"
                 Padding="12,6"
-                Command="{Binding Export.ExportArchiveCommand}"
+                AutomationProperties.AutomationId="ZipArchiveButton" Command="{Binding Export.ExportArchiveCommand}"
                 Content="{app:Loc ZipArchive}"
                 ToolTip="{app:Loc TipZipExport}" />
         <Button Grid.Column="7"
                 Margin="0,0,8,0"
                 MinWidth="70"
                 Padding="12,6"
-                Command="{Binding Export.ExportPdfCommand}"
+                AutomationProperties.AutomationId="PdfButton" Command="{Binding Export.ExportPdfCommand}"
                 Content="{app:Loc Pdf}"
                 ToolTip="{app:Loc TipPdfExport}" />
-        <Button Grid.Column="8" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" Command="{Binding Export.GenerateReportCommand}" Content="{app:Loc CreateReport}"
+        <Button Grid.Column="8" MinWidth="140" Padding="16,6" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="CreateReportButton" Command="{Binding Export.GenerateReportCommand}" Content="{app:Loc CreateReport}"
                 ToolTip="{app:Loc TipCreateReportCtrlEnter}" />
       </Grid>
 
@@ -304,7 +305,7 @@
           </GridSplitter.Template>
         </GridSplitter>
         <TabControl Grid.Column="0">
-          <TabItem Header="{app:Loc Preset}">
+          <TabItem AutomationProperties.AutomationId="PresetTab" Header="{app:Loc Preset}">
             <StackPanel Margin="10">
               <ComboBox ItemTemplate="{StaticResource PresetNameItemTemplate}"
                         AutomationProperties.Name="{app:Loc Preset}" ItemsSource="{Binding Presets.Items}"
@@ -316,7 +317,7 @@
                 <TextBlock Text="{app:Loc RememberScanRootPreset}" TextWrapping="Wrap" />
               </CheckBox>
               <WrapPanel Margin="0,10,0,0">
-                <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.NewCommand}" Content="{app:Loc New}" />
+                <Button Margin="0,0,8,8" Padding="10,4" AutomationProperties.AutomationId="NewPresetButton" Command="{Binding Presets.NewCommand}" Content="{app:Loc New}" />
                 <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.SaveCommand}" Content="{app:Loc Save}" />
                 <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.SaveAsCommand}" Content="{app:Loc SaveAs}" />
                 <Button Margin="0,0,8,8" Padding="10,4" Command="{Binding Presets.RenameCommand}" Content="{app:Loc Rename}" />
@@ -327,7 +328,7 @@
               </WrapPanel>
             </StackPanel>
           </TabItem>
-          <TabItem Header="{app:Loc Formats}">
+          <TabItem AutomationProperties.AutomationId="FormatsTab" Header="{app:Loc Formats}">
             <DockPanel Margin="8">
               <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                 <TextBlock DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center" Text="{app:Loc DefaultModeLabel}" />
@@ -364,7 +365,7 @@
               </DataGrid>
             </DockPanel>
           </TabItem>
-          <TabItem Header="{app:Loc Filters}">
+          <TabItem AutomationProperties.AutomationId="FiltersTab" Header="{app:Loc Filters}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <CheckBox Content="{app:Loc IncludeHiddenFiles}" IsChecked="{Binding Filters.IncludeHidden}" />
@@ -446,7 +447,7 @@
               </StackPanel>
             </ScrollViewer>
           </TabItem>
-          <TabItem Header="{app:Loc Prefix}">
+          <TabItem AutomationProperties.AutomationId="PrefixTab" Header="{app:Loc Prefix}">
             <StackPanel Margin="10">
               <ComboBox ItemTemplate="{StaticResource PresetNameItemTemplate}"
                         AutomationProperties.Name="{app:Loc PrefixPreset}" ItemsSource="{Binding PrefixPresets.Items}"
@@ -528,11 +529,11 @@
                   <CheckBox Margin="0,0,14,0" VerticalAlignment="Center" Content="{app:Loc IncludeFolders}" IsChecked="{Binding Settings.SearchIncludeFolders}" ToolTip="{app:Loc TipAlsoListFoldersWhosePathContains}" />
                   <CheckBox Margin="0,0,18,0" VerticalAlignment="Center" Content="{app:Loc FullPaths}" IsChecked="{Binding Settings.SearchShowAbsolutePaths}" ToolTip="{app:Loc TipShowFullPathsInsteadPathsFrom}" />
                   <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" Text="{app:Loc RuleForSelectedLabel}" />
-                  <Button Margin="0,0,4,0" Padding="8,2" Content="{app:Loc RuleButtonFull}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" ToolTip="{app:Loc TipFullKey1}" />
-                  <Button Margin="0,0,4,0" Padding="8,2" Content="{app:Loc RuleButtonSignatures}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" ToolTip="{app:Loc TipSignaturesKey2}" />
-                  <Button Margin="0,0,4,0" Padding="8,2" Content="{app:Loc RuleButtonListed}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" ToolTip="{app:Loc TipListedKey3}" />
-                  <Button Margin="0,0,4,0" Padding="8,2" Content="{app:Loc RuleButtonExcluded}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" ToolTip="{app:Loc TipExcludedKey4}" />
-                  <Button Padding="8,2" Content="{app:Loc RuleButtonReset}" Command="{Binding Search.ResetRulesCommand}" ToolTip="{app:Loc TipRemoveRulesSetSelectedItemsThemselves}" />
+                  <Button Margin="0,0,4,0" Padding="8,2" AutomationProperties.AutomationId="SearchRuleFull" Content="{app:Loc RuleButtonFull}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Full}" ToolTip="{app:Loc TipFullKey1}" />
+                  <Button Margin="0,0,4,0" Padding="8,2" AutomationProperties.AutomationId="SearchRuleSignatures" Content="{app:Loc RuleButtonSignatures}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Signatures}" ToolTip="{app:Loc TipSignaturesKey2}" />
+                  <Button Margin="0,0,4,0" Padding="8,2" AutomationProperties.AutomationId="SearchRuleListed" Content="{app:Loc RuleButtonListed}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Listed}" ToolTip="{app:Loc TipListedKey3}" />
+                  <Button Margin="0,0,4,0" Padding="8,2" AutomationProperties.AutomationId="SearchRuleExcluded" Content="{app:Loc RuleButtonExcluded}" Command="{Binding Search.ApplyModeCommand}" CommandParameter="{x:Static rules:CollectionMode.Excluded}" ToolTip="{app:Loc TipExcludedKey4}" />
+                  <Button Padding="8,2" AutomationProperties.AutomationId="SearchRuleReset" Content="{app:Loc RuleButtonReset}" Command="{Binding Search.ResetRulesCommand}" ToolTip="{app:Loc TipRemoveRulesSetSelectedItemsThemselves}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -543,7 +544,7 @@
             <TreeView
                       AutomationProperties.Name="{app:Loc FileTree}"
                       Visibility="{Binding Search.IsTreeVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
-                      ItemsSource="{Binding Tree.RootNodes}"
+                      AutomationProperties.AutomationId="FileTree" ItemsSource="{Binding Tree.RootNodes}"
                       VirtualizingPanel.IsVirtualizing="True"
                       VirtualizingPanel.VirtualizationMode="Recycling"
                       VirtualizingPanel.ScrollUnit="Pixel"
@@ -725,7 +726,7 @@
             </Border>
             </Grid>
           </TabItem>
-          <TabItem Header="{app:Loc Preview}">
+          <TabItem AutomationProperties.AutomationId="PreviewTab" Header="{app:Loc Preview}">
             <DockPanel Margin="8">
               <!-- The files that take the most of the report; each can be excluded in one click (Ctrl+Z undoes). -->
               <Expander DockPanel.Dock="Top" Margin="0,0,0,8" IsExpanded="True"
@@ -777,7 +778,7 @@
               </Expander>
               <TextBox IsReadOnly="True"
                        AcceptsReturn="True"
-                       AutomationProperties.Name="{app:Loc ReportPreview}" Text="{Binding Plan.PreviewText, Mode=OneWay}"
+                       AutomationProperties.Name="{app:Loc ReportPreview}" AutomationProperties.AutomationId="ReportPreview" Text="{Binding Plan.PreviewText, Mode=OneWay}"
                        TextWrapping="NoWrap"
                        VerticalScrollBarVisibility="Auto"
                        HorizontalScrollBarVisibility="Auto"
@@ -785,9 +786,9 @@
                        FontSize="12" />
             </DockPanel>
           </TabItem>
-          <TabItem Header="{app:Loc History}">
+          <TabItem AutomationProperties.AutomationId="HistoryTab" Header="{app:Loc History}">
             <DockPanel Margin="8">
-              <DataGrid AutomationProperties.Name="{app:Loc ReportHistory}" ItemsSource="{Binding History.Items}"
+              <DataGrid AutomationProperties.Name="{app:Loc ReportHistory}" AutomationProperties.AutomationId="HistoryGrid" ItemsSource="{Binding History.Items}"
                         ColumnHeaderStyle="{StaticResource DataGridColumnHeaderStyle}"
                         SelectionMode="Single"
                         IsReadOnly="True">
@@ -809,7 +810,7 @@
               </DataGrid>
             </DockPanel>
           </TabItem>
-          <TabItem Header="{app:Loc Settings}">
+          <TabItem AutomationProperties.AutomationId="SettingsTab" Header="{app:Loc Settings}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="10">
                 <TextBlock Foreground="{DynamicResource TextSecondaryBrush}"
@@ -967,7 +968,7 @@
               <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Tree.RuleCount}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal">
-              <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" Text="{Binding Export.GenerationStatus}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Foreground="{DynamicResource TextSecondaryBrush}" AutomationProperties.AutomationId="GenerationStatus" Text="{Binding Export.GenerationStatus}" TextTrimming="CharacterEllipsis" />
               <Button Margin="12,0,0,0" Padding="8,2" Command="{Binding Export.CancelCommand}" Content="{app:Loc Cancel}" />
               <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputCommand}" Content="{app:Loc OpenResult}" ToolTip="{app:Loc TipOpenResult}" />
               <Button Margin="8,0,0,0" Padding="8,2" Command="{Binding Export.OpenOutputsCommand}" Content="{app:Loc OpenOutputs}" />

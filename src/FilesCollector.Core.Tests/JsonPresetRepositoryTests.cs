@@ -123,6 +123,54 @@ public sealed class JsonPresetRepositoryTests : IDisposable
         repository.Get(PresetDefaults.DefaultPresetId).Should().NotBeNull();
     }
 
+    [Fact]
+    public void A_deleted_preset_leaves_the_list_and_a_second_delete_reports_nothing_to_delete()
+    {
+        var repository = CreateRepository();
+        var preset = PresetDefaults.CreateDefault(DateTimeOffset.Now);
+        preset.Id = Guid.NewGuid();
+        preset.Name = "Temporary";
+        repository.Save(preset);
+
+        repository.Delete(preset.Id).Should().BeTrue();
+
+        repository.Get(preset.Id).Should().BeNull();
+        CreateRepository().GetAll().Select(item => item.Name).Should().Equal("Default");
+        repository.Delete(preset.Id).Should().BeFalse("the file is gone");
+    }
+
+    [Fact]
+    public void A_damaged_preset_file_is_skipped_and_the_others_stay_usable()
+    {
+        var repository = CreateRepository();
+        var preset = PresetDefaults.CreateDefault(DateTimeOffset.Now);
+        preset.Id = Guid.NewGuid();
+        preset.Name = "Damaged";
+        repository.Save(preset);
+        File.WriteAllText(Path.Combine(PresetsDirectory, $"{preset.Id:N}.json"), "{ not json");
+
+        var reopened = CreateRepository();
+
+        reopened.Get(preset.Id).Should().BeNull();
+        reopened.GetAll().Select(item => item.Name).Should().Equal("Default");
+    }
+
+    [Fact]
+    public void A_name_that_is_taken_is_refused_when_saving()
+    {
+        var repository = CreateRepository();
+        var preset = PresetDefaults.CreateDefault(DateTimeOffset.Now);
+        preset.Id = Guid.NewGuid();
+        preset.Name = " default ";
+
+        var save = () => repository.Save(preset);
+
+        save.Should().Throw<ArgumentException>();
+        repository.GetAll().Should().ContainSingle();
+    }
+
+    private string PresetsDirectory => new AppPaths(Path.Combine(_testDirectory, "files-collector", "FilesCollector.exe"), _testDirectory).PresetsDirectory;
+
     public void Dispose()
     {
         if (Directory.Exists(_testDirectory))

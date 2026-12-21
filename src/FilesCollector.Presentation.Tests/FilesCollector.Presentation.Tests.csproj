@@ -14,6 +14,22 @@
     -->
     <NoWarn>$(NoWarn);CA1707;CA1873</NoWarn>
   </PropertyGroup>
+  <!--
+    Line coverage, measured only when run-tests.bat with its coverage option passes CollectCoverage=true
+    (coverlet.msbuild). This project measures Presentation (the view models); each of them must reach 80 % of lines.
+    Generated code is left out: the typed texts (*.Generated.cs) and the code of source
+    generators (marked GeneratedCode).
+  -->
+  <PropertyGroup Condition="'$(CollectCoverage)' == 'true'">
+    <Include>[FilesCollector.Presentation]*</Include>
+    <ExcludeByFile>**/*.Generated.cs</ExcludeByFile>
+    <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+    <Threshold>80</Threshold>
+    <ThresholdType>line</ThresholdType>
+    <ThresholdStat>minimum</ThresholdStat>
+    <CoverletOutputFormat>cobertura,json</CoverletOutputFormat>
+    <CoverletOutput>$(MSBuildThisFileDirectory)../../artifacts/coverage/presentation/</CoverletOutput>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../FilesCollector.Core/FilesCollector.Core.csproj" />
     <ProjectReference Include="../FilesCollector.Infrastructure/FilesCollector.Infrastructure.csproj" />
@@ -30,9 +46,17 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="coverlet.msbuild">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
   <ItemGroup>
     <!-- Reads back the text of a PDF the way a viewer copies it; the same file as in the Core tests. -->
     <Compile Include="../FilesCollector.Core.Tests/PdfTestReader.cs" Link="PdfTestReader.cs" />
+    <!-- The time limits of the speed tests, larger in a coverage run; the same file as in the Core tests. -->
+    <Compile Include="../FilesCollector.Core.Tests/TimeBudget.cs" Link="TimeBudget.cs" />
+    <!-- The automation ids of the UI tests (Windows only), checked against the window markup here. -->
+    <Compile Include="../FilesCollector.UiTests/AutomationIds.cs" Link="AutomationIds.cs" />
   </ItemGroup>
 </Project>

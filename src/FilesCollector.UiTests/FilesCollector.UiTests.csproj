@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    UI tests of the WPF windows through UI Automation (FlaUI): the real FilesCollector.App.exe
+    is started, driven with the mouse and keyboard and checked; screenshots for the
+    documentation are saved. Run them with run-ui-tests.bat on Windows, on an unlocked desktop,
+    without touching the mouse and keyboard meanwhile.
+
+    The project is in the solution but is not built with it (no "Build" mark in the solution
+    configurations): run-tests.bat, build-portable.bat and a solution build stay independent of
+    the desktop and of this project. run-ui-tests.bat builds it together with the application.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <IsTestProject>true</IsTestProject>
+    <!-- CA1707: test names use underscores (Method_Scenario_Result). -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Where the application under test and the screenshots are. -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>AppOutputDirectory</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../FilesCollector.App/bin/$(Configuration)/net10.0-windows/</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RepositoryRoot</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Built first, not referenced: the tests start the EXE as a separate process. -->
+    <ProjectReference Include="../FilesCollector.App/FilesCollector.App.csproj" ReferenceOutputAssembly="false" />
+    <!-- The data folder of the application is prepared with its own classes. -->
+    <ProjectReference Include="../FilesCollector.Core/FilesCollector.Core.csproj" />
+    <ProjectReference Include="../FilesCollector.Infrastructure/FilesCollector.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FlaUI.UIA3" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="FluentAssertions" />
+  </ItemGroup>
+</Project>

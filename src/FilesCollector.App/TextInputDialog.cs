@@ -26,6 +26,8 @@ public sealed class TextInputDialog : Window
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
+        // The UI tests find the dialog by this id (the title is translated).
+        AutomationProperties.SetAutomationId(this, "TextInputDialog");
         SetResourceReference(BackgroundProperty, "AppBackgroundBrush");
 
         var promptText = new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap };

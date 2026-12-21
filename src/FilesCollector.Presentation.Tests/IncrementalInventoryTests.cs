@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using FilesCollector.Core.Inventory;
+using FilesCollector.Core.Tests;
 using FilesCollector.Infrastructure;
 using FilesCollector.Infrastructure.FileSystem;
 using FilesCollector.Infrastructure.Inventory;
@@ -39,7 +40,7 @@ public sealed class IncrementalInventoryTests : IDisposable
         stopwatch.Stop();
         host.WaitForPlan();
 
-        stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3), "changes are batched for at most a second (here {0} ms)", stopwatch.ElapsedMilliseconds);
+        stopwatch.Elapsed.Should().BeLessThan(TimeBudget.Of(TimeSpan.FromSeconds(3)), "changes are batched for at most a second (here {0} ms)", stopwatch.ElapsedMilliseconds);
         store!.RefreshedRoots.Should().ContainSingle("only the startup refresh walked the disk");
         store.AppliedChanges.Should().NotBeEmpty();
         host.ViewModel.Plan.FullCount.Should().Be(2);

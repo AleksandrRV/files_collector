@@ -15,6 +15,22 @@
     -->
     <NoWarn>$(NoWarn);CA1707;CA1873</NoWarn>
   </PropertyGroup>
+  <!--
+    Line coverage, measured only when run-tests.bat with its coverage option passes CollectCoverage=true
+    (coverlet.msbuild). This project measures Core, Infrastructure and Extractors; each of them must reach 80 % of lines.
+    Generated code is left out: the typed texts (*.Generated.cs) and the code of source
+    generators (marked GeneratedCode).
+  -->
+  <PropertyGroup Condition="'$(CollectCoverage)' == 'true'">
+    <Include>[FilesCollector.Core]*,[FilesCollector.Infrastructure]*,[FilesCollector.Extractors]*</Include>
+    <ExcludeByFile>**/*.Generated.cs</ExcludeByFile>
+    <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
+    <Threshold>80</Threshold>
+    <ThresholdType>line</ThresholdType>
+    <ThresholdStat>minimum</ThresholdStat>
+    <CoverletOutputFormat>cobertura,json</CoverletOutputFormat>
+    <CoverletOutput>$(MSBuildThisFileDirectory)../../artifacts/coverage/core/</CoverletOutput>
+  </PropertyGroup>
   <ItemGroup>
     <None Update="Golden\report.golden.md" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Golden\manifest.golden.json" CopyToOutputDirectory="PreserveNewest" />
@@ -36,5 +52,9 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="coverlet.msbuild">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
   </ItemGroup>
 </Project>

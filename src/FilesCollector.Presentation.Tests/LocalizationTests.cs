@@ -345,7 +345,7 @@ public sealed partial class HardCodedTextTests
     [GeneratedRegex(@"\\(u[0-9A-Fa-f]{4}|.)")]
     private static partial Regex Escape();
 
-    [GeneratedRegex(@"\bLog(Trace|Debug|Information|Warning|Error|Critical)\(|\bthrow new\b|Exception\(|\[(DllImport|LibraryImport|ConstructorArgument|SuppressMessage|GeneratedRegex)\b|SetResourceReference\(|FindResource\(|new PropertyChangedEventArgs\(|RegisterAttached\(|DependencyProperty\.Register|Registry\.GetValue\(|Path\.(Combine|Join|ChangeExtension|GetExtension)\(|Enumerate(Files|Directories)\(|\.(EndsWith|StartsWith)\(|ResourceManager\(")]
+    [GeneratedRegex(@"\bLog(Trace|Debug|Information|Warning|Error|Critical)\(|\bthrow new\b|Exception\(|\[(DllImport|LibraryImport|ConstructorArgument|SuppressMessage|GeneratedRegex)\b|SetResourceReference\(|FindResource\(|new PropertyChangedEventArgs\(|RegisterAttached\(|DependencyProperty\.Register|Registry\.GetValue\(|Path\.(Combine|Join|ChangeExtension|GetExtension)\(|Enumerate(Files|Directories)\(|\.(EndsWith|StartsWith)\(|ResourceManager\(|SetAutomationId\(")]
     private static partial Regex TechnicalContext();
 
     [GeneratedRegex(@"^([.*][\w.*/-]*|[\w.-]+\.(xaml|json|txt|log|dll|md|zip|pdf)|[\w./-]+/[\w./-]+|[A-Z]\w*(Brush|Style)|[A-Z]\w*(\.[A-Z]\w*)+)$")]

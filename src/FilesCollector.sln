@@ -16,6 +16,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FilesCollector.Presentation
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FilesCollector.Presentation.Tests", "FilesCollector.Presentation.Tests\FilesCollector.Presentation.Tests.csproj", "{D5A3E8F1-6B2C-4D97-8E41-3C7F0A9B2D58}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FilesCollector.UiTests", "FilesCollector.UiTests\FilesCollector.UiTests.csproj", "{E8C4B1D2-7A39-4F6E-9B05-2C61D8F3A947}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{5F3A9C1E-2B7D-4E8A-9F60-1C4D7B2A8E35}"
 	ProjectSection(SolutionItems) = preProject
 		..\global.json = ..\global.json
@@ -59,6 +61,8 @@ Global
 		{D5A3E8F1-6B2C-4D97-8E41-3C7F0A9B2D58}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D5A3E8F1-6B2C-4D97-8E41-3C7F0A9B2D58}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D5A3E8F1-6B2C-4D97-8E41-3C7F0A9B2D58}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E8C4B1D2-7A39-4F6E-9B05-2C61D8F3A947}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E8C4B1D2-7A39-4F6E-9B05-2C61D8F3A947}.Release|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -10,7 +10,9 @@ rem                              and older cannot build .NET 10 projects
 rem   3. .NET SDK                required version is taken from global.json;
 rem                              a missing SDK can be installed with winget
 rem   4. NuGet packages          versions from src\Directory.Packages.props:
-rem                              download (restore), list, known vulnerabilities
+rem                              download (restore), list, known vulnerabilities;
+rem                              also coverlet (run-tests.bat --coverage) and
+rem                              FlaUI (run-ui-tests.bat)
 rem
 rem Usage:
 rem   check-prerequisites.bat          check and ask before installing
@@ -61,7 +63,11 @@ for /f "delims=" %%S in ('dotnet --list-sdks') do echo         %%S
 echo.
 echo [4/4] NuGet packages
 dotnet restore "%FC_SOLUTION%" --nologo -verbosity:minimal
+if errorlevel 1 goto :restore_failed
+rem The UI test project is in the solution but outside its build; restored on its own.
+dotnet restore "src\FilesCollector.UiTests\FilesCollector.UiTests.csproj" --nologo -verbosity:minimal
 if not errorlevel 1 goto :restore_ok
+:restore_failed
 echo.
 echo [ERROR] The NuGet packages could not be downloaded.
 echo         Check the internet connection and proxy settings. Package sources are

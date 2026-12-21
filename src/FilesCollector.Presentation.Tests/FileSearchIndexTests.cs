@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using FilesCollector.Core.Planning;
 using FilesCollector.Core.Rules;
+using FilesCollector.Core.Tests;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
@@ -135,8 +136,8 @@ public sealed class FileSearchIndexTests(ITestOutputHelper output)
         }
 
         output.WriteLine($"Index of 100 000 files: {build.ElapsedMilliseconds} ms; searches: {string.Join(", ", timings.Select(pair => $"'{pair.Key}' {pair.Value:F1} ms"))}");
-        timings.Values.Should().OnlyContain(milliseconds => milliseconds < 100);
-        build.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(2), "the index is built once per set of files");
+        timings.Values.Should().OnlyContain(milliseconds => milliseconds < TimeBudget.Milliseconds(100));
+        build.Elapsed.Should().BeLessThan(TimeBudget.Of(TimeSpan.FromSeconds(2)), "the index is built once per set of files");
     }
 
     private static long? Size(FileSearchIndex index, string relativePath)

@@ -1,5 +1,6 @@
 using FilesCollector.Core.FileSystem;
 using FilesCollector.Core.Localization;
+
 namespace FilesCollector.Core.Prefixes;
 
 public static class PrefixPresetNameValidator

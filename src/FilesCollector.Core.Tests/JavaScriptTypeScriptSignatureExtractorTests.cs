@@ -948,7 +948,7 @@ public sealed class JavaScriptTypeScriptSignatureExtractorTests
         var result = Extractor.Extract("file.tsx", source, SignatureOptions.Default);
 
         result.ErrorCode.Should().NotBe(ReasonCodes.SignatureExtractionFailed);
-        watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5), "the lexer and the parser are linear");
+        watch.Elapsed.Should().BeLessThan(TimeBudget.Of(TimeSpan.FromSeconds(5)), "the lexer and the parser are linear");
     }
 
     [Theory]
